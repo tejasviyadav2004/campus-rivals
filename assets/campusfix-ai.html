@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>CampusFix AI — Report it. Understand it. Fix it.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1b1830; --muted:#6b6785; --bg:#f4f2fb; --card:#ffffff; --line:#e7e3f5;
+  --violet:#6c3df4; --violet-d:#5328c9; --violet-soft:#efe9ff;
+  --teal:#0aa88a; --teal-soft:#e2f6f1; --amber:#e8930c; --amber-soft:#fdf1dd;
+  --rose:#e5484d; --rose-soft:#fdecec; --blue:#2f7de1; --blue-soft:#e7f1fd;
+  --radius:18px; --shadow:0 6px 24px rgba(60,40,140,.08);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Plus Jakarta Sans","Noto Sans Devanagari",system-ui,sans-serif;background:var(--bg);color:var(--ink);
+  padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+
+/* ---------- header ---------- */
+header.top{position:sticky;top:0;z-index:40;background:rgba(244,242,251,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-in{display:flex;align-items:center;gap:10px;padding:10px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em}
+.logo-badge{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--violet),#9a5cff);display:grid;place-items:center;color:#fff;flex:none}
+.logo small{display:block;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.lang-toggle{display:flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px}
+.lang-toggle button{border:0;background:transparent;padding:7px 13px;border-radius:999px;font-weight:700;font-size:13px;color:var(--muted);min-height:36px}
+.lang-toggle button.on{background:var(--violet);color:#fff}
+.admin-chip{display:none;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 14px 5px 5px;font-size:13px;font-weight:700}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--teal),#37c8a9);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+@media(min-width:720px){.admin-chip{display:flex}}
+
+/* ---------- hero ---------- */
+.hero{margin:18px 0 6px;background:linear-gradient(120deg,#5b2ee5 0%,#7c46f7 55%,#9a5cff 100%);border-radius:26px;color:#fff;padding:26px 22px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-70px;top:-90px;width:280px;height:280px;border-radius:50%;background:rgba(255,255,255,.13)}
+.hero::before{content:"";position:absolute;right:70px;bottom:-130px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.09)}
+.hero h1{margin:0 0 6px;font-size:clamp(26px,5.4vw,40px);line-height:1.12;letter-spacing:-.02em;max-width:560px;position:relative;z-index:1}
+.hero p{margin:0 0 18px;color:#e6deff;font-size:15px;max-width:520px;position:relative;z-index:1}
+.hero-cta{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:1}
+.btn{border:0;border-radius:13px;padding:13px 20px;font-weight:800;font-size:15px;min-height:48px;display:inline-flex;align-items:center;gap:8px;justify-content:center;text-decoration:none;transition:transform .12s ease,background .12s ease}
+.btn:active{transform:scale(.98)}
+.btn-white{background:#fff;color:var(--violet-d)}
+.btn-ghost{background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.45)}
+.btn-violet{background:var(--violet);color:#fff;width:100%}
+.btn-violet:hover{background:var(--violet-d)}
+.btn-soft{background:var(--violet-soft);color:var(--violet-d)}
+.btn-sm{padding:9px 14px;min-height:40px;font-size:13.5px;border-radius:10px}
+.hero-tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:18px;position:relative;z-index:1}
+.hero-tags span{font-size:12px;font-weight:700;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);padding:5px 11px;border-radius:999px}
+
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0 4px}
+@media(min-width:720px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px 16px;box-shadow:var(--shadow)}
+.stat b{font-size:27px;letter-spacing:-.02em;display:block;line-height:1.1}
+.stat span{font-size:12.5px;font-weight:700;color:var(--muted)}
+.stat .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+
+/* ---------- sections / views ---------- */
+.view{display:none;padding:8px 0 10px}
+.view.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.view.active{animation:none}html{scroll-behavior:auto}}
+h2.sec{font-size:20px;letter-spacing:-.01em;margin:24px 0 4px}
+p.sec-sub{margin:0 0 14px;color:var(--muted);font-size:14px}
+
+/* categories */
+.cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(min-width:720px){.cat-grid{grid-template-columns:repeat(5,1fr)}}
+.cat{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:16px 8px 13px;text-align:center;font-weight:700;font-size:13.5px;color:var(--ink);min-height:96px;display:flex;flex-direction:column;align-items:center;gap:9px;justify-content:center;transition:border-color .12s,transform .12s}
+.cat:hover{border-color:var(--violet)}
+.cat:active{transform:scale(.97)}
+.cat .ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center}
+.cat small{font-weight:600;color:var(--muted);font-size:11.5px}
+
+/* cards / complaints */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.complaint{padding:16px;margin-bottom:11px}
+.complaint-head{display:flex;gap:10px;align-items:flex-start}
+.complaint h3{margin:0 0 3px;font-size:16px;letter-spacing:-.01em}
+.meta{font-size:12.5px;color:var(--muted);font-weight:600;line-height:1.55}
+.complaint p.desc{margin:9px 0 0;font-size:14px;color:#3d3957;line-height:1.55}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill-pending{background:var(--amber-soft);color:#9a6206}
+.pill-review{background:var(--blue-soft);color:#1c5cab}
+.pill-progress{background:var(--violet-soft);color:var(--violet-d)}
+.pill-resolved{background:var(--teal-soft);color:#06755f}
+.pill-high{background:var(--rose-soft);color:#b4232a}
+.pill-medium{background:var(--amber-soft);color:#9a6206}
+.pill-low{background:#eef0f4;color:#5b6070}
+.pill-cat{background:#f1effa;color:#4c4680}
+.tagrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+.id-chip{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;background:#1b1830;color:#cfc6ff;padding:4px 9px;border-radius:7px}
+.ai-summary{margin-top:11px;background:var(--violet-soft);border-radius:12px;padding:11px 13px;font-size:13.5px;line-height:1.55;color:#3c2a78}
+.ai-summary b{color:var(--violet-d)}
+
+/* timeline */
+.timeline{display:flex;margin:16px 2px 4px}
+.tl-step{flex:1;text-align:center;position:relative;font-size:11px;font-weight:700;color:var(--muted)}
+.tl-step::before{content:"";position:absolute;top:9px;left:-50%;width:100%;height:3px;background:var(--line);z-index:0}
+.tl-step:first-child::before{display:none}
+.tl-dot{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--line);margin:0 auto 6px;position:relative;z-index:1;display:grid;place-items:center;color:#fff}
+.tl-step.done{color:var(--teal)}
+.tl-step.done .tl-dot{background:var(--teal);border-color:var(--teal)}
+.tl-step.done::before{background:var(--teal)}
+.tl-step.now{color:var(--violet-d)}
+.tl-step.now .tl-dot{border-color:var(--violet);background:var(--violet-soft)}
+
+/* forms */
+.form-grid{display:grid;gap:14px}
+@media(min-width:900px){.form-grid{grid-template-columns:1.55fr 1fr;align-items:start}}
+.form-card{padding:20px}
+.field{margin-bottom:15px}
+.field label{display:block;font-weight:800;font-size:13.5px;margin-bottom:7px}
+.field label .opt{color:var(--muted);font-weight:600}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px 13px;font-size:15px;background:#fbfaff;color:var(--ink);min-height:48px}
+.field textarea{min-height:104px;resize:vertical;line-height:1.5}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--violet);outline-offset:1px;border-color:transparent;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+@media(max-width:480px){.two{grid-template-columns:1fr}}
+.err{display:none;background:var(--rose-soft);color:#b4232a;font-weight:700;font-size:13.5px;border-radius:11px;padding:11px 13px;margin-bottom:14px}
+.err.show{display:block}
+.photo-drop{border:1.8px dashed #c9bdf2;border-radius:12px;padding:16px;text-align:center;color:var(--muted);font-size:13.5px;font-weight:600;background:#fbfaff;cursor:pointer;min-height:56px;display:flex;align-items:center;justify-content:center;gap:8px}
+.photo-drop img{max-height:120px;border-radius:10px}
+.proto-note{font-size:12px;color:var(--muted);text-align:center;margin:10px 0 0;font-weight:600}
+
+/* AI panel */
+.ai-panel{background:linear-gradient(160deg,#221a4d,#3a2385);color:#fff;border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.ai-panel h3{margin:0 0 3px;font-size:17px;display:flex;align-items:center;gap:9px}
+.ai-panel .sub{color:#c9bdf5;font-size:13px;margin:0 0 16px;line-height:1.5}
+.ai-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid rgba(255,255,255,.14);font-size:13.5px}
+.ai-row span{color:#c9bdf5;font-weight:600}
+.ai-row b{text-align:right}
+.ai-sum{background:rgba(255,255,255,.1);border-radius:12px;padding:12px 13px;font-size:13.5px;line-height:1.6;margin-top:13px}
+.dup-warn{display:none;background:#fff3d6;color:#7a5203;border-radius:12px;padding:12px 13px;font-size:13.5px;font-weight:600;line-height:1.55;margin-top:12px}
+.dup-warn.show{display:block}
+.conf{height:7px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden;margin-top:6px}
+.conf i{display:block;height:100%;background:linear-gradient(90deg,#37c8a9,#8be3cf);border-radius:99px;transition:width .3s ease}
+
+/* track / filters */
+.searchbar{display:flex;gap:9px;margin-bottom:13px}
+.searchbar input{flex:1;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;background:#fff;min-height:50px;min-width:0}
+.searchbar input:focus{outline:2px solid var(--violet);outline-offset:1px}
+.searchbar .btn{flex:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:9px 15px;font-weight:800;font-size:13px;color:var(--muted);min-height:40px}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.empty{text-align:center;padding:38px 20px;color:var(--muted)}
+.empty b{color:var(--ink);font-size:16px;display:block;margin-bottom:5px}
+
+/* admin */
+.admin-hero{display:flex;gap:15px;align-items:center;padding:20px;margin-top:16px;background:linear-gradient(120deg,#10281f,#0d4a3a);color:#fff;border:0}
+.admin-hero .avatar{width:62px;height:62px;font-size:21px;background:linear-gradient(135deg,#37c8a9,#0aa88a);border:2.5px solid rgba(255,255,255,.5)}
+.admin-hero h2{margin:0 0 2px;font-size:22px;letter-spacing:-.01em}
+.admin-hero p{margin:0;color:#b9e8dc;font-size:13.5px;line-height:1.55;font-weight:600}
+.admin-badge{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:999px;margin-bottom:6px}
+.admin-grid{display:grid;gap:14px;margin-top:14px}
+@media(min-width:900px){.admin-grid{grid-template-columns:1fr 1.6fr;align-items:start}}
+.panel{padding:18px}
+.panel h3{margin:0 0 14px;font-size:16px}
+.bar-row{display:grid;grid-template-columns:118px 1fr 26px;align-items:center;gap:9px;font-size:12.5px;font-weight:700;margin-bottom:10px}
+.bar{height:11px;background:#f0edf9;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px}
+.heat{display:flex;flex-wrap:wrap;gap:7px}
+.heat span{font-size:12.5px;font-weight:800;padding:7px 12px;border-radius:999px}
+.status-ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px;align-items:center}
+.status-ctl select{border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;font-weight:700;font-size:13.5px;background:#fbfaff;min-height:42px}
+.report-box{background:#fbfaff;border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;font-size:13.5px;line-height:1.65;white-space:pre-line;color:#3d3957}
+
+/* how it works */
+.steps{display:grid;gap:10px}
+@media(min-width:720px){.steps{grid-template-columns:repeat(3,1fr)}}
+.step{padding:18px}
+.step .n{width:34px;height:34px;border-radius:11px;background:var(--violet-soft);color:var(--violet-d);font-weight:800;display:grid;place-items:center;margin-bottom:11px}
+.step b{display:block;margin-bottom:4px;font-size:15px}
+.step p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55}
+
+/* bottom nav */
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-top:1px solid var(--line);
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+nav.bottom .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav.bottom button{border:0;background:transparent;padding:9px 2px 8px;font-size:11.5px;font-weight:800;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;min-height:58px}
+nav.bottom button.on{color:var(--violet-d)}
+nav.bottom button.on svg{stroke:var(--violet)}
+@media(min-width:900px){
+  body{padding-bottom:40px}
+  nav.bottom{left:50%;right:auto;transform:translateX(-50%);bottom:18px;border:1px solid var(--line);border-radius:20px;box-shadow:0 14px 40px rgba(60,40,140,.18);padding-bottom:0}
+  nav.bottom .in{width:560px}
+}
+
+/* modal + toast */
+.overlay{position:fixed;inset:0;background:rgba(24,18,54,.55);z-index:80;display:none;align-items:flex-end;justify-content:center;padding:0}
+.overlay.show{display:flex}
+.sheet{background:#fff;border-radius:26px 26px 0 0;padding:26px 22px calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:100%;max-width:520px;text-align:center;animation:up .28s ease}
+@media(min-width:720px){.overlay{align-items:center;padding:20px}.sheet{border-radius:26px;padding-bottom:26px}}
+@keyframes up{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.success-ic{width:68px;height:68px;border-radius:50%;background:var(--teal-soft);color:var(--teal);display:grid;place-items:center;margin:0 auto 14px}
+.sheet h2{margin:0 0 6px;font-size:22px}
+.sheet p{color:var(--muted);margin:0 0 16px;font-size:14.5px;line-height:1.6}
+.big-id{font-family:ui-monospace,Menlo,monospace;font-size:23px;font-weight:800;letter-spacing:.04em;background:var(--violet-soft);color:var(--violet-d);border-radius:14px;padding:15px;margin-bottom:16px}
+.sheet .row{display:flex;gap:10px}
+.sheet .row .btn{flex:1}
+#toast{position:fixed;left:50%;top:72px;transform:translate(-50%,-14px);background:var(--ink);color:#fff;font-weight:700;font-size:14px;padding:12px 19px;border-radius:999px;z-index:90;opacity:0;pointer-events:none;transition:all .25s ease;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+footer{margin:34px 0 8px;text-align:center;color:var(--muted);font-size:13px;line-height:1.7;font-weight:600}
+footer b{color:var(--ink)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <div class="logo">
+      <span class="logo-badge" aria-hidden="true">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg>
+      </span>
+      <span>CampusFix AI<small data-i18n="tagline">Report it. Understand it. Fix it.</small></span>
+    </div>
+    <div class="top-actions">
+      <div class="admin-chip"><span class="avatar">TY</span><span>Tejasvi Yadav</span></div>
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button id="langEn" onclick="setLang('en')">EN</button>
+        <button id="langHi" class="on" onclick="setLang('hi')">हिंदी</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ HOME ============ -->
+  <section class="view active" id="view-home">
+    <div class="hero">
+      <h1 data-i18n="heroTitle">Campus ki har problem, ab ek tap par report.</h1>
+      <p data-i18n="heroSub">Fan kharab, paani leak, Wi-Fi down — complaint likho, AI category aur priority khud samajh lega, aur tumhe milega ek tracking ID.</p>
+      <div class="hero-cta">
+        <button class="btn btn-white" onclick="go('report')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span data-i18n="reportBtn">Complaint karein</span>
+        </button>
+        <button class="btn btn-ghost" onclick="go('track')" data-i18n="trackBtn">Status track karein</button>
+      </div>
+      <div class="hero-tags"><span>AI/ML</span><span data-i18n="tagWeb">Web development</span><span data-i18n="tagSocial">Social impact</span><span data-i18n="tagStartup">Startup concept</span></div>
+    </div>
+
+    <div class="stats" id="homeStats"></div>
+
+    <h2 class="sec" data-i18n="catTitle">Problem kis type ki hai?</h2>
+    <p class="sec-sub" data-i18n="catSub">Category chuno — form khud bharna shuru ho jayega.</p>
+    <div class="cat-grid" id="catGrid"></div>
+
+    <h2 class="sec" data-i18n="howTitle">Kaise kaam karta hai?</h2>
+    <p class="sec-sub" data-i18n="howSub">Teen simple steps — bina daftar ke chakkar.</p>
+    <div class="steps">
+      <div class="card step"><div class="n">1</div><b data-i18n="step1t">Problem likho</b><p data-i18n="step1p">Apne shabdon me batao kya kharab hai aur kahan hai. Hindi ya English, dono chalega.</p></div>
+      <div class="card step"><div class="n">2</div><b data-i18n="step2t">AI samajhta hai</b><p data-i18n="step2p">AI category, priority aur summary khud banata hai, aur duplicate complaint bhi pakad leta hai.</p></div>
+      <div class="card step"><div class="n">3</div><b data-i18n="step3t">ID se track karo</b><p data-i18n="step3p">Har complaint ko ek ID milta hai. Status dekho — Pending se Resolved tak, sab live.</p></div>
+    </div>
+
+    <h2 class="sec" data-i18n="recentTitle">Haal ki complaints</h2>
+    <p class="sec-sub" data-i18n="recentSub">Campus me abhi kya chal raha hai.</p>
+    <div id="recentList"></div>
+  </section>
+
+  <!-- ============ REPORT ============ -->
+  <section class="view" id="view-report">
+    <h2 class="sec" data-i18n="reportTitle">Nayi complaint</h2>
+    <p class="sec-sub" data-i18n="reportSub">Bas problem batao — category aur priority AI suggest karega.</p>
+    <div class="form-grid">
+      <form class="card form-card" id="reportForm" novalidate>
+        <div class="err" id="formErr"></div>
+        <div class="two">
+          <div class="field">
+            <label for="fName" data-i18n="yourName">Tumhara naam</label>
+            <input id="fName" autocomplete="name" data-i18n-ph="namePh" placeholder="e.g. Rahul Kumar">
+          </div>
+          <div class="field">
+            <label for="fBranch"><span data-i18n="branchYear">Branch / Year</span> <span class="opt" data-i18n="optional">(optional)</span></label>
+            <input id="fBranch" data-i18n-ph="branchPh" placeholder="e.g. B.Tech AI & ML, 1st year">
+          </div>
+        </div>
+        <div class="field">
+          <label for="fTitle" data-i18n="probTitle">Problem ka title</label>
+          <input id="fTitle" data-i18n-ph="titlePh" placeholder="e.g. Classroom 204 ka fan nahi chal raha">
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="fCat" data-i18n="category">Category</label>
+            <select id="fCat"></select>
+          </div>
+          <div class="field">
+            <label for="fPriority" data-i18n="priority">Priority</label>
+            <select id="fPriority">
+              <option value="Low">Low</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="High">High</option>
+            </select>
+          </div>
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="fBuilding" data-i18n="building">Building / Block</label>
+            <select id="fBuilding">
+              <option>Main Block</option><option>Block A</option><option>Block B</option>
+              <option>Boys Hostel</option><option>Girls Hostel</option><option>Library</option>
+              <option>Canteen</option><option>Computer Lab</option><option>Ground / Outdoor</option><option>Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fLocation" data-i18n="exactLoc">Exact location</label>
+            <input id="fLocation" data-i18n-ph="locPh" placeholder="e.g. Room 204, 2nd floor">
+          </div>
+        </div>
+        <div class="field">
+          <label for="fDesc" data-i18n="describe">Problem detail me batao</label>
+          <textarea id="fDesc" data-i18n-ph="descPh" placeholder="Kya hua, kab se hai, kitne students affect ho rahe hain…"></textarea>
+        </div>
+        <div class="field">
+          <label><span data-i18n="photo">Photo</span> <span class="opt" data-i18n="optional">(optional)</span></label>
+          <label class="photo-drop" id="photoDrop" for="fPhoto">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span data-i18n="photoAdd">Photo add karo (problem ki tasveer)</span>
+          </label>
+          <input type="file" id="fPhoto" accept="image/*" hidden>
+        </div>
+        <button type="submit" class="btn btn-violet">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          <span data-i18n="submitBtn">Complaint submit karo</span>
+        </button>
+        <p class="proto-note" data-i18n="protoNote">Prototype hai — complaints is tab me rehti hain, ID note kar lo.</p>
+      </form>
+
+      <aside class="ai-panel" aria-live="polite">
+        <h3>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8be3cf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4c2.5.5 4 2.6 4 5a5 5 0 0 1-2 4 5 5 0 0 1-4 4.9V22h-4v-2.1A5 5 0 0 1 6 15a5 5 0 0 1-2-4c0-2.4 1.5-4.5 4-5a4 4 0 0 1 4-4z"/></svg>
+          <span data-i18n="aiTitle">CampusFix AI assistant</span>
+        </h3>
+        <p class="sub" data-i18n="aiSub">Jaise-jaise tum likhoge, AI problem ko samajh kar category, priority aur summary suggest karega.</p>
+        <div class="ai-row"><span data-i18n="aiCat">AI category</span><b id="aiCat">—</b></div>
+        <div class="ai-row"><span data-i18n="aiPriority">Suggested priority</span><b id="aiPriority">—</b></div>
+        <div class="ai-row"><span data-i18n="aiDept">Department</span><b id="aiDept">—</b></div>
+        <div style="margin-top:13px">
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:#c9bdf5">
+            <span data-i18n="aiConf">AI confidence</span><span id="aiConfPct">0%</span>
+          </div>
+          <div class="conf"><i id="aiConfBar" style="width:0%"></i></div>
+        </div>
+        <div class="ai-sum" id="aiSummary" data-i18n="aiSumEmpty">Problem likhna shuru karo, summary yahan banegi…</div>
+        <div class="dup-warn" id="dupWarn"></div>
+        <button type="button" class="btn btn-white btn-sm" id="applyAi" style="margin-top:15px;width:100%" onclick="applyAi()" data-i18n="applyAi">AI suggestion apply karo</button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ TRACK ============ -->
+  <section class="view" id="view-track">
+    <h2 class="sec" data-i18n="trackTitle">Complaint track karo</h2>
+    <p class="sec-sub" data-i18n="trackSub">Apna complaint ID daalo, ya neeche saari complaints dekho.</p>
+    <div class="searchbar">
+      <input id="trackInput" data-i18n-ph="trackPh" placeholder="Complaint ID — e.g. CF-2026-1003" autocomplete="off">
+      <button class="btn btn-violet" style="width:auto" onclick="searchTrack()" data-i18n="searchBtn">Search</button>
+    </div>
+    <div id="trackResult"></div>
+    <div class="chips" id="statusChips"></div>
+    <div id="trackList"></div>
+  </section>
+
+  <!-- ============ ADMIN ============ -->
+  <section class="view" id="view-admin">
+    <div class="card admin-hero">
+      <span class="avatar">TY</span>
+      <div>
+        <span class="admin-badge" data-i18n="adminBadge">ADMIN</span>
+        <h2>Tejasvi Yadav</h2>
+        <p><span data-i18n="founderOf">Founder — Campus Rivals</span><br>
+        B.Tech AI &amp; ML · Goel Institute of Technology and Management, Lucknow</p>
+      </div>
+    </div>
+
+    <div class="stats" id="adminStats"></div>
+
+    <div class="admin-grid">
+      <div>
+        <div class="card panel">
+          <h3 data-i18n="analyticsTitle">Campus problem analytics</h3>
+          <div id="catBars"></div>
+          <h3 style="margin-top:20px" data-i18n="heatTitle">Problem hotspots (location)</h3>
+          <div class="heat" id="heatMap"></div>
+        </div>
+        <div class="card panel" style="margin-top:14px">
+          <h3 data-i18n="reportGenTitle">Weekly maintenance report</h3>
+          <div class="report-box" id="weeklyReport"></div>
+          <button class="btn btn-soft btn-sm" style="margin-top:12px" onclick="copyReport()" data-i18n="copyReport">Report copy karo</button>
+        </div>
+      </div>
+      <div>
+        <div class="searchbar">
+          <input id="adminSearch" data-i18n-ph="adminSearchPh" placeholder="ID, title ya location se search…" autocomplete="off">
+        </div>
+        <div class="chips" id="adminChips"></div>
+        <div id="adminList"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <b>CampusFix AI</b> · <span data-i18n="footerLine">Report it. Understand it. Fix it.</span><br>
+    <span data-i18n="footerBy">Banaya gaya</span> Tejasvi Yadav · Founder, Campus Rivals · B.Tech AI &amp; ML, Goel Institute of Technology and Management, Lucknow
+  </footer>
+</main>
+
+<nav class="bottom" aria-label="Main">
+  <div class="in">
+    <button data-nav="home" class="on" onclick="go('home')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span data-i18n="navHome">Home</span>
+    </button>
+    <button data-nav="report" onclick="go('report')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      <span data-i18n="navReport">Report</span>
+    </button>
+    <button data-nav="track" onclick="go('track')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <span data-i18n="navTrack">Track</span>
+    </button>
+    <button data-nav="admin" onclick="go('admin')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+      <span data-i18n="navAdmin">Admin</span>
+    </button>
+  </div>
+</nav>
+
+<div class="overlay" id="successOverlay" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="success-ic">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+    </div>
+    <h2 data-i18n="successTitle">Complaint submit ho gayi!</h2>
+    <p id="successMsg"></p>
+    <div class="big-id" id="successId">CF-2026-0000</div>
+    <div class="row">
+      <button class="btn btn-soft" onclick="copyText(document.getElementById('successId').textContent.trim())" data-i18n="copyId">ID copy karo</button>
+      <button class="btn btn-violet" style="width:auto" onclick="closeSuccessTrack()" data-i18n="trackNow">Abhi track karo</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+/* ================= i18n ================= */
+var LANG = 'hi';
+var I18N = {
+en:{tagline:'Report it. Understand it. Fix it.',heroTitle:'Every campus problem, reported in one tap.',
+heroSub:'Broken fan, leaking tap, Wi-Fi down — write the complaint, AI understands the category and priority, and you get a tracking ID.',
+reportBtn:'Report a problem',trackBtn:'Track status',tagWeb:'Web development',tagSocial:'Social impact',tagStartup:'Startup concept',
+catTitle:'What kind of problem is it?',catSub:'Pick a category — the form starts filling itself.',
+howTitle:'How does it work?',howSub:'Three simple steps — no running to offices.',
+step1t:'Write the problem',step1p:'Say in your own words what is broken and where. Hindi or English, both work.',
+step2t:'AI understands it',step2p:'AI creates the category, priority and summary, and even catches duplicate complaints.',
+step3t:'Track with your ID',step3p:'Every complaint gets an ID. Watch the status — Pending to Resolved, all live.',
+recentTitle:'Recent complaints',recentSub:'What is happening on campus right now.',
+reportTitle:'New complaint',reportSub:'Just describe the problem — AI will suggest category and priority.',
+yourName:'Your name',namePh:'e.g. Rahul Kumar',branchYear:'Branch / Year',optional:'(optional)',branchPh:'e.g. B.Tech AI & ML, 1st year',
+probTitle:'Problem title',titlePh:'e.g. Fan in Classroom 204 is not working',category:'Category',priority:'Priority',
+building:'Building / Block',exactLoc:'Exact location',locPh:'e.g. Room 204, 2nd floor',
+describe:'Describe the problem',descPh:'What happened, since when, how many students are affected…',
+photo:'Photo',photoAdd:'Add a photo of the problem',submitBtn:'Submit complaint',
+protoNote:'Prototype — complaints stay in this tab, note down your ID.',
+aiTitle:'CampusFix AI assistant',aiSub:'As you type, AI understands the problem and suggests category, priority and a summary.',
+aiCat:'AI category',aiPriority:'Suggested priority',aiDept:'Department',aiConf:'AI confidence',
+aiSumEmpty:'Start writing the problem, the summary will appear here…',applyAi:'Apply AI suggestion',
+trackTitle:'Track a complaint',trackSub:'Enter your complaint ID, or browse all complaints below.',
+trackPh:'Complaint ID — e.g. CF-2026-1003',searchBtn:'Search',
+adminBadge:'ADMIN',founderOf:'Founder — Campus Rivals',
+analyticsTitle:'Campus problem analytics',heatTitle:'Problem hotspots (location)',
+reportGenTitle:'Weekly maintenance report',copyReport:'Copy report',
+adminSearchPh:'Search by ID, title or location…',
+navHome:'Home',navReport:'Report',navTrack:'Track',navAdmin:'Admin',
+successTitle:'Complaint submitted!',copyId:'Copy ID',trackNow:'Track now',
+footerLine:'Report it. Understand it. Fix it.',footerBy:'Built by',
+total:'Total complaints',pending:'Pending',inProgress:'In progress',resolved:'Resolved',
+all:'All',underReview:'Under Review',
+aiSummaryLabel:'AI summary',reportedBy:'Reported by',demo:'Demo',
+statusUpdated:'Status updated',copied:'Copied!',aiApplied:'AI suggestion applied',
+fillRequired:'Please fill your name, problem title, location and description.',
+notFound:'No complaint found with this ID. Check the ID and try again.',
+noComplaints:'No complaints here yet',noComplaintsSub:'Try a different filter, or report a new problem.',
+dupWarn:'Possible duplicate: a similar open complaint already exists —',
+dupWarn2:'. You can still submit; admin will link them if needed.',
+successMsg:'Your complaint has reached the maintenance team. Save this ID to track the status:',
+changeStatus:'Status:',deleteBtn:'Delete',deleted:'Complaint deleted',
+resolutionRate:'Resolution rate',openHigh:'Open high-priority',thisWeek:'Reported this week'},
+hi:{tagline:'Report karo. Samjho. Fix karo.',heroTitle:'Campus ki har problem, ab ek tap par report.',
+heroSub:'Fan kharab, paani leak, Wi-Fi down — complaint likho, AI category aur priority khud samajh lega, aur tumhe milega ek tracking ID.',
+reportBtn:'Complaint karein',trackBtn:'Status track karein',tagWeb:'Web development',tagSocial:'Social impact',tagStartup:'Startup concept',
+catTitle:'Problem kis type ki hai?',catSub:'Category chuno — form khud bharna shuru ho jayega.',
+howTitle:'Kaise kaam karta hai?',howSub:'Teen simple steps — bina daftar ke chakkar.',
+step1t:'Problem likho',step1p:'Apne shabdon me batao kya kharab hai aur kahan hai. Hindi ya English, dono chalega.',
+step2t:'AI samajhta hai',step2p:'AI category, priority aur summary khud banata hai, aur duplicate complaint bhi pakad leta hai.',
+step3t:'ID se track karo',step3p:'Har complaint ko ek ID milta hai. Status dekho — Pending se Resolved tak, sab live.',
+recentTitle:'Haal ki complaints',recentSub:'Campus me abhi kya chal raha hai.',
+reportTitle:'Nayi complaint',reportSub:'Bas problem batao — category aur priority AI suggest karega.',
+yourName:'Tumhara naam',namePh:'jaise Rahul Kumar',branchYear:'Branch / Year',optional:'(optional)',branchPh:'jaise B.Tech AI & ML, 1st year',
+probTitle:'Problem ka title',titlePh:'jaise Classroom 204 ka fan nahi chal raha',category:'Category',priority:'Priority',
+building:'Building / Block',exactLoc:'Exact location',locPh:'jaise Room 204, 2nd floor',
+describe:'Problem detail me batao',descPh:'Kya hua, kab se hai, kitne students affect ho rahe hain…',
+photo:'Photo',photoAdd:'Photo add karo (problem ki tasveer)',submitBtn:'Complaint submit karo',
+protoNote:'Prototype hai — complaints is tab me rehti hain, ID note kar lo.',
+aiTitle:'CampusFix AI assistant',aiSub:'Jaise-jaise tum likhoge, AI problem ko samajh kar category, priority aur summary suggest karega.',
+aiCat:'AI category',aiPriority:'Suggested priority',aiDept:'Department',aiConf:'AI confidence',
+aiSumEmpty:'Problem likhna shuru karo, summary yahan banegi…',applyAi:'AI suggestion apply karo',
+trackTitle:'Complaint track karo',trackSub:'Apna complaint ID daalo, ya neeche saari complaints dekho.',
+trackPh:'Complaint ID — jaise CF-2026-1003',searchBtn:'Search',
+adminBadge:'ADMIN',founderOf:'Founder — Campus Rivals',
+analyticsTitle:'Campus problem analytics',heatTitle:'Problem hotspots (location)',
+reportGenTitle:'Weekly maintenance report',copyReport:'Report copy karo',
+adminSearchPh:'ID, title ya location se search…',
+navHome:'Home',navReport:'Report',navTrack:'Track',navAdmin:'Admin',
+successTitle:'Complaint submit ho gayi!',copyId:'ID copy karo',trackNow:'Abhi track karo',
+footerLine:'Report karo. Samjho. Fix karo.',footerBy:'Banaya gaya',
+total:'Kul complaints',pending:'Pending',inProgress:'Chal raha hai',resolved:'Solve ho gayi',
+all:'Sab',underReview:'Review me hai',
+aiSummaryLabel:'AI summary',reportedBy:'Report kiya',demo:'Demo',
+statusUpdated:'Status update ho gaya',copied:'Copy ho gaya!',aiApplied:'AI suggestion lag gaya',
+fillRequired:'Naam, problem title, location aur description bharna zaroori hai.',
+notFound:'Is ID ki koi complaint nahi mili. ID check karke dobara try karo.',
+noComplaints:'Yahan abhi koi complaint nahi',noComplaintsSub:'Doosra filter try karo, ya nayi problem report karo.',
+dupWarn:'Duplicate ho sakta hai: aisi hi ek open complaint pehle se hai —',
+dupWarn2:'. Tum phir bhi submit kar sakte ho; admin zaroorat par link kar dega.',
+successMsg:'Tumhari complaint maintenance team tak pahunch gayi. Status track karne ke liye ye ID sambhal lo:',
+changeStatus:'Status:',deleteBtn:'Delete',deleted:'Complaint delete ho gayi',
+resolutionRate:'Resolution rate',openHigh:'Open high-priority',thisWeek:'Is hafte report hui'}
+};
+function t(k){return (I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||k;}
+function setLang(l){
+  LANG=l; document.documentElement.lang = l==='hi'?'hi':'en';
+  document.getElementById('langEn').classList.toggle('on',l==='en');
+  document.getElementById('langHi').classList.toggle('on',l==='hi');
+  document.querySelectorAll('[data-i18n]').forEach(function(el){el.textContent=t(el.getAttribute('data-i18n'));});
+  document.querySelectorAll('[data-i18n-ph]').forEach(function(el){el.placeholder=t(el.getAttribute('data-i18n-ph'));});
+  renderAll(); updateAi();
+}
+
+/* ================= data ================= */
+var CATS=[
+{id:'electrical',en:'Electrical',hi:'Bijli / Electrical',dept:'Electrical Dept.',color:'#e8930c',soft:'#fdf1dd',
+ icon:'<path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/>',
+ kw:['fan','light','bijli','power','switch','bulb','tubelight','ac ','air conditioner','cooler','socket','plug','wire','current','inverter','generator','spark','short circuit','pankha','batti','fuse','mcb','voltage','geyser']},
+{id:'water',en:'Water / Plumbing',hi:'Paani / Plumbing',dept:'Plumbing Dept.',color:'#2f7de1',soft:'#e7f1fd',
+ icon:'<path d="M12 3c3.5 4.2 6 7.6 6 10.5a6 6 0 1 1-12 0C6 10.6 8.5 7.2 12 3z"/>',
+ kw:['water','paani','pani','leak','tap','nal','pipe','bathroom','toilet','flush','washroom','drain','sewage','overflow','tank','shower','sink','blockage','jam','gutter']},
+{id:'wifi',en:'Wi-Fi / IT',hi:'Wi-Fi / IT',dept:'IT Cell',color:'#6c3df4',soft:'#efe9ff',
+ icon:'<path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1.4" fill="currentColor"/>',
+ kw:['wifi','wi-fi','internet','network','lan','computer','pc ','projector','printer','server','login','portal','website','app ','software','keyboard','mouse','monitor','lab system','slow net']},
+{id:'classroom',en:'Classroom',hi:'Classroom',dept:'Academic Office',color:'#0aa88a',soft:'#e2f6f1',
+ icon:'<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v3M8 21h8"/>',
+ kw:['classroom','class room','blackboard','whiteboard','board','lecture','smart class','podium','marker','chalk','seating','room no','class me']},
+{id:'hostel',en:'Hostel / Mess',hi:'Hostel / Mess',dept:'Hostel Warden Office',color:'#e5484d',soft:'#fdecec',
+ icon:'<path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-5h4v5"/>',
+ kw:['hostel','mess','khana','food','roommate','bed','mattress','warden','dorm','canteen food','lunch','dinner','breakfast']},
+{id:'clean',en:'Cleanliness',hi:'Safai',dept:'Housekeeping',color:'#149e6b',soft:'#e3f5ec',
+ icon:'<path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4L12 3zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>',
+ kw:['safai','kachra','dustbin','smell','badbu','gandagi','dirty','garbage','clean','sweeping','mosquito','machhar','cockroach','flies','hygiene']},
+{id:'furniture',en:'Furniture',hi:'Furniture',dept:'Maintenance Dept.',color:'#b06a2c',soft:'#f7ecdf',
+ icon:'<path d="M6 3v9M6 12h12M18 12v9M6 12v9M6 7h7a5 5 0 0 1 5 5"/>',
+ kw:['bench','chair','desk','table','furniture','door','window','darwaza','khidki','lock','handle','cupboard','almirah','broken bench','toota','tooti']},
+{id:'safety',en:'Safety / Security',hi:'Safety / Security',dept:'Security Office',color:'#c92a42',soft:'#fde8ec',
+ icon:'<path d="M12 3l7 3v5c0 4.8-3 8.4-7 10-4-1.6-7-5.2-7-10V6l7-3z"/><path d="m9.5 12 2 2 3.5-4"/>',
+ kw:['safety','security','cctv','camera','gate','guard','theft','chori','ragging','harass','dark','andhera','street light','fire','aag','emergency','accident','injury','chot']},
+{id:'other',en:'Other',hi:'Doosri problem',dept:'Admin Office',color:'#5b6070',soft:'#eef0f4',
+ icon:'<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
+ kw:[]}
+];
+function catById(id){for(var i=0;i<CATS.length;i++)if(CATS[i].id===id)return CATS[i];return CATS[CATS.length-1];}
+function catName(c){return LANG==='hi'?c.hi:c.en;}
+var STATUSES=['Pending','Under Review','In Progress','Resolved'];
+function statusLabel(s){return s==='Under Review'?t('underReview'):s==='In Progress'?t('inProgress'):s==='Resolved'?t('resolved'):t('pending');}
+function statusClass(s){return s==='Resolved'?'pill-resolved':s==='In Progress'?'pill-progress':s==='Under Review'?'pill-review':'pill-pending';}
+
+var seq=1012;
+function daysAgo(n){var d=new Date();d.setDate(d.getDate()-n);return d;}
+var complaints=[
+{id:'CF-2026-1001',name:'Aarav S.',branch:'B.Tech CSE, 2nd year',title:'Classroom 204 ka fan nahi chal raha',desc:'Do din se fan band hai, class me bahut garmi hoti hai. 60 students affect ho rahe hain.',cat:'electrical',building:'Main Block',location:'Room 204, 2nd floor',priority:'High',status:'In Progress',date:daysAgo(2),demo:true},
+{id:'CF-2026-1002',name:'Priya M.',branch:'B.Tech AI & ML, 1st year',title:'Girls hostel me paani leak ho raha hai',desc:'Bathroom ke pipe se lagatar paani leak ho raha hai, floor par paani bhar gaya hai.',cat:'water',building:'Girls Hostel',location:'Block B, 1st floor bathroom',priority:'High',status:'Under Review',date:daysAgo(1),demo:true},
+{id:'CF-2026-1003',name:'Rohan K.',branch:'B.Tech ECE, 3rd year',title:'Library Wi-Fi bahut slow hai',desc:'Library me Wi-Fi connect hota hai par speed bahut kam hai, online notes download nahi ho rahe.',cat:'wifi',building:'Library',location:'Reading hall',priority:'Medium',status:'Pending',date:daysAgo(0),demo:true},
+{id:'CF-2026-1004',name:'Sneha T.',branch:'B.Tech CSE, 1st year',title:'Computer lab ke 4 system band hain',desc:'Lab 2 me 4 computers on nahi ho rahe, practical me students ko wait karna padta hai.',cat:'wifi',building:'Computer Lab',location:'Lab 2',priority:'Medium',status:'In Progress',date:daysAgo(3),demo:true},
+{id:'CF-2026-1005',name:'Vikash Y.',branch:'B.Tech ME, 2nd year',title:'Canteen ke paas kachra aur badbu',desc:'Dustbin bhara hua hai, do din se safai nahi hui, badbu aa rahi hai.',cat:'clean',building:'Canteen',location:'Canteen entrance',priority:'Medium',status:'Resolved',date:daysAgo(5),demo:true},
+{id:'CF-2026-1006',name:'Anjali R.',branch:'B.Tech AI & ML, 1st year',title:'Classroom ki bench tooti hui hai',desc:'Room 105 ki peeche wali bench ka ek hissa toota hai, baithne me dikkat hoti hai.',cat:'furniture',building:'Block A',location:'Room 105',priority:'Low',status:'Resolved',date:daysAgo(6),demo:true},
+{id:'CF-2026-1007',name:'Karan P.',branch:'B.Tech CSE, 4th year',title:'Boys hostel mess me khana thanda milta hai',desc:'Raat ke dinner me khana aksar thanda hota hai, kai students ne complain ki hai.',cat:'hostel',building:'Boys Hostel',location:'Mess hall',priority:'Medium',status:'Under Review',date:daysAgo(2),demo:true},
+{id:'CF-2026-1008',name:'Neha G.',branch:'B.Tech IT, 2nd year',title:'Main gate ke paas street light band hai',desc:'Shaam ko gate ke paas andhera rehta hai, safety ki dikkat hai.',cat:'safety',building:'Ground / Outdoor',location:'Main gate road',priority:'High',status:'Pending',date:daysAgo(0),demo:true},
+{id:'CF-2026-1009',name:'Aditya V.',branch:'B.Tech CSE, 1st year',title:'Block B me peene ka paani nahi aa raha',desc:'Subah se water cooler me paani nahi hai, students ko doosre block jana pad raha hai.',cat:'water',building:'Block B',location:'Ground floor water cooler',priority:'High',status:'In Progress',date:daysAgo(1),demo:true},
+{id:'CF-2026-1010',name:'Ishita S.',branch:'B.Tech AI & ML, 2nd year',title:'Smart class ka projector blur hai',desc:'Projector ki image saaf nahi dikhti, notes padhne me dikkat hoti hai.',cat:'classroom',building:'Main Block',location:'Smart Class 1',priority:'Medium',status:'Resolved',date:daysAgo(7),demo:true},
+{id:'CF-2026-1011',name:'Manish D.',branch:'B.Tech CE, 3rd year',title:'Washroom me flush kaam nahi kar raha',desc:'Block A ground floor washroom ka flush kharab hai.',cat:'water',building:'Block A',location:'Ground floor washroom',priority:'Medium',status:'Pending',date:daysAgo(0),demo:true}
+];
+complaints.forEach(function(c){c.summary=makeSummary(c);c.dept=catById(c.cat).dept;});
+
+/* ================= AI engine (keyword based) ================= */
+function analyze(text){
+  var s=' '+text.toLowerCase()+' ';
+  var best=null,bestScore=0,totalHits=0;
+  CATS.forEach(function(c){
+    var score=0;
+    c.kw.forEach(function(k){ if(s.indexOf(k)>-1){score+= k.length>6?2:1;} });
+    totalHits+=score;
+    if(score>bestScore){bestScore=score;best=c;}
+  });
+  var urgent=['fire','aag','spark','short circuit','flood','paani bhar','pani bhar','no water','paani nahi','pani nahi','bijli nahi','power cut','emergency','accident','injury','chot','safety','andhera','dark','overflow','exam','urgent','turant','jaldi','danger','khatra','shock','current lag'];
+  var highHits=0; urgent.forEach(function(k){if(s.indexOf(k)>-1)highHits++;});
+  var mild=['slow','thoda','kabhi kabhi','sometimes','minor','chhoti','halki'];
+  var mildHits=0; mild.forEach(function(k){if(s.indexOf(k)>-1)mildHits++;});
+  var priority='Medium';
+  if(highHits>=1)priority='High';
+  else if(mildHits>=1&&bestScore>0)priority='Low';
+  var conf = bestScore===0?0:Math.min(96, 45+bestScore*14);
+  return {cat:best||catById('other'),score:bestScore,priority:priority,confidence:conf};
+}
+function makeSummary(c){
+  var loc=c.building+(c.location?', '+c.location:'');
+  var first=(c.desc||c.title).split(/[.!?\n]/)[0].trim();
+  if(first.length>110)first=first.slice(0,107)+'…';
+  return catName(catById(c.cat))+' · '+loc+' — '+first;
+}
+var STOP={'hai':1,'hain':1,'nahi':1,'ka':1,'ki':1,'ke':1,'me':1,'mein':1,'se':1,'ko':1,'aur':1,'the':1,'is':1,'in':1,'of':1,'a':1,'to':1,'ho':1,'raha':1,'rahi':1,'bahut':1,'very':1,'not':1,'kar':1,'karo':1,'please':1};
+function tokens(text){
+  return text.toLowerCase().replace(/[^a-z0-9\u0900-\u097F ]/g,' ').split(/\s+/).filter(function(w){return w.length>2&&!STOP[w];});
+}
+function findDuplicate(title,desc,catId,building){
+  var mine={}; tokens(title+' '+desc).forEach(function(w){mine[w]=1;});
+  var best=null,bestSim=0;
+  complaints.forEach(function(c){
+    if(c.status==='Resolved')return;
+    var theirs=tokens(c.title+' '+c.desc);
+    var inter=0,seen={};
+    theirs.forEach(function(w){if(mine[w]&&!seen[w]){inter++;seen[w]=1;}});
+    var union=Object.keys(mine).length+theirs.length-inter;
+    var sim=union?inter/union:0;
+    if(c.cat===catId)sim+=0.12;
+    if(c.building===building)sim+=0.08;
+    if(sim>bestSim){bestSim=sim;best=c;}
+  });
+  return bestSim>=0.34?{complaint:best,sim:bestSim}:null;
+}
+
+/* ================= helpers ================= */
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(ch){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
+function fmtDate(d){return d.toLocaleDateString(LANG==='hi'?'hi-IN':'en-IN',{day:'numeric',month:'short',year:'numeric'});}
+var toastTimer=null;
+function toast(msg){
+  var el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove('show');},2600);
+}
+function copyText(text){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){toast(t('copied'));},function(){toast(text);});
+  }else toast(text);
+}
+function go(view){
+  document.querySelectorAll('.view').forEach(function(v){v.classList.toggle('active',v.id==='view-'+view);});
+  document.querySelectorAll('nav.bottom button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-nav')===view);});
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ================= rendering ================= */
+function statsHtml(){
+  var total=complaints.length;
+  var pend=complaints.filter(function(c){return c.status==='Pending';}).length;
+  var prog=complaints.filter(function(c){return c.status==='In Progress'||c.status==='Under Review';}).length;
+  var res=complaints.filter(function(c){return c.status==='Resolved';}).length;
+  return '<div class="stat"><b>'+total+'</b><span><i class="dot" style="background:var(--violet)"></i>'+t('total')+'</span></div>'
+    +'<div class="stat"><b>'+pend+'</b><span><i class="dot" style="background:var(--amber)"></i>'+t('pending')+'</span></div>'
+    +'<div class="stat"><b>'+prog+'</b><span><i class="dot" style="background:var(--blue)"></i>'+t('inProgress')+'</span></div>'
+    +'<div class="stat"><b>'+res+'</b><span><i class="dot" style="background:var(--teal)"></i>'+t('resolved')+'</span></div>';
+}
+function timelineHtml(status){
+  var idx=STATUSES.indexOf(status);
+  var labels=[t('pending'),t('underReview'),t('inProgress'),t('resolved')];
+  var html='<div class="timeline">';
+  for(var i=0;i<4;i++){
+    var cls=i<idx?'done':(i===idx?(status==='Resolved'?'done':'now'):'');
+    var inner=(i<idx||status==='Resolved'&&i===3)?'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>':'';
+    html+='<div class="tl-step '+cls+'"><div class="tl-dot">'+inner+'</div>'+labels[i]+'</div>';
+  }
+  return html+'</div>';
+}
+function complaintHtml(c,opts){
+  opts=opts||{};
+  var cat=catById(c.cat);
+  var html='<article class="card complaint">'
+    +'<div class="complaint-head"><div style="flex:1;min-width:0"><h3>'+esc(c.title)+'</h3>'
+    +'<div class="meta">'+esc(c.building)+' · '+esc(c.location)+'<br>'+fmtDate(c.date)+' · '+t('reportedBy')+' '+esc(c.name)+(c.branch?' ('+esc(c.branch)+')':'')+(c.demo?' · '+t('demo'):'')+'</div></div>'
+    +'<span class="pill '+statusClass(c.status)+'">'+statusLabel(c.status)+'</span></div>'
+    +'<p class="desc">'+esc(c.desc)+'</p>'
+    +(c.photo?'<img src="'+c.photo+'" alt="" style="max-width:100%;max-height:220px;border-radius:12px;margin-top:11px">':'')
+    +'<div class="tagrow"><span class="id-chip">'+c.id+'</span>'
+    +'<span class="pill pill-cat">'+esc(catName(cat))+'</span>'
+    +'<span class="pill pill-'+c.priority.toLowerCase()+'">'+c.priority+' priority</span>'
+    +'<span class="pill pill-cat">'+esc(c.dept)+'</span></div>'
+    +'<div class="ai-summary"><b>'+t('aiSummaryLabel')+':</b> '+esc(c.summary)+'</div>';
+  if(opts.timeline)html+=timelineHtml(c.status);
+  if(opts.admin){
+    html+='<div class="status-ctl"><label style="font-weight:800;font-size:13.5px" for="st-'+c.id+'">'+t('changeStatus')+'</label>'
+      +'<select id="st-'+c.id+'" onchange="changeStatus(\''+c.id+'\',this.value)">'
+      +STATUSES.map(function(s){return '<option value="'+s+'"'+(s===c.status?' selected':'')+'>'+statusLabel(s)+'</option>';}).join('')
+      +'</select>'
+      +'<button class="btn btn-soft btn-sm" onclick="copyText(\''+c.id+'\')">'+t('copyId')+'</button>'
+      +'<button class="btn btn-sm" style="background:var(--rose-soft);color:#b4232a" onclick="deleteComplaint(\''+c.id+'\')">'+t('deleteBtn')+'</button></div>';
+  }
+  return html+'</article>';
+}
+function emptyHtml(){return '<div class="card empty"><b>'+t('noComplaints')+'</b>'+t('noComplaintsSub')+'</div>';}
+
+var trackFilter='All', adminFilter='All';
+function chipsHtml(current,fn){
+  var opts=['All'].concat(STATUSES);
+  return opts.map(function(s){
+    var label=s==='All'?t('all'):statusLabel(s);
+    return '<button class="chip'+(s===current?' on':'')+'" onclick="'+fn+'(\''+s+'\')">'+label+'</button>';
+  }).join('');
+}
+function setTrackFilter(s){trackFilter=s;renderTrack();}
+function setAdminFilter(s){adminFilter=s;renderAdmin();}
+
+function renderHome(){
+  document.getElementById('homeStats').innerHTML=statsHtml();
+  document.getElementById('catGrid').innerHTML=CATS.map(function(c){
+    var n=complaints.filter(function(x){return x.cat===c.id&&x.status!=='Resolved';}).length;
+    return '<button class="cat" onclick="pickCategory(\''+c.id+'\')">'
+      +'<span class="ic" style="background:'+c.soft+';color:'+c.color+'"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+c.icon+'</svg></span>'
+      +esc(catName(c))+'<small>'+n+' open</small></button>';
+  }).join('');
+  var recent=complaints.slice().sort(function(a,b){return b.date-a.date;}).slice(0,3);
+  document.getElementById('recentList').innerHTML=recent.map(function(c){return complaintHtml(c,{});}).join('')||emptyHtml();
+}
+function renderTrack(){
+  document.getElementById('statusChips').innerHTML=chipsHtml(trackFilter,'setTrackFilter');
+  var list=complaints.filter(function(c){return trackFilter==='All'||c.status===trackFilter;})
+    .sort(function(a,b){return b.date-a.date;});
+  document.getElementById('trackList').innerHTML=list.map(function(c){return complaintHtml(c,{timeline:true});}).join('')||emptyHtml();
+}
+function renderAdmin(){
+  document.getElementById('adminStats').innerHTML=statsHtml();
+  document.getElementById('adminChips').innerHTML=chipsHtml(adminFilter,'setAdminFilter');
+  var max=1; CATS.forEach(function(c){var n=complaints.filter(function(x){return x.cat===c.id;}).length;if(n>max)max=n;});
+  document.getElementById('catBars').innerHTML=CATS.map(function(c){
+    var n=complaints.filter(function(x){return x.cat===c.id;}).length;
+    return '<div class="bar-row"><span>'+esc(catName(c))+'</span><div class="bar"><i style="width:'+Math.round(n/max*100)+'%;background:'+c.color+'"></i></div><span>'+n+'</span></div>';
+  }).join('');
+  var locCount={};
+  complaints.forEach(function(c){locCount[c.building]=(locCount[c.building]||0)+1;});
+  var locs=Object.keys(locCount).sort(function(a,b){return locCount[b]-locCount[a];});
+  document.getElementById('heatMap').innerHTML=locs.map(function(l){
+    var n=locCount[l];
+    var bg=n>=3?'#fdecec':n===2?'#fdf1dd':'#e2f6f1';
+    var fg=n>=3?'#b4232a':n===2?'#9a6206':'#06755f';
+    return '<span style="background:'+bg+';color:'+fg+'">'+esc(l)+' · '+n+'</span>';
+  }).join('');
+  var total=complaints.length;
+  var res=complaints.filter(function(c){return c.status==='Resolved';}).length;
+  var openHigh=complaints.filter(function(c){return c.priority==='High'&&c.status!=='Resolved';}).length;
+  var week=complaints.filter(function(c){return (new Date()-c.date)<7*24*3600*1000;}).length;
+  var topCat=CATS.slice().sort(function(a,b){
+    return complaints.filter(function(x){return x.cat===b.id;}).length-complaints.filter(function(x){return x.cat===a.id;}).length;
+  })[0];
+  document.getElementById('weeklyReport').textContent=
+    'CampusFix AI — Weekly Maintenance Report\n'
+    +'Admin: Tejasvi Yadav (Founder, Campus Rivals)\n'
+    +'• '+t('total')+': '+total+' | '+t('resolved')+': '+res+' ('+(total?Math.round(res/total*100):0)+'%)\n'
+    +'• '+t('openHigh')+': '+openHigh+'\n'
+    +'• '+t('thisWeek')+': '+week+'\n'
+    +'• Top category: '+catName(topCat)+' ('+complaints.filter(function(x){return x.cat===topCat.id;}).length+')\n'
+    +'• Hotspot: '+(locs[0]||'—')+' ('+(locCount[locs[0]]||0)+')';
+  var q=(document.getElementById('adminSearch').value||'').toLowerCase();
+  var prioRank={High:0,Medium:1,Low:2};
+  var list=complaints.filter(function(c){
+    if(adminFilter!=='All'&&c.status!==adminFilter)return false;
+    if(q&&(c.id+' '+c.title+' '+c.location+' '+c.building).toLowerCase().indexOf(q)<0)return false;
+    return true;
+  }).sort(function(a,b){
+    var ar=a.status==='Resolved'?1:0,br=b.status==='Resolved'?1:0;
+    if(ar!==br)return ar-br;
+    if(prioRank[a.priority]!==prioRank[b.priority])return prioRank[a.priority]-prioRank[b.priority];
+    return b.date-a.date;
+  });
+  document.getElementById('adminList').innerHTML=list.map(function(c){return complaintHtml(c,{admin:true,timeline:true});}).join('')||emptyHtml();
+}
+function renderAll(){renderHome();renderTrack();renderAdmin();}
+
+/* ================= actions ================= */
+function pickCategory(id){
+  document.getElementById('fCat').value=id;
+  go('report'); updateAi();
+  document.getElementById('fTitle').focus();
+}
+function changeStatus(id,status){
+  var c=complaints.find(function(x){return x.id===id;});
+  if(c){c.status=status;renderAll();toast(id+' — '+statusLabel(status));}
+}
+function deleteComplaint(id){
+  complaints=complaints.filter(function(c){return c.id!==id;});
+  renderAll();toast(t('deleted'));
+}
+function copyReport(){copyText(document.getElementById('weeklyReport').textContent);}
+function searchTrack(){
+  var q=document.getElementById('trackInput').value.trim().toUpperCase();
+  var box=document.getElementById('trackResult');
+  if(!q){box.innerHTML='';return;}
+  var c=complaints.find(function(x){return x.id===q;});
+  box.innerHTML=c?complaintHtml(c,{timeline:true})
+    :'<div class="card empty" style="margin-bottom:14px"><b>'+esc(q)+'</b>'+t('notFound')+'</div>';
+  box.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* ================= AI panel live ================= */
+var lastAi=null, photoData='';
+function formText(){
+  return document.getElementById('fTitle').value+' '+document.getElementById('fDesc').value;
+}
+function updateAi(){
+  var title=document.getElementById('fTitle').value.trim();
+  var desc=document.getElementById('fDesc').value.trim();
+  var building=document.getElementById('fBuilding').value;
+  var location=document.getElementById('fLocation').value.trim();
+  var ai=analyze(title+' '+desc);
+  lastAi=ai;
+  var hasText=(title+' '+desc).trim().length>2;
+  document.getElementById('aiCat').textContent=hasText&&ai.score>0?catName(ai.cat):'—';
+  document.getElementById('aiPriority').textContent=hasText?ai.priority:'—';
+  document.getElementById('aiDept').textContent=hasText&&ai.score>0?ai.cat.dept:'—';
+  document.getElementById('aiConfPct').textContent=(hasText?ai.confidence:0)+'%';
+  document.getElementById('aiConfBar').style.width=(hasText?ai.confidence:0)+'%';
+  var sumEl=document.getElementById('aiSummary');
+  if(hasText){
+    sumEl.innerHTML='<b>'+t('aiSummaryLabel')+':</b> '+esc(makeSummary({
+      cat:ai.score>0?ai.cat.id:document.getElementById('fCat').value,
+      building:building,location:location,desc:desc,title:title}));
+  }else sumEl.textContent=t('aiSumEmpty');
+  var dup=(title.length>4)?findDuplicate(title,desc,ai.score>0?ai.cat.id:document.getElementById('fCat').value,building):null;
+  var warn=document.getElementById('dupWarn');
+  if(dup){
+    warn.innerHTML='⚠ '+t('dupWarn')+' <b>'+dup.complaint.id+'</b> — '+esc(dup.complaint.title)+t('dupWarn2');
+    warn.classList.add('show');
+  }else{warn.classList.remove('show');warn.innerHTML='';}
+}
+function applyAi(){
+  if(!lastAi||lastAi.score===0){toast(t('aiSumEmpty'));return;}
+  document.getElementById('fCat').value=lastAi.cat.id;
+  document.getElementById('fPriority').value=lastAi.priority;
+  toast(t('aiApplied'));
+}
+
+/* ================= submit ================= */
+var lastSubmittedId='';
+document.getElementById('reportForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var name=document.getElementById('fName').value.trim();
+  var branch=document.getElementById('fBranch').value.trim();
+  var title=document.getElementById('fTitle').value.trim();
+  var cat=document.getElementById('fCat').value;
+  var priority=document.getElementById('fPriority').value;
+  var building=document.getElementById('fBuilding').value;
+  var location=document.getElementById('fLocation').value.trim();
+  var desc=document.getElementById('fDesc').value.trim();
+  var err=document.getElementById('formErr');
+  if(!name||!title||!location||!desc){
+    err.textContent=t('fillRequired');err.classList.add('show');
+    err.scrollIntoView({behavior:'smooth',block:'center'});return;
+  }
+  err.classList.remove('show');
+  var id='CF-'+new Date().getFullYear()+'-'+(seq++);
+  var c={id:id,name:name,branch:branch,title:title,desc:desc,cat:cat,building:building,
+    location:location,priority:priority,status:'Pending',date:new Date(),photo:photoData};
+  c.summary=makeSummary(c);c.dept=catById(cat).dept;
+  complaints.unshift(c);
+  lastSubmittedId=id;
+  renderAll();
+  document.getElementById('successId').textContent=id;
+  document.getElementById('successMsg').textContent=t('successMsg');
+  document.getElementById('successOverlay').classList.add('show');
+  e.target.reset();
+  document.getElementById('fCat').value='other';
+  photoData='';
+  document.getElementById('photoDrop').innerHTML='<span>'+t('photoAdd')+'</span>';
+  updateAi();
+});
+function closeSuccessTrack(){
+  document.getElementById('successOverlay').classList.remove('show');
+  document.getElementById('trackInput').value=lastSubmittedId;
+  go('track');searchTrack();
+}
+document.getElementById('successOverlay').addEventListener('click',function(e){
+  if(e.target===this)this.classList.remove('show');
+});
+
+/* photo preview (in-memory only) */
+document.getElementById('fPhoto').addEventListener('change',function(){
+  var file=this.files&&this.files[0];
+  if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    photoData=reader.result;
+    document.getElementById('photoDrop').innerHTML='<img src="'+photoData+'" alt="">';
+  };
+  reader.readAsDataURL(file);
+});
+
+/* live AI + search wiring */
+['fTitle','fDesc','fLocation'].forEach(function(id){
+  document.getElementById(id).addEventListener('input',updateAi);
+});
+document.getElementById('fBuilding').addEventListener('change',updateAi);
+document.getElementById('fCat').addEventListener('change',updateAi);
+document.getElementById('adminSearch').addEventListener('input',renderAdmin);
+document.getElementById('trackInput').addEventListener('keydown',function(e){if(e.key==='Enter')searchTrack();});
+
+/* init */
+(function init(){
+  var sel=document.getElementById('fCat');
+  sel.innerHTML=CATS.map(function(c){return '<option value="'+c.id+'">'+c.en+' / '+c.hi+'</option>';}).join('');
+  sel.value='other';
+  setLang('hi');
+})();
+</script>
+</body>
+</html>
