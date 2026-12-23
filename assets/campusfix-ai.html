@@ -167,6 +167,15 @@ p.sec-sub{margin:0 0 14px;color:var(--muted);font-size:14px}
 .admin-hero p{margin:0;color:#b9e8dc;font-size:13.5px;line-height:1.55;font-weight:600}
 .admin-badge{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:999px;margin-bottom:6px}
 .admin-grid{display:grid;gap:14px;margin-top:14px}
+.admin-gate{max-width:480px;margin:22px auto 0;padding:26px 22px;text-align:center}
+.admin-gate .lock-ic{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--violet-soft);color:var(--violet-d)}
+.admin-gate h2{margin:0 0 8px;font-size:21px;letter-spacing:-.01em}
+.admin-gate p{margin:0 0 16px;color:var(--muted);font-size:14px;line-height:1.6;font-weight:600}
+.admin-gate .field{text-align:left;margin-bottom:12px}
+.admin-gate-msg{margin-top:14px;font-size:13.5px;font-weight:700;line-height:1.55;border-radius:12px;padding:11px 13px;display:none}
+.admin-gate-msg.ok{display:block;background:#e2f6f1;color:#06755f}
+.admin-gate-msg.err{display:block;background:#fdecec;color:#b4232a}
+.admin-signout{margin-left:auto;flex:none;background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.45)}
 @media(min-width:900px){.admin-grid{grid-template-columns:1fr 1.6fr;align-items:start}}
 .panel{padding:18px}
 .panel h3{margin:0 0 14px;font-size:16px}
@@ -379,6 +388,21 @@ footer b{color:var(--ink)}
 
   <!-- ============ ADMIN ============ -->
   <section class="view" id="view-admin">
+    <div class="card admin-gate" id="adminGate">
+      <div class="lock-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+      <h2 data-i18n="adminLoginTitle">Admin login</h2>
+      <p id="adminGateText" data-i18n="adminLoginSub">Dashboard sirf admin ke liye hai. Apna admin email daalo — hum ek secure sign-in link bhejenge, password ki zaroorat nahi.</p>
+      <div id="adminGateForm">
+        <div class="field">
+          <label for="adminEmail" data-i18n="adminEmailLabel">Admin email</label>
+          <input id="adminEmail" type="email" inputmode="email" autocomplete="email" data-i18n-ph="adminEmailPh" placeholder="admin@example.com">
+        </div>
+        <button class="btn btn-violet" id="adminSendLinkBtn" onclick="sendAdminSignInLink()" data-i18n="adminSendLink">Sign-in link bhejo</button>
+      </div>
+      <div class="admin-gate-msg" id="adminGateMsg" role="status"></div>
+      <button class="btn btn-soft btn-sm" id="adminGateSignOut" style="display:none;margin-top:14px" onclick="adminSignOut()" data-i18n="adminSignOut">Sign out</button>
+    </div>
+    <div id="adminContent" style="display:none">
     <div class="card admin-hero">
       <span class="avatar">TY</span>
       <div>
@@ -387,6 +411,7 @@ footer b{color:var(--ink)}
         <p><span data-i18n="founderOf">Founder — Campus Rivals</span><br>
         B.Tech AI &amp; ML · Goel Institute of Technology and Management, Lucknow</p>
       </div>
+      <button class="btn btn-sm admin-signout" onclick="adminSignOut()" data-i18n="adminSignOut">Sign out</button>
     </div>
 
     <div class="stats" id="adminStats"></div>
@@ -417,6 +442,7 @@ footer b{color:var(--ink)}
       <h3 data-i18n="archivedTitle">Archived Reports</h3>
       <p class="sec-sub" data-i18n="archivedSub">7 din me solve na hone wali complaints active list se hat jati hain; unka short note yahan save rehta hai.</p>
       <div id="archivedList"></div>
+    </div>
     </div>
   </section>
 
@@ -466,11 +492,102 @@ footer b{color:var(--ink)}
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
 /* ===== Firebase Firestore (real database) ===== */
 var FIREBASE_CONFIG={apiKey:"AIzaSyBw3i0t6Z8K7zJ9k0Q2rR5tY1uI3oP6aS7",authDomain:"campusfix-ai-1e3c7.firebaseapp.com",projectId:"campusfix-ai-1e3c7",storageBucket:"campusfix-ai-1e3c7.firebasestorage.app",messagingSenderId:"123456789012",appId:"1:123456789012:web:abcdef1234567890abcdef"};
 var db=null,cloudReady=false;
 try{ if(window.firebase){ firebase.initializeApp(FIREBASE_CONFIG); db=firebase.firestore(); } }catch(e){ db=null; }
+
+/* ===== Admin login gate (Firebase Auth email link, passwordless) =====
+   Dashboard sirf ADMIN_EMAIL ke liye khulta hai. Students ke liye
+   complaint submit/track hamesha public rehta hai. */
+var ADMIN_EMAIL='karma143love@gmail.com';
+var adminUser=null, adminAuthReady=false;
+function adminAuth(){ try{ return (window.firebase&&firebase.auth)?firebase.auth():null; }catch(e){ return null; } }
+function isAdminUser(u){ return !!(u&&u.email&&u.email.toLowerCase()===ADMIN_EMAIL); }
+function gateMsg(text,kind){
+  var el=document.getElementById('adminGateMsg'); if(!el)return;
+  el.textContent=text||''; el.className='admin-gate-msg'+(text?' '+(kind||'ok'):'');
+}
+function renderAdminGate(){
+  var gate=document.getElementById('adminGate'), content=document.getElementById('adminContent');
+  if(!gate||!content)return;
+  var form=document.getElementById('adminGateForm'), out=document.getElementById('adminGateSignOut');
+  if(isAdminUser(adminUser)){
+    gate.style.display='none'; content.style.display=''; gateMsg('');
+  }else{
+    gate.style.display=''; content.style.display='none';
+    if(adminUser){ /* signed in but not admin */
+      if(form)form.style.display='none';
+      if(out)out.style.display='';
+      gateMsg(t('adminDenied'),'err');
+    }else{
+      if(form)form.style.display='';
+      if(out)out.style.display='none';
+    }
+  }
+}
+function authErrText(e){
+  var code=(e&&e.code)||'';
+  if(code==='auth/unauthorized-continue-uri'||code==='auth/invalid-continue-uri'||code==='auth/unauthorized-domain')return t('adminDomainErr');
+  if(code==='auth/invalid-action-code'||code==='auth/expired-action-code')return t('adminLinkErr');
+  if(code==='auth/invalid-email')return t('adminEnterEmail');
+  return t('adminGenericErr')+(code?' ('+code+')':'');
+}
+function sendAdminSignInLink(){
+  var auth=adminAuth();
+  if(!auth){ gateMsg(t('adminAuthUnavailable'),'err'); return; }
+  var input=document.getElementById('adminEmail');
+  var email=(input&&input.value||'').trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ gateMsg(t('adminEnterEmail'),'err'); if(input)input.focus(); return; }
+  var btn=document.getElementById('adminSendLinkBtn');
+  if(btn)btn.disabled=true;
+  gateMsg(t('adminSending'),'ok');
+  var settings={url:window.location.href.split('#')[0],handleCodeInApp:true};
+  auth.sendSignInLinkToEmail(email,settings).then(function(){
+    try{ window.localStorage.setItem('campusfix_admin_email',email); }catch(e){}
+    gateMsg(t('adminLinkSent'),'ok');
+  }).catch(function(e){
+    console.warn('sendSignInLinkToEmail failed',e);
+    gateMsg(authErrText(e),'err');
+  }).then(function(){ if(btn)btn.disabled=false; });
+}
+function completeAdminEmailLinkSignIn(){
+  var auth=adminAuth();
+  if(!auth||!auth.isSignInWithEmailLink(window.location.href))return false;
+  var email=null;
+  try{ email=window.localStorage.getItem('campusfix_admin_email'); }catch(e){}
+  if(!email){ email=window.prompt(t('adminConfirmEmail')); }
+  if(!email){ gateMsg(t('adminEnterEmail'),'err'); return true; }
+  email=email.trim().toLowerCase();
+  gateMsg(t('adminChecking'),'ok');
+  auth.signInWithEmailLink(email,window.location.href).then(function(){
+    try{ window.localStorage.removeItem('campusfix_admin_email'); }catch(e){}
+    /* URL se oobCode hata do taaki link dobara use na ho / share na ho */
+    try{ window.history.replaceState({},document.title,window.location.pathname); }catch(e){}
+    if(typeof go==='function')go('admin');
+  }).catch(function(e){
+    console.warn('signInWithEmailLink failed',e);
+    gateMsg(authErrText(e),'err');
+  });
+  return true;
+}
+function adminSignOut(){
+  var auth=adminAuth();
+  if(auth)auth.signOut().catch(function(e){console.warn(e);});
+  adminUser=null; renderAdminGate();
+}
+function initAdminAuth(){
+  var auth=adminAuth();
+  renderAdminGate();
+  if(!auth){ gateMsg(t('adminAuthUnavailable'),'err'); return; }
+  auth.onAuthStateChanged(function(u){
+    adminUser=u||null; adminAuthReady=true; renderAdminGate();
+    if(isAdminUser(adminUser)&&typeof renderAdmin==='function')renderAdmin();
+  });
+  completeAdminEmailLinkSignIn();
+}
 function cloudNote(ok){
   cloudReady=!!ok;
   document.querySelectorAll('.proto-note').forEach(function(el){
@@ -634,7 +751,18 @@ expired:'Expired (7 days)',closed:'Closed',archivedTitle:'Archived Reports (7-da
 archivedSub:'Complaints not resolved within 7 days are removed from the active list; a short note is saved here. Please submit a fresh complaint if the problem continues.',
 archivedEmpty:'No archived reports yet',archivedEmptySub:'Expired complaint notes will appear here.',
 archivedOn:'Archived',finalStatus:'Final status',savedCloud:'Saved in database',savedLocal:'Saved on this device (database rules pending)',
-expiredMsg:'This complaint expired after 7 days without resolution and was archived. If the problem continues, please submit a fresh complaint.'},
+expiredMsg:'This complaint expired after 7 days without resolution and was archived. If the problem continues, please submit a fresh complaint.',
+adminLoginTitle:'Admin login',adminLoginSub:'The dashboard is for the admin only. Enter the admin email — we will send a secure sign-in link, no password needed.',
+adminEmailLabel:'Admin email',adminEmailPh:'admin@example.com',adminSendLink:'Send sign-in link',adminSignOut:'Sign out',
+adminLinkSent:'Sign-in link sent! Open your email on this device and tap the link to open the dashboard. (Check spam/promotions too.)',
+adminSending:'Sending link…',adminChecking:'Checking sign-in…',
+adminDenied:'Access denied — this email is not the admin. Please sign out and sign in with the admin email.',
+adminEnterEmail:'Please enter a valid email address.',
+adminConfirmEmail:'Confirm your admin email to finish sign-in:',
+adminAuthUnavailable:'Login service could not load. Check your internet and refresh the page.',
+adminDomainErr:'This website domain is not yet allowed for sign-in links. Add this domain in Firebase Console → Authentication → Settings → Authorized domains, then try again.',
+adminLinkErr:'That sign-in link is invalid or expired. Please request a fresh link.',
+adminGenericErr:'Something went wrong. Please try again.'},
 hi:{tagline:'Report karo. Samjho. Fix karo.',heroTitle:'Campus ki har problem, ab ek tap par report.',
 heroSub:'Fan kharab, paani leak, Wi-Fi down — complaint likho, AI category aur priority khud samajh lega, aur tumhe milega ek tracking ID.',
 reportBtn:'Complaint karein',trackBtn:'Status track karein',tagWeb:'Web development',tagSocial:'Social impact',tagStartup:'Startup concept',
@@ -679,7 +807,18 @@ expired:'Expired (7 din)',closed:'Closed',archivedTitle:'Archived Reports (7 din
 archivedSub:'7 din me solve na hone wali complaints active list se hat jati hain; unka short note yahan save rehta hai. Problem abhi bhi ho to nayi complaint daalo.',
 archivedEmpty:'Abhi koi archived report nahi',archivedEmptySub:'Expire hui complaints ke notes yahan dikhenge.',
 archivedOn:'Archive hui',finalStatus:'Final status',savedCloud:'Database me save hai',savedLocal:'Is device par save hai (database rules pending)',
-expiredMsg:'Ye complaint 7 din me solve nahi hui, isliye expire karke archive kar di gayi. Problem abhi bhi ho to nayi complaint daalo.'}
+expiredMsg:'Ye complaint 7 din me solve nahi hui, isliye expire karke archive kar di gayi. Problem abhi bhi ho to nayi complaint daalo.',
+adminLoginTitle:'Admin login',adminLoginSub:'Dashboard sirf admin ke liye hai. Apna admin email daalo — hum ek secure sign-in link bhejenge, password ki zaroorat nahi.',
+adminEmailLabel:'Admin email',adminEmailPh:'admin@example.com',adminSendLink:'Sign-in link bhejo',adminSignOut:'Sign out',
+adminLinkSent:'Sign-in link bhej diya! Isi device par email kholo aur link par tap karo — dashboard khul jayega. (Spam/promotions bhi check kar lena.)',
+adminSending:'Link bhej rahe hain…',adminChecking:'Sign-in check ho raha hai…',
+adminDenied:'Access denied — ye email admin ka nahi hai. Sign out karke admin email se sign in karo.',
+adminEnterEmail:'Sahi email address daalo.',
+adminConfirmEmail:'Sign-in pura karne ke liye apna admin email confirm karo:',
+adminAuthUnavailable:'Login service load nahi hui. Internet check karke page refresh karo.',
+adminDomainErr:'Is website ka domain abhi sign-in link ke liye allowed nahi hai. Firebase Console → Authentication → Settings → Authorized domains me ye domain add karo, phir dobara try karo.',
+adminLinkErr:'Ye sign-in link galat hai ya expire ho gaya hai. Naya link mangao.',
+adminGenericErr:'Kuch galat ho gaya. Dobara try karo.'}
 };
 function t(k){return (I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||k;}
 function setLang(l){
@@ -890,6 +1029,8 @@ function renderTrack(){
   document.getElementById('trackList').innerHTML=list.map(function(c){return complaintHtml(c,{timeline:true});}).join('')||emptyHtml();
 }
 function renderAdmin(){
+  renderAdminGate();
+  if(!isAdminUser(adminUser))return;
   var act=activeComplaints();
   document.getElementById('adminStats').innerHTML=statsHtml();
   renderArchived();
@@ -947,10 +1088,12 @@ function pickCategory(id){
   document.getElementById('fTitle').focus();
 }
 function changeStatus(id,status){
+  if(!isAdminUser(adminUser))return;
   var c=complaints.find(function(x){return x.id===id;});
   if(c){c.status=status;renderAll();toast(id+' — '+statusLabel(status)); if(db&&!c.demo)db.collection('complaints').doc(id).update({status:status}).catch(function(e){console.warn(e);});}
 }
 function deleteComplaint(id){
+  if(!isAdminUser(adminUser))return;
   complaints=complaints.filter(function(c){return c.id!==id;});
   if(db)db.collection('complaints').doc(id).delete().catch(function(e){console.warn(e);});
   renderAll();toast(t('deleted'));
@@ -1072,6 +1215,7 @@ document.getElementById('fPhoto').addEventListener('change',function(){
 document.getElementById('fBuilding').addEventListener('change',updateAi);
 document.getElementById('fCat').addEventListener('change',updateAi);
 document.getElementById('adminSearch').addEventListener('input',renderAdmin);
+document.getElementById('adminEmail').addEventListener('keydown',function(e){if(e.key==='Enter')sendAdminSignInLink();});
 document.getElementById('trackInput').addEventListener('keydown',function(e){if(e.key==='Enter')searchTrack();});
 
 /* init */
@@ -1081,6 +1225,7 @@ document.getElementById('trackInput').addEventListener('keydown',function(e){if(
   sel.value='other';
   loadArchivedLocal();
   setLang('hi');
+  initAdminAuth();
   cloudLoad();
 })();
 </script>
