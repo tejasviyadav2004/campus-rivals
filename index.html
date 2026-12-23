@@ -620,8 +620,8 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
         <p style="color:var(--muted);font-size:17.5px;margin:0">Tell us who you are and what you want to build. We will match you with a team before the next sprint — no experience needed, just intent.</p>
         <ol class="join-steps">
           <li><span class="s-num">1</span><div><b>Fill the card</b><p>Your name, college and interests — takes 20 seconds.</p></div></li>
-          <li><span class="s-num">2</span><div><b>Copy your join message</b><p>We write it for you. One tap to copy.</p></div></li>
-          <li><span class="s-num">3</span><div><b>Send it to us</b><p>Paste it in a LinkedIn or GitHub message to Tejasvi. That is it — you are in the arena.</p></div></li>
+          <li><span class="s-num">2</span><div><b>Register online</b><p>Tap Register — your details save straight to our database.</p></div></li>
+          <li><span class="s-num">3</span><div><b>You are in</b><p>We will reach out before the next sprint. That is it — you are in the arena.</p></div></li>
         </ol>
       </div>
       <div class="join-card reveal">
@@ -630,8 +630,16 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
           <input id="joinName" type="text" placeholder="e.g. Aarav Singh" autocomplete="name">
         </div>
         <div class="field">
+          <label for="joinEmail">Email</label>
+          <input id="joinEmail" type="email" placeholder="e.g. aarav@gmail.com" autocomplete="email">
+        </div>
+        <div class="field">
           <label for="joinCollege">College &amp; branch</label>
           <input id="joinCollege" type="text" placeholder="e.g. Goel Institute, B.Tech CSE 1st year">
+        </div>
+        <div class="field">
+          <label for="joinSkills">Skills (optional)</label>
+          <input id="joinSkills" type="text" placeholder="e.g. Python, HTML/CSS, Figma">
         </div>
         <div class="field">
           <label id="interestLabel">I want to…</label>
@@ -639,12 +647,14 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
         </div>
         <div class="msg-preview" id="msgPreview" aria-live="polite"></div>
         <div class="join-actions">
-          <button class="btn btn-lime" id="copyBtn" type="button">
+          <button class="btn btn-lime" id="joinSubmitBtn" type="button">Register / Join karo</button>
+          <button class="btn btn-ghost" id="copyBtn" type="button">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             Copy join message
           </button>
           <a class="btn btn-ghost" href="https://www.linkedin.com/in/tejasvi-yadav-a28521437" target="_blank" rel="noopener">Message on LinkedIn</a>
         </div>
+        <p id="joinStatus" aria-live="polite" style="display:none;font-weight:700;margin-top:14px"></p>
         <p class="copy-ok" id="copyOk">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
           Copied — now paste it into your message to us.
@@ -686,6 +696,8 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
   </div>
 </footer>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 (function(){
   "use strict";
@@ -759,6 +771,10 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
   var nameInput = document.getElementById("joinName");
   var collegeInput = document.getElementById("joinCollege");
   var preview = document.getElementById("msgPreview");
+  var emailInput = document.getElementById("joinEmail");
+  var skillsInput = document.getElementById("joinSkills");
+  var joinBtn = document.getElementById("joinSubmitBtn");
+  var joinStatus = document.getElementById("joinStatus");
   var copyBtn = document.getElementById("copyBtn");
   var copyOk = document.getElementById("copyOk");
 
@@ -790,6 +806,57 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
   nameInput.addEventListener("input", refreshPreview);
   collegeInput.addEventListener("input", refreshPreview);
   refreshPreview();
+
+
+  /* member registration -> Firestore 'members' collection */
+  var FIREBASE_CONFIG={apiKey:"AIzaSyBw3i0t6Z8K7zJ9k0Q2rR5tY1uI3oP6aS7",authDomain:"campusfix-ai-1e3c7.firebaseapp.com",projectId:"campusfix-ai-1e3c7",storageBucket:"campusfix-ai-1e3c7.firebasestorage.app",messagingSenderId:"123456789012",appId:"1:123456789012:web:abcdef1234567890abcdef"};
+  var crDb = null;
+  try { if (window.firebase) { firebase.initializeApp(FIREBASE_CONFIG); crDb = firebase.firestore(); } } catch(e) { crDb = null; }
+  function joinMsg(ok, text){
+    joinStatus.style.display = "block";
+    joinStatus.style.color = ok ? "var(--lime-ink)" : "#c0392b";
+    joinStatus.textContent = text;
+  }
+  joinBtn.addEventListener("click", function(){
+    var name = nameInput.value.trim();
+    var email = emailInput.value.trim();
+    var college = collegeInput.value.trim();
+    var skills = skillsInput.value.trim();
+    var picks = interests.filter(function(i){ return chosen[i]; });
+    if (!name || !email || !college) {
+      joinMsg(false, "Naam, email aur college bharo / Please fill name, email and college.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      joinMsg(false, "Sahi email daalo / Please enter a valid email.");
+      return;
+    }
+    if (!crDb) {
+      joinMsg(false, "Database abhi connect nahi ho paya. Neeche wala message copy karke bhej do / Database could not connect — please copy the message below and send it to us.");
+      return;
+    }
+    joinBtn.disabled = true;
+    joinMsg(true, "Save ho raha hai… / Saving…");
+    crDb.collection("members").add({
+      name: name.slice(0,100),
+      email: email.slice(0,150),
+      college: college.slice(0,200),
+      skills: skills.slice(0,300),
+      interests: picks,
+      source: "campus-rivals-website",
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      createdAtISO: new Date().toISOString()
+    }).then(function(){
+      joinBtn.disabled = false;
+      joinMsg(true, "Badhaai ho " + name + "! Tum Campus Rivals ke member ban gaye. / Welcome to Campus Rivals — you are registered!");
+      nameInput.value = ""; emailInput.value = ""; collegeInput.value = ""; skillsInput.value = "";
+      refreshPreview();
+    }).catch(function(e){
+      joinBtn.disabled = false;
+      console.warn("Member registration failed", e);
+      joinMsg(false, "Registration abhi save nahi ho paya (database rules setup pending ho sakta hai). Neeche wala message copy karke bhej do / Registration could not be saved yet — please copy the message below and send it to us.");
+    });
+  });
 
   copyBtn.addEventListener("click", function(){
     var msg = buildMessage();
