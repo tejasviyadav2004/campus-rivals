@@ -1084,5 +1084,100 @@ document.getElementById('trackInput').addEventListener('keydown',function(e){if(
   cloudLoad();
 })();
 </script>
+
+<!-- Campus Rivals AI Assistant (simulated, no API key) -->
+<style>
+#crchat-btn{position:fixed;right:16px;bottom:16px;z-index:9999;width:58px;height:58px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,#6d28d9,#2563eb);color:#fff;box-shadow:0 8px 24px rgba(37,99,235,.45);display:flex;align-items:center;justify-content:center}
+#crchat-btn:hover{transform:scale(1.06)}
+#crchat-panel{position:fixed;right:16px;bottom:86px;z-index:9999;width:min(92vw,384px);height:min(72vh,580px);background:#fff;border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.28);display:none;flex-direction:column;overflow:hidden;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#111827}
+#crchat-panel.open{display:flex}
+.crchat-head{background:linear-gradient(135deg,#6d28d9,#2563eb);color:#fff;padding:14px 16px}
+.crchat-head b{font-size:16px;display:block}
+.crchat-head span{font-size:12px;opacity:.9}
+#crchat-msgs{flex:1;overflow-y:auto;padding:14px;background:#f3f4f6;display:flex;flex-direction:column;gap:10px}
+.crchat-msg{max-width:86%;padding:10px 12px;border-radius:14px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.crchat-bot{background:#fff;align-self:flex-start;border-bottom-left-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.crchat-user{background:#2563eb;color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.crchat-typing{font-style:italic;color:#6b7280}
+#crchat-chips{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px 2px;background:#f3f4f6}
+.crchat-chip{border:1px solid #c7d2fe;background:#eef2ff;color:#3730a3;border-radius:999px;padding:6px 11px;font-size:12.5px;cursor:pointer}
+.crchat-chip:hover{background:#e0e7ff}
+#crchat-form{display:flex;gap:8px;padding:12px;background:#fff;border-top:1px solid #e5e7eb}
+#crchat-input{flex:1;border:1px solid #d1d5db;border-radius:999px;padding:10px 14px;font-size:14px;outline:none;min-width:0}
+#crchat-input:focus{border-color:#2563eb}
+#crchat-send{border:none;background:#2563eb;color:#fff;border-radius:999px;padding:10px 16px;font-size:14px;cursor:pointer;font-weight:600}
+@media(max-width:480px){#crchat-panel{right:8px;left:8px;width:auto;bottom:84px;height:min(76vh,580px)}#crchat-btn{right:14px;bottom:14px}}
+</style>
+<button id="crchat-btn" aria-label="AI Assistant kholo" title="Campus Rivals AI Assistant">
+<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+</button>
+<div id="crchat-panel" role="dialog" aria-label="Campus Rivals AI Assistant">
+  <div class="crchat-head"><b>Campus Rivals AI Assistant</b><span>CampusFix AI • Events • Coding help — Hindi / English</span></div>
+  <div id="crchat-msgs"></div>
+  <div id="crchat-chips"></div>
+  <form id="crchat-form"><input id="crchat-input" type="text" placeholder="Kuch bhi puchho... / Ask anything..." autocomplete="off"><button id="crchat-send" type="submit">Send</button></form>
+</div>
+<script>
+(function(){
+"use strict";
+var btn=document.getElementById('crchat-btn'),panel=document.getElementById('crchat-panel'),
+msgs=document.getElementById('crchat-msgs'),chipsEl=document.getElementById('crchat-chips'),
+form=document.getElementById('crchat-form'),input=document.getElementById('crchat-input'),opened=false;
+var CHIPS=['Complaint kaise karun?','Complaint track kaise karun?','Campus Rivals join karna hai','Python error aa raha hai','Hackathon kab hoga?'];
+var KB=[
+{k:['namaste','hello','hi ','hey','hii','namaskar'],hi:'Namaste! Main Campus Rivals AI Assistant hoon. CampusFix AI, complaint, events ya coding error — kuch bhi puchho.',en:'Hello! I am the Campus Rivals AI Assistant. Ask me about CampusFix AI, complaints, events, or coding errors.'},
+{k:['campusfix kya','what is campusfix','campus fix kya','ye app kya','is app'],hi:'CampusFix AI ek campus complaint platform hai. Student phone se complaint karta hai (bijli, paani, safai, hostel, lab aadi), turant CF-2026-XXXX ID milti hai, AI category/priority/department suggest karta hai, aur status live track hota hai. Data real Firebase database me save hota hai.',en:'CampusFix AI is a campus complaint platform. Students report issues (electricity, water, cleaning, hostel, lab) from their phone, instantly get a CF-2026-XXXX ID, AI suggests category/priority/department, and status is tracked live. Data is saved in a real Firebase database.'},
+{k:['complaint kaise','report kaise','complaint karna','complaint submit','how to complain','how to report','shikayat'],hi:'Complaint karne ke steps:\n1. CampusFix AI kholo, Report tab par jao\n2. Title aur problem detail me likho\n3. Category chuno (AI khud bhi suggest karega)\n4. Building/location likho, chaaho to photo lagao\n5. Submit karo — turant CF-2026-XXXX ID milegi, use note kar lo',en:'To file a complaint:\n1. Open CampusFix AI, go to the Report tab\n2. Write a title and describe the problem\n3. Pick a category (AI also suggests one)\n4. Add building/location, photo optional\n5. Submit — you instantly get a CF-2026-XXXX ID, note it down'},
+{k:['track','status check','meri complaint','complaint kaha','id se'],hi:'Track karne ke liye Track tab kholo aur apni complaint ID (CF-2026-XXXX) daalo. Status dikhega: Pending (mila hai), In Progress (kaam chal raha hai), Resolved (solve ho gaya). ID kisi bhi phone se track ho sakti hai.',en:'Open the Track tab and enter your complaint ID (CF-2026-XXXX). Statuses: Pending (received), In Progress (being worked on), Resolved (fixed). You can track from any phone.'},
+{k:['pending','in progress','resolved','status ka matlab'],hi:'Status ka matlab:\n• Pending — complaint mil gayi, kaam shuru nahi hua\n• In Progress — team kaam kar rahi hai\n• Resolved — problem solve ho gayi\n• Expired/Closed — 7 din me solve nahi hui, nayi complaint daalni hogi',en:'Status meanings:\n• Pending — received, not started\n• In Progress — team is working on it\n• Resolved — fixed\n• Expired/Closed — not solved in 7 days, file a fresh complaint'},
+{k:['7 din','saat din','expire','archive','purani complaint'],hi:'Agar complaint 7 din me solve na ho to wo auto-expire ho jati hai, lekin pehle uska short note Archived Reports me save ho jata hai (admin ke paas). Student ko nayi complaint daalni hoti hai taaki problem phir se notice ho.',en:'If a complaint is not resolved in 7 days it auto-expires, but first a short note is saved in Archived Reports for the admin. The student files a fresh complaint so the issue gets noticed again.'},
+{k:['admin','dashboard'],hi:'Admin dashboard me saari complaints, analytics, hotspots (kis jagah sabse zyada problem), weekly report aur Archived Reports dikhte hain. Admin wahan se status badal sakta hai. Admin hai Tejasvi Yadav, Founder — Campus Rivals.',en:'The admin dashboard shows all complaints, analytics, hotspots (where problems repeat most), weekly reports and Archived Reports. The admin updates statuses there. Admin: Tejasvi Yadav, Founder — Campus Rivals.'},
+{k:['founder','tejasvi','kisne banaya','who made','owner'],hi:'Campus Rivals aur CampusFix AI ke Founder hain Tejasvi Yadav — B.Tech AI & ML student, Goel Institute of Technology and Management, Lucknow.',en:'Campus Rivals and CampusFix AI were founded by Tejasvi Yadav — B.Tech AI & ML student at Goel Institute of Technology and Management, Lucknow.'},
+{k:['campus rivals kya','what is campus rivals','community'],hi:'Campus Rivals ek student tech community hai — hackathons, coding competitions, workshops aur projects ke liye. Motto: Build. Compete. Rise Together. CampusFix AI iska flagship project hai.',en:'Campus Rivals is a student tech community for hackathons, coding competitions, workshops and projects. Motto: Build. Compete. Rise Together. CampusFix AI is its flagship project.'},
+{k:['join','member','kaise jude','registration'],hi:'Campus Rivals join karne ke liye website ke Join section me jao aur form bharo, ya events me participate karo. Koi fees nahi hai — students ke liye bilkul free hai.',en:'To join Campus Rivals, use the Join section on the website or participate in an event. There is no fee — it is completely free for students.'},
+{k:['hackathon','event','competition','workshop','kab hoga'],hi:'Campus Rivals me hackathons, coding battles, ideathons, workshops aur project showcases hote hain. Latest event ki jaankari website ke Events section me milti hai. Team bana kar ya solo — dono chalega.',en:'Campus Rivals runs hackathons, coding battles, ideathons, workshops and project showcases. Check the Events section on the website for the latest one. Solo or team — both work.'},
+{k:['syntaxerror','syntax error'],hi:'SyntaxError matlab code likhne ke rules toote hain. Common karan: bracket/quote band na karna, colon (:) bhoolna (if/for/def ke baad), galat spelling. Error wali line aur usse pehle wali line dhyaan se dekho.',en:'SyntaxError means a writing rule of the language is broken. Common causes: unclosed bracket/quote, missing colon (:) after if/for/def, wrong spelling. Check the error line and the one before it.'},
+{k:['indentation','indent'],hi:'IndentationError: Python me spaces ka alignment galat hai. if/for/def ke andar ki lines ek jaise spaces (4) se shuru karo. Tab aur space mix mat karo.',en:'IndentationError: spacing alignment is wrong in Python. Lines inside if/for/def must start with the same spaces (4). Do not mix tabs and spaces.'},
+{k:['nameerror','name error','not defined'],hi:'NameError: jo variable/function use kar rahe ho wo bana hi nahi, ya spelling alag hai. Python me Name aur name alag hain (case-sensitive). Pehle variable banao, phir use karo.',en:'NameError: the variable/function you used does not exist or is spelled differently. Python is case-sensitive (Name ≠ name). Create the variable before using it.'},
+{k:['typeerror','type error'],hi:'TypeError: galat type par operation ho raha hai, jaise "5" + 5 (string + number). Fix: int("5") + 5 ya str(5) jodna. type() se check karo variable kis type ka hai.',en:'TypeError: an operation on the wrong type, e.g. "5" + 5 (string + number). Fix with int("5") + 5 or str(). Use type() to check a variable.'},
+{k:['indexerror','index error','out of range'],hi:'IndexError: list me utne items nahi hain jitna index maang rahe ho. List ki length 3 hai to index 0,1,2 chalega, 3 nahi. len(list) se check karo.',en:'IndexError: the list has fewer items than the index you asked for. A list of length 3 allows indexes 0,1,2 — not 3. Check with len(list).'},
+{k:['keyerror','key error'],hi:'KeyError: dictionary me wo key hai hi nahi. dict.get("key") use karo, ye error ki jagah None deta hai. Pehle print(dict.keys()) karke dekho keys kya hain.',en:'KeyError: that key does not exist in the dictionary. Use dict.get("key") — it returns None instead of error. Print dict.keys() to see available keys.'},
+{k:['zerodivision','division by zero','divide'],hi:'ZeroDivisionError: kisi number ko 0 se divide kar rahe ho. Divide se pehle check lagao: if b != 0: result = a / b.',en:'ZeroDivisionError: you are dividing by 0. Guard it: if b != 0: result = a / b.'},
+{k:['modulenotfound','module not found','no module','importerror','import error'],hi:'ModuleNotFoundError: wo library install nahi hai ya naam galat hai. Fix: pip install library-naam. Apni file ka naam library jaisa (jaise random.py) mat rakho.',en:'ModuleNotFoundError: the library is not installed or the name is wrong. Fix: pip install library-name. Do not name your own file like a library (e.g. random.py).'},
+{k:['segmentation','segfault'],hi:'Segmentation fault (C/C++): galat memory access — array ke bahar jaana, NULL pointer use karna, ya scanf me & bhoolna. Array size aur pointer check karo.',en:'Segmentation fault (C/C++): invalid memory access — going out of array bounds, using a NULL pointer, or forgetting & in scanf. Check array sizes and pointers.'},
+{k:['semicolon','printf','c program','c language error'],hi:'C me common galtiyan: line ke end me semicolon (;) bhoolna, printf me %d/%f galat lagana, scanf me & na lagana, main ke baad {} band na karna. Compiler pehli error wali line batata hai — wahi se shuru karo.',en:'Common C mistakes: missing semicolon (;), wrong %d/%f in printf, missing & in scanf, unclosed {} in main. The compiler points at the first error line — start there.'},
+{k:['html','css','website nahi','page blank'],hi:'HTML/CSS problem ho to: tag band kiya? (</div>), file .html save hai?, CSS file link sahi hai? Browser me F12 dabakar Console me error dekho — wahi asal wajah batata hai.',en:'For HTML/CSS issues: are tags closed (</div>)? Is the file saved as .html? Is the CSS link correct? Press F12 in the browser and read the Console error.'},
+{k:['python seekh','learn python','coding seekh','programming start','kaise seekhu','roadmap'],hi:'Coding shuruaat ka simple roadmap:\n1. Ek language chuno — Python sabse asaan hai\n2. Basics: variables, if-else, loops, functions (2 hafte)\n3. Roz 5 chhote programs khud likho\n4. Phir chhota project banao (calculator, to-do app)\n5. Hackathon me hissa lo — Campus Rivals isi ke liye hai!',en:'Simple roadmap to start coding:\n1. Pick one language — Python is easiest\n2. Basics: variables, if-else, loops, functions (2 weeks)\n3. Write 5 small programs daily yourself\n4. Build a small project (calculator, to-do app)\n5. Join a hackathon — that is what Campus Rivals is for!'},
+{k:['error aa','error hai','code nahi chal','program nahi','bug'],hi:'Error solve karne ka tareeka:\n1. Error ka naam padho (SyntaxError, NameError aadi)\n2. Line number dekho — wahi line aur ek upar wali check karo\n3. Error ka naam mujhe yahan likh kar bhejo, main matlab aur fix bataunga\nExample: "Python me IndentationError aa raha hai"',en:'How to fix an error:\n1. Read the error name (SyntaxError, NameError, etc.)\n2. Note the line number — check that line and one above\n3. Type the error name here and I will explain the fix\nExample: "I get IndentationError in Python"'},
+{k:['internship','job','placement'],hi:'Internship ke liye: ek skill achhi karo (Python/web), 2-3 projects GitHub par dalo (CampusFix AI jaisa project bahut kaam aata hai), LinkedIn profile complete rakho, aur free platforms (Internshala, Unstop) par part-time WFH roles me apply karo. Fees mangne walo se bacho — asli internship paisa deti hai, leti nahi.',en:'For internships: get good at one skill (Python/web), put 2-3 projects on GitHub (a project like CampusFix AI helps a lot), complete your LinkedIn, and apply to part-time WFH roles on free platforms (Internshala, Unstop). Avoid anyone asking for fees — real internships pay you.'},
+{k:['college','goel','aktu'],hi:'Campus Rivals ke founder Tejasvi Yadav Goel Institute of Technology and Management, Lucknow (AKTU) me B.Tech AI & ML kar rahe hain. CampusFix AI kisi bhi college me lag sakta hai — pilot ke liye admin se sampark karo.',en:'Founder Tejasvi Yadav studies B.Tech AI & ML at Goel Institute of Technology and Management, Lucknow (AKTU). CampusFix AI can be set up for any college — contact the admin for a pilot.'},
+{k:['dhanyavaad','thank','shukriya','great','badhiya'],hi:'Dhanyavaad! Kuch aur puchna ho to main yahin hoon. Campus Rivals — Build. Compete. Rise Together!',en:'Thank you! Ask me anything else anytime. Campus Rivals — Build. Compete. Rise Together!'},
+{k:['bye','alvida','good night'],hi:'Alvida! Dhyaan rakho, aur coding karte raho.',en:'Goodbye! Take care, and keep coding.'}
+];
+function isHindi(t){return /[\u0900-\u097F]/.test(t)||/\b(kaise|kya|hai|hain|karna|karo|mujhe|mera|meri|nahi|kyu|kyun|kab|kaha|batao|chahiye|wala|wali|aa raha|ho gaya)\b/i.test(t);}
+function answer(q){
+ var t=' '+q.toLowerCase()+' ',hindi=isHindi(q),best=null,score=0;
+ for(var i=0;i<KB.length;i++){var s=0;for(var j=0;j<KB[i].k.length;j++){if(t.indexOf(KB[i].k[j])>-1)s+=KB[i].k[j].length;}if(s>score){score=s;best=KB[i];}}
+ if(best)return hindi?best.hi:best.en;
+ return hindi?'Samajh gaya, lekin iska exact jawab mere paas nahi hai. In topics par puchho to turant bataunga: CampusFix AI complaint/track, Campus Rivals events/join, Python/C/HTML errors (error ka naam likho), coding roadmap, internship tips.':'I do not have an exact answer for that yet. Ask me about: CampusFix AI complaints/tracking, Campus Rivals events/joining, Python/C/HTML errors (type the error name), coding roadmap, or internship tips.';
+}
+function addMsg(text,who){var d=document.createElement('div');d.className='crchat-msg '+(who==='user'?'crchat-user':'crchat-bot');d.textContent=text;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}
+function ask(q){
+ if(!q.trim())return;
+ addMsg(q,'user');input.value='';
+ var typing=addMsg(isHindi(q)?'Soch raha hoon...':'Thinking...','bot');typing.classList.add('crchat-typing');
+ setTimeout(function(){typing.remove();addMsg(answer(q),'bot');},650);
+}
+CHIPS.forEach(function(c){var b=document.createElement('button');b.type='button';b.className='crchat-chip';b.textContent=c;b.onclick=function(){ask(c);};chipsEl.appendChild(b);});
+btn.onclick=function(){
+ panel.classList.toggle('open');
+ if(panel.classList.contains('open')&&!opened){opened=true;addMsg('Namaste! Main Campus Rivals AI Assistant hoon. Complaint, events ya coding error — kuch bhi puchho. Neeche diye sawal bhi try kar sakte ho.','bot');}
+ if(panel.classList.contains('open'))input.focus();
+};
+form.onsubmit=function(e){e.preventDefault();ask(input.value);};
+})();
+</script>
+<!-- /Campus Rivals AI Assistant -->
+
 </body>
 </html>
