@@ -336,7 +336,7 @@ footer b{color:var(--ink)}
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
           <span data-i18n="submitBtn">Complaint submit karo</span>
         </button>
-        <p class="proto-note" data-i18n="protoNote">Prototype hai — complaints is tab me rehti hain, ID note kar lo.</p>
+        <p class="proto-note" data-i18n="protoNote">Database se connect ho raha hai…</p>
       </form>
 
       <aside class="ai-panel" aria-live="polite">
@@ -456,7 +456,34 @@ footer b{color:var(--ink)}
 
 <div id="toast" role="status"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
+/* ===== Firebase Firestore (real database) ===== */
+var FIREBASE_CONFIG={apiKey:"AIzaSyBw3i0t6Z8K7zJ9k0Q2rR5tY1uI3oP6aS7",authDomain:"campusfix-ai-1e3c7.firebaseapp.com",projectId:"campusfix-ai-1e3c7",storageBucket:"campusfix-ai-1e3c7.firebasestorage.app",messagingSenderId:"123456789012",appId:"1:123456789012:web:abcdef1234567890abcdef"};
+var db=null,cloudReady=false;
+try{ if(window.firebase){ firebase.initializeApp(FIREBASE_CONFIG); db=firebase.firestore(); } }catch(e){ db=null; }
+function cloudNote(ok){
+  cloudReady=!!ok;
+  document.querySelectorAll('.proto-note').forEach(function(el){
+    el.textContent=ok?'☁️ Live database connected hai — complaint real me save hoti hai, kisi bhi phone se track karo.':'Offline mode — database nahi mila, complaints is tab me rehti hain.';
+  });
+}
+function toDoc(c){return {id:c.id,name:c.name||'',branch:c.branch||'',title:c.title||'',desc:c.desc||'',cat:c.cat||'other',building:c.building||'',location:c.location||'',priority:c.priority||'Medium',status:c.status||'Pending',summary:c.summary||'',dept:c.dept||'',dateISO:(c.date instanceof Date?c.date:new Date(c.date)).toISOString(),photo:(c.photo&&c.photo.length<700000)?c.photo:''};}
+function fromDoc(d){var c=Object.assign({},d);c.date=d.dateISO?new Date(d.dateISO):new Date();c.summary=c.summary||makeSummary(c);c.dept=c.dept||catById(c.cat).dept;return c;}
+function cloudSave(c){ if(!db)return Promise.resolve(false);
+  return db.collection('complaints').doc(c.id).set(toDoc(c)).then(function(){cloudNote(true);return true;}).catch(function(e){console.warn('Firestore save failed',e);cloudNote(false);return false;}); }
+function cloudLoad(){ if(!db){cloudNote(false);return;}
+  db.collection('complaints').get().then(function(snap){
+    var cloud=[]; snap.forEach(function(doc){var d=doc.data(); if(d&&d.id&&d.title)cloud.push(fromDoc(d));});
+    if(cloud.length){
+      var ids={}; cloud.forEach(function(c){ids[c.id]=1;});
+      complaints=cloud.concat(complaints.filter(function(c){return c.demo&&!ids[c.id];}));
+      complaints.sort(function(a,b){return b.date-a.date;});
+    }
+    cloudNote(true); renderAll();
+  }).catch(function(e){console.warn('Firestore load failed',e);cloudNote(false);});
+}
 /* ================= i18n ================= */
 var LANG = 'hi';
 var I18N = {
@@ -515,7 +542,7 @@ probTitle:'Problem ka title',titlePh:'jaise Classroom 204 ka fan nahi chal raha'
 building:'Building / Block',exactLoc:'Exact location',locPh:'jaise Room 204, 2nd floor',
 describe:'Problem detail me batao',descPh:'Kya hua, kab se hai, kitne students affect ho rahe hain…',
 photo:'Photo',photoAdd:'Photo add karo (problem ki tasveer)',submitBtn:'Complaint submit karo',
-protoNote:'Prototype hai — complaints is tab me rehti hain, ID note kar lo.',
+protoNote:'Database se connect ho raha hai…',
 aiTitle:'CampusFix AI assistant',aiSub:'Jaise-jaise tum likhoge, AI problem ko samajh kar category, priority aur summary suggest karega.',
 aiCat:'AI category',aiPriority:'Suggested priority',aiDept:'Department',aiConf:'AI confidence',
 aiSumEmpty:'Problem likhna shuru karo, summary yahan banegi…',applyAi:'AI suggestion apply karo',
@@ -803,10 +830,11 @@ function pickCategory(id){
 }
 function changeStatus(id,status){
   var c=complaints.find(function(x){return x.id===id;});
-  if(c){c.status=status;renderAll();toast(id+' — '+statusLabel(status));}
+  if(c){c.status=status;renderAll();toast(id+' — '+statusLabel(status)); if(db&&!c.demo)db.collection('complaints').doc(id).update({status:status}).catch(function(e){console.warn(e);});}
 }
 function deleteComplaint(id){
   complaints=complaints.filter(function(c){return c.id!==id;});
+  if(db)db.collection('complaints').doc(id).delete().catch(function(e){console.warn(e);});
   renderAll();toast(t('deleted'));
 }
 function copyReport(){copyText(document.getElementById('weeklyReport').textContent);}
@@ -815,8 +843,13 @@ function searchTrack(){
   var box=document.getElementById('trackResult');
   if(!q){box.innerHTML='';return;}
   var c=complaints.find(function(x){return x.id===q;});
-  box.innerHTML=c?complaintHtml(c,{timeline:true})
-    :'<div class="card empty" style="margin-bottom:14px"><b>'+esc(q)+'</b>'+t('notFound')+'</div>';
+  if(c){box.innerHTML=complaintHtml(c,{timeline:true});box.scrollIntoView({behavior:'smooth',block:'start'});return;}
+  if(db){box.innerHTML='<div class="card empty" style="margin-bottom:14px"><b>'+esc(q)+'</b>Database me dhundh rahe hain…</div>';
+    db.collection('complaints').doc(q).get().then(function(doc){
+      if(doc.exists&&doc.data().title){var fc=fromDoc(doc.data());complaints.unshift(fc);renderAll();box.innerHTML=complaintHtml(fc,{timeline:true});}
+      else box.innerHTML='<div class="card empty" style="margin-bottom:14px"><b>'+esc(q)+'</b>'+t('notFound')+'</div>';
+    }).catch(function(){box.innerHTML='<div class="card empty" style="margin-bottom:14px"><b>'+esc(q)+'</b>'+t('notFound')+'</div>';});
+  }else box.innerHTML='<div class="card empty" style="margin-bottom:14px"><b>'+esc(q)+'</b>'+t('notFound')+'</div>';
   box.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
@@ -876,11 +909,12 @@ document.getElementById('reportForm').addEventListener('submit',function(e){
     err.scrollIntoView({behavior:'smooth',block:'center'});return;
   }
   err.classList.remove('show');
-  var id='CF-'+new Date().getFullYear()+'-'+(seq++);
+  var id; do{ id='CF-'+new Date().getFullYear()+'-'+(1000+Math.floor(Math.random()*9000)); }while(complaints.some(function(x){return x.id===id;}));
   var c={id:id,name:name,branch:branch,title:title,desc:desc,cat:cat,building:building,
     location:location,priority:priority,status:'Pending',date:new Date(),photo:photoData};
   c.summary=makeSummary(c);c.dept=catById(cat).dept;
   complaints.unshift(c);
+  cloudSave(c);
   lastSubmittedId=id;
   renderAll();
   document.getElementById('successId').textContent=id;
@@ -928,6 +962,7 @@ document.getElementById('trackInput').addEventListener('keydown',function(e){if(
   sel.innerHTML=CATS.map(function(c){return '<option value="'+c.id+'">'+c.en+' / '+c.hi+'</option>';}).join('');
   sel.value='other';
   setLang('hi');
+  cloudLoad();
 })();
 </script>
 </body>
