@@ -343,9 +343,34 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
 .confetti{position:absolute;top:-10px;font-size:22px;animation:fall 2.8s ease-in forwards;pointer-events:none}
 @keyframes fall{to{transform:translateY(560px) rotate(540deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){.confetti{display:none}.day-card{animation:none}}
+
+/* ---------- Hindi / English language toggle (very top) ---------- */
+.lang-bar{position:sticky;top:0;z-index:60;background:var(--ink);color:var(--bg);border-bottom:1px solid var(--line)}
+.lang-bar-inner{min-height:39px;display:flex;align-items:center;justify-content:flex-end;gap:12px;padding-top:4px;padding-bottom:4px}
+.lang-label{font-family:"IBM Plex Mono",monospace;font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;opacity:.82}
+.lang-toggle{display:inline-flex;align-items:center;background:color-mix(in srgb,var(--bg) 14%,transparent);border:1px solid color-mix(in srgb,var(--bg) 28%,transparent);border-radius:999px;padding:3px}
+.lang-toggle button{border:0;background:transparent;color:var(--bg);min-height:29px;padding:4px 13px;border-radius:999px;font-weight:800;font-size:13.5px;line-height:1}
+.lang-toggle button.on{background:var(--lime);color:#141a05}
+.lang-toggle button:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+header{top:45px}
+section,.band{scroll-margin-top:118px}
+.forgot-row{display:flex;justify-content:flex-end;margin:-6px 0 16px}
+.forgot-row button{border:0;background:none;color:var(--violet);font-weight:800;padding:6px 2px;min-height:36px}
+.forgot-row button:hover{text-decoration:underline}
+@media(max-width:480px){.lang-label{font-size:10.5px}.lang-toggle button{padding:4px 10px}}
 </style>
 </head>
 <body>
+
+<div class="lang-bar" aria-label="Language / भाषा">
+  <div class="wrap lang-bar-inner">
+    <span class="lang-label">🌐 Language / भाषा</span>
+    <div class="lang-toggle" role="group" aria-label="Choose language / भाषा चुनें">
+      <button type="button" id="langEnBtn" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" id="langHiBtn" data-lang="hi" aria-pressed="false">हिंदी</button>
+    </div>
+  </div>
+</div>
 
 <header>
   <div class="wrap">
@@ -676,6 +701,7 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
             <label for="loginPassword">Password</label>
             <input id="loginPassword" type="password" placeholder="Your password" autocomplete="current-password">
           </div>
+          <p class="forgot-row"><button type="button" id="forgotPasswordBtn">Forgot password?</button></p>
           <div class="join-actions">
             <button class="btn btn-lime" id="loginBtn" type="button" style="flex:1">Login karo</button>
             <button class="btn btn-ghost" id="logoutBtn" type="button" style="display:none">Logout</button>
@@ -736,8 +762,12 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
           <select id="codeLang" aria-label="Language chuno">
             <option value="python">Python</option>
             <option value="javascript">JavaScript</option>
+            <option value="c">C</option>
+            <option value="cpp">C++</option>
+            <option value="html">HTML</option>
           </select>
         </div>
+        <p id="langNote" style="color:#c6f24e;font-weight:700;margin:0 0 10px"></p>
         <p id="problemText" style="color:#a7aec4;margin:0 0 14px"></p>
         <label for="codeEditor" style="font-weight:800;display:block;margin-bottom:8px">Your Code</label>
         <textarea id="codeEditor" spellcheck="false" aria-label="Code editor"></textarea>
@@ -747,10 +777,15 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
           <button class="btn btn-lime" id="runBtn" type="button">▶ Run</button>
           <button class="btn btn-ghost" id="testBtn" type="button" style="color:#fff;border-color:#333b5e">✓ Test Cases</button>
           <button class="btn btn-ink" id="submitCodeBtn" type="button" style="background:#6c3df4;color:#fff">Submit</button>
+          <button class="btn btn-ghost" id="downloadCodeBtn" type="button" style="color:#fff;border-color:#333b5e">⬇ Download Code</button>
           <span id="codeScore" style="align-self:center;font-weight:800;color:#c6f24e"></span>
         </div>
         <label style="font-weight:800;display:block;margin-bottom:8px">Output</label>
         <pre id="codeOutput">Output yahan dikhega…</pre>
+        <div id="htmlPreviewWrap" style="display:none;margin-top:16px">
+          <label style="font-weight:800;display:block;margin-bottom:8px">HTML Preview</label>
+          <iframe id="htmlPreview" title="HTML preview" sandbox="allow-scripts" style="width:100%;height:420px;background:#fff;border:1px solid #333b5e;border-radius:16px"></iframe>
+        </div>
         <div id="testResults"></div>
         <p id="submitStatus" aria-live="polite" style="font-weight:700;color:#c6f24e"></p>
       </div>
@@ -931,7 +966,7 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
 
 
   /* member registration -> Firestore 'members' collection */
-  var FIREBASE_CONFIG={apiKey:"AIzaSyBw3i0t6Z8K7zJ9k0Q2rR5tY1uI3oP6aS7",authDomain:"campusfix-ai-1e3c7.firebaseapp.com",projectId:"campusfix-ai-1e3c7",storageBucket:"campusfix-ai-1e3c7.firebasestorage.app",messagingSenderId:"123456789012",appId:"1:123456789012:web:abcdef1234567890abcdef"};
+  var FIREBASE_CONFIG={apiKey:"AIzaSyAKR2-9HugU-fAGqfoDRoyDDMHHjTWq_KY",authDomain:"campusfix-ai-1e3c7.firebaseapp.com",projectId:"campusfix-ai-1e3c7",storageBucket:"campusfix-ai-1e3c7.firebasestorage.app",messagingSenderId:"436869119054",appId:"1:436869119054:web:33611d9abac563cd15171f"};
   var crDb = null;
   try { if (window.firebase) { firebase.initializeApp(FIREBASE_CONFIG); crDb = firebase.firestore(); } } catch(e) { crDb = null; }
   function joinMsg(ok, text){
@@ -964,18 +999,66 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
     logoutBtn.style.display = user ? "" : "none";
     if (user) joinMsg(true, "Login ho gaya: " + (user.email || "") + " — Welcome to Campus Rivals!");
   });
+  function authText(en, hi){ return window.CR_LANG === "hi" ? hi : en; }
+  function authErrorMessage(e){
+    var code = (e && e.code) || "";
+    if (code === "auth/invalid-api-key" || code === "auth/api-key-not-valid" || code === "auth/app-not-authorized")
+      return authText("Login service configuration issue: Firebase API key/config needs to be checked.", "लॉगिन सेवा की सेटिंग में समस्या है: Firebase API key/config जाँचनी होगी।");
+    if (code === "auth/operation-not-allowed")
+      return authText("Email/password login is not enabled in Firebase Authentication.", "Firebase Authentication में ईमेल/पासवर्ड लॉगिन चालू नहीं है।");
+    if (code === "auth/user-not-found" || code === "auth/invalid-credential" || code === "auth/wrong-password")
+      return authText("Login failed — check your email/password, register first, or use Forgot password.", "लॉगिन नहीं हुआ — ईमेल/पासवर्ड जाँचो, पहले पंजीकरण करो, या ‘पासवर्ड भूल गए?’ का उपयोग करो।");
+    if (code === "auth/invalid-email")
+      return authText("Please enter a valid email address.", "सही ईमेल पता डालो।");
+    if (code === "auth/too-many-requests")
+      return authText("Too many attempts. Please wait a little and try again.", "बहुत अधिक प्रयास हो गए हैं। थोड़ी देर रुककर फिर प्रयास करो।");
+    if (code === "auth/network-request-failed")
+      return authText("Network problem. Check your internet and try again.", "नेटवर्क समस्या है। इंटरनेट जाँचकर फिर प्रयास करो।");
+    if (code === "auth/email-already-in-use")
+      return authText("This email is already registered — please log in or use Forgot password.", "यह ईमेल पहले से पंजीकृत है — लॉगिन करो या ‘पासवर्ड भूल गए?’ का उपयोग करो।");
+    if (code === "auth/weak-password")
+      return authText("Password is too weak. Use at least 6 characters.", "पासवर्ड कमज़ोर है। कम से कम 6 अक्षर रखो।");
+    return authText("Something went wrong. Please try again.", "कुछ समस्या हुई। कृपया फिर प्रयास करो।");
+  }
   loginBtn.addEventListener("click", function(){
-    var email=document.getElementById("loginEmail").value.trim();
+    var email=document.getElementById("loginEmail").value.trim().toLowerCase();
     var pass=document.getElementById("loginPassword").value;
-    if (!email || !pass) { joinMsg(false, "Email aur password bharo / Please fill email and password."); return; }
-    if (!crAuth) { joinMsg(false, "Login abhi connect nahi ho paya. Thodi der baad try karo."); return; }
-    loginBtn.disabled=true; joinMsg(true, "Login ho raha hai…");
+    if (!email || !pass) { joinMsg(false, authText("Please fill email and password.", "ईमेल और पासवर्ड भरो।")); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { joinMsg(false, authText("Please enter a valid email address.", "सही ईमेल पता डालो।")); return; }
+    if (!crAuth) { joinMsg(false, authText("Login could not connect right now. Please try again shortly.", "लॉगिन अभी जुड़ नहीं पाया। थोड़ी देर बाद प्रयास करो।")); return; }
+    loginBtn.disabled=true; joinMsg(true, authText("Logging in…", "लॉगिन हो रहा है…"));
     crAuth.signInWithEmailAndPassword(email, pass).then(function(){
       loginBtn.disabled=false;
     }).catch(function(e){
-      loginBtn.disabled=false; console.warn("Login failed", e);
-      joinMsg(false, "Login nahi hua — email/password check karo, ya pehle Register karo.");
+      loginBtn.disabled=false; console.warn("Login failed", e && e.code);
+      joinMsg(false, authErrorMessage(e));
     });
+  });
+  var forgotBtn=document.getElementById("forgotPasswordBtn");
+  if (forgotBtn) forgotBtn.addEventListener("click", function(){
+    var email=document.getElementById("loginEmail").value.trim().toLowerCase();
+    if (!email) { joinMsg(false, authText("Enter your registered email above, then tap Forgot password.", "ऊपर अपना पंजीकृत ईमेल डालो, फिर ‘पासवर्ड भूल गए?’ दबाओ।")); document.getElementById("loginEmail").focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { joinMsg(false, authText("Please enter a valid email address.", "सही ईमेल पता डालो।")); return; }
+    if (!crAuth || !crAuth.sendPasswordResetEmail) { joinMsg(false, authText("Password reset could not connect right now. Please try again shortly.", "पासवर्ड रीसेट अभी जुड़ नहीं पाया। थोड़ी देर बाद प्रयास करो।")); return; }
+    forgotBtn.disabled=true;
+    joinMsg(true, authText("Sending password reset email…", "पासवर्ड रीसेट ईमेल भेजा जा रहा है…"));
+    var settings=null;
+    if (/^https?:$/.test(location.protocol)) settings={url: location.origin + location.pathname + "#join", handleCodeInApp:false};
+    crAuth.sendPasswordResetEmail(email, settings || undefined).then(function(){
+      forgotBtn.disabled=false;
+      joinMsg(true, authText("If this email is registered, a password reset link has been sent. Check Inbox and Spam, then log in with the new password.", "यदि यह ईमेल पंजीकृत है, तो पासवर्ड रीसेट लिंक भेज दिया गया है। Inbox और Spam जाँचो, फिर नए पासवर्ड से लॉगिन करो।"));
+    }).catch(function(e){
+      forgotBtn.disabled=false; console.warn("Password reset failed", e && e.code);
+      if (e && e.code === "auth/user-not-found") {
+        joinMsg(true, authText("If this email is registered, a password reset link has been sent. Check Inbox and Spam.", "यदि यह ईमेल पंजीकृत है, तो पासवर्ड रीसेट लिंक भेज दिया गया है। Inbox और Spam जाँचो।"));
+      } else {
+        joinMsg(false, authErrorMessage(e));
+      }
+    });
+  });
+  ["loginEmail","loginPassword"].forEach(function(id){
+    var el=document.getElementById(id);
+    if (el) el.addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); loginBtn.click(); } });
   });
   logoutBtn.addEventListener("click", function(){
     if (crAuth) crAuth.signOut().then(function(){ joinMsg(true, "Logout ho gaya."); });
@@ -983,7 +1066,7 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
 
   joinBtn.addEventListener("click", function(){
     var name = nameInput.value.trim();
-    var email = emailInput.value.trim();
+    var email = emailInput.value.trim().toLowerCase();
     var college = collegeInput.value.trim();
     var skills = skillsInput.value.trim();
     var picks = interests.filter(function(i){ return chosen[i]; });
@@ -1019,8 +1102,8 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
       nameInput.value = ""; emailInput.value = ""; collegeInput.value = ""; skillsInput.value = "";
     }).catch(function(e){
       joinBtn.disabled = false;
-      console.warn("Member registration failed", e);
-      joinMsg(false, "Registration nahi ho paya — email pehle se registered ho sakta hai, to Login try karo.");
+      console.warn("Member registration failed", e && e.code);
+      joinMsg(false, authErrorMessage(e));
     });
   });
 
@@ -1130,28 +1213,49 @@ var PROBLEMS={
  sum:{title:"Sum of Two Numbers",text:"Do numbers input lo aur unka sum print karo. Example Input: 5, 7 → Output: 12",
   python:"# Do numbers ka sum\na = int(input())\nb = int(input())\nprint(a + b)",
   javascript:"// Do numbers ka sum\nlet a = Number(input());\nlet b = Number(input());\nconsole.log(a + b);",
+  c:"#include <stdio.h>\nint main() {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    printf(\"%d\\n\", a + b);\n    return 0;\n}",
+  cpp:"#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    long long a, b;\n    if (!(cin >> a >> b)) return 0;\n    cout << a + b << '\\n';\n    return 0;\n}",
+  html:"<!doctype html>\n<html><head><meta charset='utf-8'><title>Sum</title></head>\n<body style='font-family:sans-serif;padding:24px'>\n<h1>Sum of Two Numbers</h1>\n<input id='a' type='number' value='5'> + <input id='b' type='number' value='7'>\n<button onclick=\"document.getElementById('ans').textContent = Number(a.value) + Number(b.value)\">Add</button>\n<h2 id='ans'>12</h2>\n</body></html>",
   stdin:"5\n7",tests:[{stdin:"5\n7",expected:"12"},{stdin:"10\n20",expected:"30"},{stdin:"-3\n3",expected:"0"}]},
  evenodd:{title:"Even or Odd",text:"Ek number input lo. Even ho to 'Even', odd ho to 'Odd' print karo. Example: 4 → Even",
   python:"n = int(input())\nif n % 2 == 0:\n    print('Even')\nelse:\n    print('Odd')",
   javascript:"let n = Number(input());\nconsole.log(n % 2 === 0 ? 'Even' : 'Odd');",
+  c:"#include <stdio.h>\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    printf(n % 2 == 0 ? \"Even\\n\" : \"Odd\\n\");\n    return 0;\n}",
+  cpp:"#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    long long n;\n    if (!(cin >> n)) return 0;\n    cout << (n % 2 == 0 ? \"Even\" : \"Odd\") << '\\n';\n    return 0;\n}",
+  html:"<!doctype html>\n<html><head><meta charset='utf-8'><title>Even or Odd</title></head>\n<body style='font-family:sans-serif;padding:24px'>\n<h1>Even or Odd</h1>\n<input id='n' type='number' value='4'>\n<button onclick=\"ans.textContent = Number(n.value) % 2 === 0 ? 'Even' : 'Odd'\">Check</button>\n<h2 id='ans'>Even</h2>\n</body></html>",
   stdin:"4",tests:[{stdin:"4",expected:"Even"},{stdin:"7",expected:"Odd"},{stdin:"0",expected:"Even"}]},
  reverse:{title:"Reverse a String",text:"Ek string input lo aur use ulta karke print karo. Example: campus → supmac",
   python:"s = input()\nprint(s[::-1])",
   javascript:"let s = input();\nconsole.log(s.split('').reverse().join(''));",
+  c:"#include <stdio.h>\n#include <string.h>\nint main() {\n    char s[1000];\n    if (!fgets(s, sizeof(s), stdin)) return 0;\n    s[strcspn(s, \"\\n\")] = '\\0';\n    for (int i = (int)strlen(s) - 1; i >= 0; i--) putchar(s[i]);\n    putchar('\\n');\n    return 0;\n}",
+  cpp:"#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    string s;\n    if (!getline(cin, s)) return 0;\n    reverse(s.begin(), s.end());\n    cout << s << '\\n';\n    return 0;\n}",
+  html:"<!doctype html>\n<html><head><meta charset='utf-8'><title>Reverse String</title></head>\n<body style='font-family:sans-serif;padding:24px'>\n<h1>Reverse a String</h1>\n<input id='s' value='campus'>\n<button onclick=\"ans.textContent = s.value.split('').reverse().join('')\">Reverse</button>\n<h2 id='ans'>supmac</h2>\n</body></html>",
   stdin:"campus",tests:[{stdin:"campus",expected:"supmac"},{stdin:"abc",expected:"cba"},{stdin:"Rivals",expected:"slaviR"}]},
  free:{title:"Free Practice",text:"Apna koi bhi code likho, Run karke output dekho. Test cases sirf upar wale problems ke liye hain.",
   python:"print('Hello Campus Rivals!')",
   javascript:"console.log('Hello Campus Rivals!');",
+  c:"#include <stdio.h>\nint main() {\n    printf(\"Hello Campus Rivals!\\n\");\n    return 0;\n}",
+  cpp:"#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    cout << \"Hello Campus Rivals!\\n\";\n    return 0;\n}",
+  html:"<!doctype html>\n<html lang='en'><head><meta charset='utf-8'>\n<title>Campus Rivals</title>\n<style>body{font-family:sans-serif;background:#10131f;color:#fff;padding:32px}h1{color:#b7e62e}button{background:#b7e62e;border:0;border-radius:999px;padding:12px 20px;font-weight:800}</style></head>\n<body><h1>Hello Campus Rivals!</h1><p>Build. Compete. Rise Together.</p>\n<button onclick=\"alert('Welcome Rival!')\">Click me</button></body></html>",
   stdin:"",tests:[]}
 };
 var probSel=document.getElementById("codeProblem"),langSel=document.getElementById("codeLang"),
 editor=document.getElementById("codeEditor"),stdinEl=document.getElementById("codeStdin"),
 outEl=document.getElementById("codeOutput"),scoreEl=document.getElementById("codeScore"),
 resultsEl=document.getElementById("testResults"),submitStatus=document.getElementById("submitStatus");
+var LANG_NOTES={
+ python:"Python browser me Pyodide se chalta hai — pehli baar load hone me thoda time lagega.",
+ javascript:"JavaScript browser me turant chalta hai.",
+ c:"C editor note: Browser me C direct compile nahi hota. Code likho, Download karo, phir laptop/online compiler me gcc se chalao: gcc main.c -o main && ./main",
+ cpp:"C++ editor note: Browser me C++ direct compile nahi hota. Code likho, Download karo, phir laptop/online compiler me g++ se chalao: g++ main.cpp -o main && ./main",
+ html:"HTML preview: Run dabate hi tumhara page neeche live preview me dikhega."
+};
 function setProblem(){
  var p=PROBLEMS[probSel.value];
  document.getElementById("problemText").textContent=p.text;
- editor.value=p[langSel.value]; stdinEl.value=p.stdin;
+ document.getElementById("langNote").textContent=LANG_NOTES[langSel.value]||"";
+ editor.value=p[langSel.value]||p.python; stdinEl.value=p.stdin;
+ document.getElementById("htmlPreviewWrap").style.display="none";
  resultsEl.innerHTML=""; scoreEl.textContent=""; submitStatus.textContent="";
  outEl.textContent="Output yahan dikhega…";
 }
@@ -1200,12 +1304,42 @@ function runCode(stdinText){
  return langSel.value==="python"?runPython(code,stdinText):runJS(code,stdinText);
 }
 document.getElementById("runBtn").addEventListener("click",function(){
+ if(langSel.value==="html"){
+  var wrap=document.getElementById("htmlPreviewWrap");
+  wrap.style.display="block";
+  document.getElementById("htmlPreview").srcdoc=editor.value;
+  outEl.textContent="HTML preview neeche ready hai — page waisa hi dikhega jaisa browser me khulega.";
+  return;
+ }
+ if(langSel.value==="c"||langSel.value==="cpp"){
+  outEl.textContent=LANG_NOTES[langSel.value];
+  return;
+ }
  outEl.textContent="Chal raha hai…";
  runCode(stdinEl.value).then(function(o){outEl.textContent=o||"(koi output nahi)";})
   .catch(function(e){outEl.textContent="Error: "+e.message;});
 });
+document.getElementById("downloadCodeBtn").addEventListener("click",function(){
+ var ext={python:"py",javascript:"js",c:"c",cpp:"cpp",html:"html"}[langSel.value]||"txt";
+ var blob=new Blob([editor.value],{type:"text/plain;charset=utf-8"});
+ var a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);
+ a.download=(probSel.value==="free"?"campus-rivals-code":probSel.value)+"."+ext;
+ document.body.appendChild(a); a.click(); a.remove();
+ setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+});
 function runTests(){
  var p=PROBLEMS[probSel.value];
+ if(langSel.value==="html"||langSel.value==="c"||langSel.value==="cpp"){
+  resultsEl.innerHTML="";
+  var row=document.createElement("div");row.className="test-row";
+  row.textContent=langSel.value==="html"
+   ? "HTML ke test cases nahi hote — Run dabakar live preview dekho, phir Submit kar do."
+   : "C/C++ test browser me compile nahi hota — code Download karke gcc/g++ ya online compiler me test karo, phir Submit kar do.";
+  resultsEl.appendChild(row);
+  scoreEl.textContent=langSel.value==="html"?"Preview mode":"Editor mode";
+  return Promise.resolve({passed:0,total:0});
+ }
  if(!p.tests.length){resultsEl.innerHTML='<div class="test-row"><span>Free Practice me test cases nahi hain — upar se problem chuno.</span></div>';return Promise.resolve({passed:0,total:0});}
  resultsEl.innerHTML=""; var passed=0,chain=Promise.resolve();
  p.tests.forEach(function(t,i){
@@ -1239,9 +1373,11 @@ document.getElementById("submitCodeBtn").addEventListener("click",function(){
    score:r.passed,total:r.total,email:email,source:"campus-rivals-coding-arena",createdAtISO:new Date().toISOString()};
   try{var all=JSON.parse(localStorage.getItem("cr-submissions")||"[]");all.push(sub);localStorage.setItem("cr-submissions",JSON.stringify(all));}catch(e){}
   return saveToFirestore("coding_submissions",sub).then(function(saved){
-   submitStatus.textContent=saved?
+   submitStatus.textContent=r.total===0
+    ? (saved?"✅ Code submit ho gaya! Badhaai ho Rival! 🎉":"✅ Code is device par save ho gaya. Review ke liye code "+PRIMARY_EMAIL+" par bhi bhej sakte ho.")
+    : (saved?
     "✅ Submit ho gaya! Score: "+r.passed+"/"+r.total+" — Badhaai ho Rival! 🎉":
-    "✅ Submit save ho gaya is device par. Score: "+r.passed+"/"+r.total+". Review ke liye code "+PRIMARY_EMAIL+" par bhi bhej sakte ho.";
+    "✅ Submit save ho gaya is device par. Score: "+r.passed+"/"+r.total+". Review ke liye code "+PRIMARY_EMAIL+" par bhi bhej sakte ho.");
   });
  });
 });
@@ -1406,6 +1542,280 @@ if(!already){
  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&document.body.contains(pop))closePop();});
 }
 })();
+</script>
+<script id="cr-language-toggle-script">
+(function(){
+"use strict";
+var PAIRS=[
+["Build · Compete · Rise","बनाओ · मुकाबला करो · आगे बढ़ो"],
+["About","परिचय"],["Events","कार्यक्रम"],["Coding","कोडिंग"],["Feedback","प्रतिक्रिया"],["Contact","संपर्क"],["Founder","संस्थापक"],["Login / Register","लॉगिन / पंजीकरण"],
+["Student tech community · Lucknow","छात्र तकनीकी समुदाय · लखनऊ"],["Build.","बनाओ।"],["Compete.","मुकाबला करो।"],["Rise together.","साथ मिलकर आगे बढ़ो।"],
+["Campus Rivals is where students stop watching tutorials and start shipping.","Campus Rivals वह जगह है जहाँ छात्र केवल ट्यूटोरियल देखना छोड़कर असली प्रोजेक्ट बनाना शुरू करते हैं।"],
+["Hackathons, AI projects, open source and demo days","हैकाथॉन, AI प्रोजेक्ट, ओपन सोर्स और डेमो डे"],
+["— a friendly arena where rivals make each other better.","— एक दोस्ताना मैदान, जहाँ प्रतिद्वंद्वी एक-दूसरे को बेहतर बनाते हैं।"],
+["Join the community","समुदाय से जुड़ो"],["See CampusFix AI","CampusFix AI देखें"],["Lucknow, Uttar Pradesh","लखनऊ, उत्तर प्रदेश"],
+["Open to every branch & year","हर ब्रांच और हर वर्ष के लिए खुला"],["Beginners welcome","शुरुआती छात्रों का स्वागत है"],
+["Hackathon Sprints","हैकाथॉन स्प्रिंट"],["24–48 hours, live demos","24–48 घंटे, लाइव डेमो"],["Our flagship project","हमारा प्रमुख प्रोजेक्ट"],
+["Hackathons","हैकाथॉन"],["Open Source","ओपन सोर्स"],["Web Dev","वेब डेवलपमेंट"],["Cybersecurity","साइबर सुरक्षा"],["Demo Days","डेमो डे"],["Team Finder","टीम खोज"],
+["About Campus Rivals","Campus Rivals के बारे में"],["An arena, not a classroom.","यह मैदान है, कक्षा नहीं।"],
+["We are a student-led tech and innovation community. No lectures-for-the-sake-of-it — you learn here by picking a problem, forming a team, and building something real before the deadline hits. Rivals on the leaderboard, teammates everywhere else.","हम छात्रों द्वारा संचालित तकनीक और नवाचार समुदाय हैं। यहाँ केवल लेक्चर नहीं होते — तुम एक समस्या चुनकर, टीम बनाकर और समय-सीमा से पहले कुछ असली बनाकर सीखते हो। लीडरबोर्ड पर प्रतिद्वंद्वी, बाकी हर जगह टीम के साथी।"],
+["Build","बनाओ"],["Real products over certificates. Every season ends with something you can demo, deploy and put on your GitHub.","प्रमाणपत्रों से बढ़कर असली प्रोडक्ट। हर सीज़न के अंत में तुम्हारे पास कुछ ऐसा होगा जिसे तुम डेमो कर सको, लॉन्च कर सको और GitHub पर डाल सको।"],
+["Compete","मुकाबला करो"],["Hackathons, coding arenas and quizzes with friendly leaderboards. Competition is the fastest teacher we know.","दोस्ताना लीडरबोर्ड वाले हैकाथॉन, कोडिंग एरीना और क्विज़। प्रतियोगिता सबसे तेज़ शिक्षक है।"],
+["Learn","सीखो"],["AI/ML, DSA, web development and cybersecurity — peer-led sessions where seniors and juniors learn side by side.","AI/ML, DSA, वेब डेवलपमेंट और साइबर सुरक्षा — साथियों द्वारा संचालित सत्र, जहाँ सीनियर और जूनियर साथ-साथ सीखते हैं।"],
+["Ship","लॉन्च करो"],["Open-source contributions, public demos and projects like CampusFix AI that solve problems on our own campus.","ओपन-सोर्स योगदान, सार्वजनिक डेमो और CampusFix AI जैसे प्रोजेक्ट, जो हमारे अपने कैंपस की समस्याएँ हल करते हैं।"],
+["Events & hackathons","कार्यक्रम और हैकाथॉन"],["Pick your battle.","अपना मुकाबला चुनो।"],
+["Six formats, one rule: show up with curiosity, leave with something built. Season dates are announced to members first — join below to get in early.","छह प्रारूप, एक नियम: जिज्ञासा लेकर आओ, कुछ बनाकर जाओ। सीज़न की तारीखें पहले सदस्यों को बताई जाती हैं — जल्दी शामिल होने के लिए नीचे जुड़ो।"],
+["Flagship","प्रमुख"],["24–48 hours, one problem statement, teams of builders, designers and presenters. Mentors on call, demos at the end, and a leaderboard that keeps everyone honest. This is the heart of Campus Rivals.","24–48 घंटे, एक समस्या, बिल्डर, डिज़ाइनर और प्रस्तुतकर्ताओं की टीमें। मेंटर उपलब्ध रहेंगे, अंत में डेमो होगा और लीडरबोर्ड सबको सक्रिय रखेगा। यही Campus Rivals का दिल है।"],
+["24–48 hrs","24–48 घंटे"],["Teams","टीमें"],["Live demo","लाइव डेमो"],["All branches","सभी ब्रांच"],
+["AI Build Days","AI बिल्ड डे"],["Hands-on Generative AI and ML sessions — prompts to prototypes in a single day, ending with a working mini-project.","प्रैक्टिकल जनरेटिव AI और ML सत्र — एक ही दिन में प्रॉम्प्ट से प्रोटोटाइप तक, अंत में चलता हुआ छोटा प्रोजेक्ट।"],
+["1 day","1 दिन"],["Hands-on","प्रैक्टिकल"],
+["Open Source Winters","ओपन सोर्स विंटर"],["Guided first contributions — find an issue, raise a pull request, get it merged. Your GitHub graph will thank you.","मार्गदर्शन के साथ पहला योगदान — issue खोजो, pull request भेजो और उसे merge करवाओ। तुम्हारा GitHub graph तुम्हें धन्यवाद देगा।"],
+["Season-long","पूरे सीज़न"],["Git & GitHub","Git और GitHub"],["Beginner friendly","शुरुआती छात्रों के लिए आसान"],
+["Quiz & Coding Arenas","क्विज़ और कोडिंग एरीना"],["DSA, Python and cybersecurity face-offs. Fast rounds, instant results, bragging rights until the next arena.","DSA, Python और साइबर सुरक्षा के मुकाबले। तेज़ राउंड, तुरंत परिणाम और अगले एरीना तक शान।"],
+["2 hrs","2 घंटे"],["Solo","अकेले"],
+["Showcase what you built — side projects, hackathon prototypes, experiments. Feedback from people who actually build.","जो बनाया है उसे दिखाओ — साइड प्रोजेक्ट, हैकाथॉन प्रोटोटाइप और प्रयोग। उन लोगों से प्रतिक्रिया लो जो सच में बनाते हैं।"],
+["Monthly","हर महीने"],["Showcase","प्रदर्शन"],
+["No team? No problem. We match builders, designers and presenters before every sprint so nobody sits out.","टीम नहीं है? कोई समस्या नहीं। हर स्प्रिंट से पहले हम बिल्डर, डिज़ाइनर और प्रस्तुतकर्ताओं को जोड़ते हैं, ताकि कोई बाहर न रहे।"],
+["Before every sprint","हर स्प्रिंट से पहले"],["Matchmaking","टीम मिलान"],
+["Flagship project","प्रमुख प्रोजेक्ट"],["Report it. Understand it. Fix it.","रिपोर्ट करो। समझो। ठीक करो।"],
+["Our AI-assisted campus complaint and maintenance platform — built by Campus Rivals to solve a problem every student knows: reporting an issue and never hearing back.","हमारा AI-सहायता वाला कैंपस शिकायत और रखरखाव प्लेटफ़ॉर्म — Campus Rivals ने इसे उस समस्या के लिए बनाया है जिसे हर छात्र जानता है: शिकायत दर्ज करना और फिर कोई जवाब न मिलना।"],
+["One-tap complaint reporting","एक टैप में शिकायत दर्ज करो"],["Nine categories — water, electricity, Wi-Fi, hostel, mess and more — with an optional photo. Hindi and English, mobile-first.","नौ श्रेणियाँ — पानी, बिजली, Wi-Fi, छात्रावास, मेस और बहुत कुछ — वैकल्पिक फ़ोटो के साथ। हिंदी और अंग्रेज़ी, मोबाइल-फ़र्स्ट।"],
+["AI that understands the issue","समस्या को समझने वाला AI"],["Auto-categorisation, suggested priority, department routing and duplicate detection — so the right team sees it first.","स्वचालित श्रेणी, सुझाई गई प्राथमिकता, विभाग तक पहुँचाना और दोहरी शिकायत पहचानना — ताकि सही टीम इसे पहले देखे।"],
+["Track every complaint","हर शिकायत ट्रैक करो"],["Each report gets a","हर रिपोर्ट को मिलती है"],
+["ID with live status — submitted, in progress, resolved. No more black hole.","लाइव स्थिति वाली ID — दर्ज हुई, काम चल रहा है, हल हो गई। अब कोई शिकायत गायब नहीं होगी।"],
+["Admin dashboard & analytics","एडमिन डैशबोर्ड और विश्लेषण"],["Campus problem hotspots, weekly maintenance reports and resolution stats for the team fixing things.","समस्याएँ ठीक करने वाली टीम के लिए कैंपस समस्या वाले स्थान, साप्ताहिक रखरखाव रिपोर्ट और समाधान के आँकड़े।"],
+["Open CampusFix AI","CampusFix AI खोलो"],["Live prototype — try submitting a complaint and tracking it. Built with HTML, CSS & JavaScript; AI/ML layer in Python.","लाइव प्रोटोटाइप — शिकायत दर्ज करके उसे ट्रैक करके देखो। HTML, CSS और JavaScript से बना; AI/ML भाग Python में।"],
+["v1 · mobile-first","v1 · मोबाइल-फ़र्स्ट"],["Tap a category — watch the AI react","श्रेणी चुनो — AI की प्रतिक्रिया देखो"],["AI suggestion","AI सुझाव"],
+["In progress","काम चल रहा है"],["Submitted","दर्ज हुई"],["Assigned","सौंपी गई"],["Fixing","ठीक हो रही है"],["Resolved","हल हो गई"],["Try the full app","पूरा ऐप आज़माओ"],
+["Founder & team","संस्थापक और टीम"],["Started by a student, run by students.","एक छात्र ने शुरू किया, छात्र ही चलाते हैं।"],
+["Founder · Campus Rivals","संस्थापक · Campus Rivals"],["B.Tech, Artificial Intelligence & Machine Learning","बी.टेक, आर्टिफ़िशियल इंटेलिजेंस और मशीन लर्निंग"],
+["Goel Institute of Technology and Management, Lucknow","गोएल इंस्टीट्यूट ऑफ़ टेक्नोलॉजी एंड मैनेजमेंट, लखनऊ"],
+["First-year AI & ML student who believes the fastest way to learn is to compete, build and ship in public. Tejasvi founded Campus Rivals to give students an arena for hackathons, AI projects and open source — and leads its flagship build, CampusFix AI.","प्रथम वर्ष के AI और ML छात्र, जिनका मानना है कि सीखने का सबसे तेज़ तरीका है मुकाबला करना, बनाना और सबके सामने लॉन्च करना। Tejasvi ने छात्रों को हैकाथॉन, AI प्रोजेक्ट और ओपन सोर्स के लिए मैदान देने के लिए Campus Rivals की स्थापना की — और वे इसके प्रमुख प्रोजेक्ट CampusFix AI का नेतृत्व करते हैं।"],
+["Generative AI","जनरेटिव AI"],["Web Development","वेब डेवलपमेंट"],
+["The core team is forming.","कोर टीम बन रही है।"],["Campus Rivals is recruiting its first crew. Pick a lane, own it, and help run the arena:","Campus Rivals अपनी पहली टीम बना रहा है। एक क्षेत्र चुनो, उसकी ज़िम्मेदारी लो और मैदान चलाने में मदद करो:"],
+["Developers","डेवलपर"],["web · AI · apps","वेब · AI · ऐप्स"],["Designers","डिज़ाइनर"],["UI · posters · brand","UI · पोस्टर · ब्रांड"],
+["Event crew","कार्यक्रम टीम"],["sprints · arenas","स्प्रिंट · एरीना"],["Outreach","प्रचार टीम"],["campus · social","कैंपस · सोशल"],["Claim your spot","अपनी जगह पक्की करो"],
+["Join Campus Rivals","Campus Rivals से जुड़ो"],["Your rivals are waiting.","तुम्हारे प्रतिद्वंद्वी इंतज़ार कर रहे हैं।"],
+["Tell us who you are and what you want to build. We will match you with a team before the next sprint — no experience needed, just intent.","बताओ तुम कौन हो और क्या बनाना चाहते हो। अगले स्प्रिंट से पहले हम तुम्हें टीम से जोड़ेंगे — अनुभव ज़रूरी नहीं, बस इच्छा चाहिए।"],
+["Fill the card","कार्ड भरो"],["Your name, college and interests — takes 20 seconds.","तुम्हारा नाम, कॉलेज और रुचियाँ — सिर्फ़ 20 सेकंड लगेंगे।"],
+["Register / Login","पंजीकरण / लॉगिन"],["You are in","तुम शामिल हो गए"],["We will reach out before the next sprint. That is it — you are in the arena.","अगले स्प्रिंट से पहले हम संपर्क करेंगे। बस इतना ही — तुम मैदान में शामिल हो गए।"],
+["Login","लॉगिन"],["Register","पंजीकरण"],["Email","ईमेल"],["Password","पासवर्ड"],["Logout","लॉगआउट"],["Forgot password?","पासवर्ड भूल गए?"],
+["Your name","तुम्हारा नाम"],["College & branch","कॉलेज और ब्रांच"],["Skills (optional)","कौशल (वैकल्पिक)"],["I want to…","मैं चाहता/चाहती हूँ…"],
+["Coding Arena","कोडिंग एरीना"],["Run. Test. Submit.","चलाओ। टेस्ट करो। जमा करो।"],
+["Problem 1: Sum of Two Numbers","समस्या 1: दो संख्याओं का योग"],["Problem 2: Even or Odd","समस्या 2: सम या विषम"],["Problem 3: Reverse a String","समस्या 3: स्ट्रिंग उलटी करो"],
+["Your Code","तुम्हारा कोड"],["▶ Run","▶ चलाओ"],["✓ Test Cases","✓ टेस्ट केस"],["Output","आउटपुट"],["⬇ Download Code","⬇ कोड डाउनलोड करो"],["HTML Preview","HTML पूर्वावलोकन"],
+["Feedback & Contact","प्रतिक्रिया और संपर्क"],["Feedback type","प्रतिक्रिया का प्रकार"],["Website","वेबसाइट"],["Bug / Problem","बग / समस्या"],["Suggestion","सुझाव"],["Other","अन्य"],["Rating","रेटिंग"],["Message","संदेश"],
+["Primary Email:","मुख्य ईमेल:"],["Founder:","संस्थापक:"],["Location:","स्थान:"],["Lucknow, Uttar Pradesh, India","लखनऊ, उत्तर प्रदेश, भारत"],["Instagram:","इंस्टाग्राम:"],["Join / Register","जुड़ो / पंजीकरण"],
+["Build. Compete. Rise together. A student tech & innovation community from Lucknow.","बनाओ। मुकाबला करो। साथ मिलकर आगे बढ़ो। लखनऊ का छात्र तकनीक और नवाचार समुदाय।"],
+["Explore","देखें"],["Join us","हमसे जुड़ो"],["Connect","जुड़ें"],["CampusFix AI app","CampusFix AI ऐप"],
+["Campus Rivals · Founded by Tejasvi Yadav","Campus Rivals · संस्थापक: Tejasvi Yadav"],
+["Campus Rivals AI Assistant","Campus Rivals AI सहायक"],["Send","भेजो"],
+["Main","मुख्य"],["Campus Rivals home","Campus Rivals होम"],["Open menu","मेनू खोलो"],["Close menu","मेनू बंद करो"],
+["Illustration of students collaborating at a hackathon table with laptops and a whiteboard","हैकाथॉन टेबल पर लैपटॉप और व्हाइटबोर्ड के साथ सहयोग करते छात्रों का चित्र"],
+["CampusFix AI preview","CampusFix AI पूर्वावलोकन"],["Complaint categories","शिकायत श्रेणियाँ"],["Login or Register","लॉगिन या पंजीकरण"],
+["Your password","तुम्हारा पासवर्ड"],["Code editor","कोड एडिटर"],["HTML preview","HTML पूर्वावलोकन"],
+["Water","पानी"],["Electricity","बिजली"],["Wi-Fi","वाई-फ़ाई"],["Hostel","छात्रावास"],["Mess","मेस"],["Classroom","कक्षा"],
+["High priority","उच्च प्राथमिकता"],["Urgent","अत्यंत ज़रूरी"],["Medium priority","मध्यम प्राथमिकता"],["Low priority","कम प्राथमिकता"],
+["Plumbing","प्लंबिंग"],["Electrical","इलेक्ट्रिकल"],["IT Support","IT सहायता"],["Hostel Office","छात्रावास कार्यालय"],["Mess Committee","मेस समिति"],["Facilities","सुविधाएँ"],
+["ETA ~4 hrs","अनुमानित समय ~4 घंटे"],["ETA ~2 hrs","अनुमानित समय ~2 घंटे"],["ETA ~1 day","अनुमानित समय ~1 दिन"],["ETA ~2 days","अनुमानित समय ~2 दिन"],
+["Looks like a","यह"],["water supply","पानी आपूर्ति"],["issue. Routing to the plumbing team with the location pinned from your report.","समस्या लगती है। तुम्हारी रिपोर्ट से स्थान जोड़कर प्लंबिंग टीम को भेजा जा रहा है।"],
+["This reads as an","यह"],["electrical fault","बिजली की खराबी"],[ ". Flagging safety first and assigning the electrical maintenance crew."," लगती है। सुरक्षा को पहले रखकर इलेक्ट्रिकल रखरखाव टीम को सौंपा जा रहा है।"],
+["A","यह"],["network connectivity","नेटवर्क कनेक्टिविटी"],["problem. Checking for duplicate reports from your block before assigning IT support.","समस्या है। IT सहायता सौंपने से पहले तुम्हारे ब्लॉक की दोहरी रिपोर्ट जाँची जा रही हैं।"],
+["Categorised under","इसे"],["hostel maintenance","छात्रावास रखरखाव"],[". Sending to the hostel warden's queue with your room details attached.","श्रेणी में रखा गया है। कमरे की जानकारी के साथ छात्रावास वार्डन को भेजा जा रहा है।"],
+["mess & food quality","मेस और खाने की गुणवत्ता"],["concern. Summarised and routed to the mess committee for review.","से जुड़ी चिंता है। सार बनाकर समीक्षा के लिए मेस समिति को भेजा गया है।"],
+["classroom facility","कक्षा सुविधा"],["issue. Assigned to the academic block maintenance team.","समस्या है। शैक्षणिक ब्लॉक की रखरखाव टीम को सौंपा गया है।"],
+["Web development","वेब डेवलपमेंट"],["Open source","ओपन सोर्स"],["DSA & coding","DSA और कोडिंग"],["Design","डिज़ाइन"],
+["Thank you! 🙏","धन्यवाद! 🙏"]
+];
+var ALIASES={
+"Register tab se account banao, phir kabhi bhi Login tab se andar aao.":["Create an account from the Register tab, then log in anytime from the Login tab.","पंजीकरण टैब से खाता बनाओ, फिर कभी भी लॉगिन टैब से प्रवेश करो।"],
+"Login karo":["Log in","लॉगिन करो"],"Register karo":["Register","पंजीकरण करो"],
+"Account nahi hai?":["Don't have an account?","खाता नहीं है?"],"Pehle se account hai?":["Already have an account?","पहले से खाता है?"],
+"Daily practice yahin karo — Python (Pyodide, browser me chalta hai) aur JavaScript dono supported hain. Pehle":["Practice daily right here — Python, JavaScript, C, C++ and HTML are supported. First","रोज़ यहीं अभ्यास करो — Python, JavaScript, C, C++ और HTML समर्थित हैं। पहले"],
+"karke output dekho, phir":["check the output, then","चलाकर आउटपुट देखो, फिर"],
+"se hidden-style test cases check karo, sahi ho to":["check the test cases, and if correct,","से टेस्ट केस जाँचो, सही हो तो"],
+"kar do.":["submit it.","जमा कर दो।"],
+"Free Practice (apna code)":["Free Practice (your own code)","मुक्त अभ्यास (अपना कोड)"],
+"Input (har line me ek input)":["Input (one input per line)","इनपुट (हर पंक्ति में एक इनपुट)"],
+"Output yahan dikhega…":["Output will appear here…","आउटपुट यहाँ दिखेगा…"],
+"Baatein karo, sudhaar lao.":["Talk to us, bring improvement.","बात करो, सुधार लाओ।"],
+"Website, CampusFix AI ya events — jo bhi mann me hai batao. Tumhara feedback hi Campus Rivals ko better banayega.":["Website, CampusFix AI or events — tell us whatever is on your mind. Your feedback will make Campus Rivals better.","वेबसाइट, CampusFix AI या कार्यक्रम — जो भी मन में है बताओ। तुम्हारी प्रतिक्रिया ही Campus Rivals को बेहतर बनाएगी।"],
+"💬 Feedback bhejo":["💬 Send Feedback","💬 प्रतिक्रिया भेजो"],"Naam":["Name","नाम"],
+"★★★★★ Bahut badhiya":["★★★★★ Excellent","★★★★★ बहुत बढ़िया"],"★★★★ Achha":["★★★★ Good","★★★★ अच्छा"],
+"★★★ Theek hai":["★★★ Okay","★★★ ठीक है"],"★★ Sudhaar chahiye":["★★ Needs improvement","★★ सुधार चाहिए"],"★ Bahut sudhaar chahiye":["★ Needs a lot of improvement","★ बहुत सुधार चाहिए"],
+"Feedback Submit Karo":["Submit Feedback","प्रतिक्रिया जमा करो"],
+"📩 Contact — Campus Rivals":["📩 Contact — Campus Rivals","📩 संपर्क — Campus Rivals"],
+"Sabse pehle aur primary email yahi hai — koi bhi sawaal, partnership, college pilot ya event ke liye yahin mail karo:":["This is our first and primary email — mail here for any question, partnership, college pilot or event:","सबसे पहला और मुख्य ईमेल यही है — किसी भी सवाल, साझेदारी, कॉलेज पायलट या कार्यक्रम के लिए यहीं मेल करो:"],
+"Email Karo":["Email Us","ईमेल करो"],
+"CampusFix AI • Events • Coding help — Hindi / English":["CampusFix AI • Events • Coding help — Hindi / English","CampusFix AI • कार्यक्रम • कोडिंग सहायता — हिंदी / अंग्रेज़ी"],
+"e.g. aarav@gmail.com":["e.g. aarav@gmail.com","उदाहरण: aarav@gmail.com"],
+"e.g. Aarav Singh":["e.g. Aarav Singh","उदाहरण: Aarav Singh"],
+"Kam se kam 6 characters":["At least 6 characters","कम से कम 6 अक्षर"],
+"e.g. Goel Institute, B.Tech CSE 1st year":["e.g. Goel Institute, B.Tech CSE 1st year","उदाहरण: Goel Institute, B.Tech CSE प्रथम वर्ष"],
+"e.g. Python, HTML/CSS, Figma":["e.g. Python, HTML/CSS, Figma","उदाहरण: Python, HTML/CSS, Figma"],
+"Problem chuno":["Choose a problem","समस्या चुनो"],"Language chuno":["Choose language","भाषा चुनो"],
+"Tumhara naam":["Your name","तुम्हारा नाम"],"tumhara@email.com":["your@email.com","तुम्हारा@email.com"],
+"Apna feedback likho…":["Write your feedback…","अपनी प्रतिक्रिया लिखो…"],
+"AI Assistant kholo":["Open AI Assistant","AI सहायक खोलो"],
+"Kuch bhi puchho... / Ask anything...":["Ask anything...","कुछ भी पूछो..."],
+"Do numbers input lo aur unka sum print karo. Example Input: 5, 7 → Output: 12":["Take two numbers as input and print their sum. Example Input: 5, 7 → Output: 12","दो संख्याएँ इनपुट लो और उनका योग छापो। उदाहरण इनपुट: 5, 7 → आउटपुट: 12"],
+"Ek number input lo. Even ho to 'Even', odd ho to 'Odd' print karo. Example: 4 → Even":["Take one number as input. Print 'Even' if it is even and 'Odd' if it is odd. Example: 4 → Even","एक संख्या इनपुट लो। सम हो तो 'Even', विषम हो तो 'Odd' छापो। उदाहरण: 4 → Even"],
+"Ek string input lo aur use ulta karke print karo. Example: campus → supmac":["Take a string as input and print it reversed. Example: campus → supmac","एक स्ट्रिंग इनपुट लो और उसे उल्टा करके छापो। उदाहरण: campus → supmac"],
+"Apna koi bhi code likho, Run karke output dekho. Test cases sirf upar wale problems ke liye hain.":["Write any code and run it to see the output or preview. Test cases are only for the problems above.","कोई भी कोड लिखो और चलाकर आउटपुट या पूर्वावलोकन देखो। टेस्ट केस केवल ऊपर वाली समस्याओं के लिए हैं।"],
+"Complaint kaise karun?":["How do I file a complaint?","शिकायत कैसे करूँ?"],
+"Complaint track kaise karun?":["How do I track a complaint?","शिकायत कैसे ट्रैक करूँ?"],
+"Campus Rivals join karna hai":["I want to join Campus Rivals","Campus Rivals से जुड़ना है"],
+"Python error aa raha hai":["I am getting a Python error","Python में त्रुटि आ रही है"],
+"Hackathon kab hoga?":["When will the hackathon happen?","हैकाथॉन कब होगा?"],
+"🌟 Aaj Ka Din Khaas Hai!":["🌟 Today Is Special!","🌟 आज का दिन खास है!"],
+"Har din ek naya mauka hai seekhne ka, badhne ka aur jeetne ka. Campus Rivals ki taraf se aapko dher saari shubhkamnayein — Build. Compete. Rise Together! 🎉":["Every day is a new chance to learn, grow and win. Best wishes from Campus Rivals — Build. Compete. Rise Together! 🎉","हर दिन सीखने, बढ़ने और जीतने का नया अवसर है। Campus Rivals की ओर से ढेर सारी शुभकामनाएँ — बनाओ। मुकाबला करो। साथ मिलकर आगे बढ़ो! 🎉"],
+"— Campus Rivals parivaar ki taraf se 🙏":["— From the Campus Rivals family 🙏","— Campus Rivals परिवार की ओर से 🙏"],
+"Dhanyavaad! 🙏":["Thank you! 🙏","धन्यवाद! 🙏"],
+"🇮🇳 National Consumer Rights Day":["🇮🇳 National Consumer Rights Day","🇮🇳 राष्ट्रीय उपभोक्ता अधिकार दिवस"],
+"Jagruk upbhokta, surakshit upbhokta. Apne adhikar jaano.":["An aware consumer is a safe consumer. Know your rights.","जागरूक उपभोक्ता, सुरक्षित उपभोक्ता। अपने अधिकार जानो।"],
+"🎄 Christmas & Good Governance Day":["🎄 Christmas & Good Governance Day","🎄 क्रिसमस और सुशासन दिवस"],
+"Merry Christmas! 🎄 Shanti, pyaar aur khushiyon se bhara din ho. Aaj Good Governance Day bhi hai — achha shasan, sabka vikas.":["Merry Christmas! 🎄 May your day be filled with peace, love and happiness. Today is also Good Governance Day — good governance, progress for all.","क्रिसमस की शुभकामनाएँ! 🎄 तुम्हारा दिन शांति, प्रेम और खुशियों से भरा हो। आज सुशासन दिवस भी है — अच्छा शासन, सबका विकास।"]
+,
+"Python browser me Pyodide se chalta hai — pehli baar load hone me thoda time lagega.":["Python runs in your browser with Pyodide — the first load may take a little time.","Python ब्राउज़र में Pyodide से चलता है — पहली बार लोड होने में थोड़ा समय लगेगा।"],
+"JavaScript browser me turant chalta hai.":["JavaScript runs instantly in your browser.","JavaScript ब्राउज़र में तुरंत चलता है।"],
+"C editor note: Browser me C direct compile nahi hota. Code likho, Download karo, phir laptop/online compiler me gcc se chalao: gcc main.c -o main && ./main":["C editor note: C does not compile directly in the browser. Write your code, download it, then run it with gcc on a laptop/online compiler: gcc main.c -o main && ./main","C एडिटर नोट: ब्राउज़र में C सीधे compile नहीं होता। कोड लिखो, डाउनलोड करो, फिर लैपटॉप/ऑनलाइन compiler में gcc से चलाओ: gcc main.c -o main && ./main"],
+"C++ editor note: Browser me C++ direct compile nahi hota. Code likho, Download karo, phir laptop/online compiler me g++ se chalao: g++ main.cpp -o main && ./main":["C++ editor note: C++ does not compile directly in the browser. Write your code, download it, then run it with g++ on a laptop/online compiler: g++ main.cpp -o main && ./main","C++ एडिटर नोट: ब्राउज़र में C++ सीधे compile नहीं होता। कोड लिखो, डाउनलोड करो, फिर लैपटॉप/ऑनलाइन compiler में g++ से चलाओ: g++ main.cpp -o main && ./main"],
+"HTML preview: Run dabate hi tumhara page neeche live preview me dikhega.":["HTML preview: press Run and your page will appear in the live preview below.","HTML पूर्वावलोकन: चलाओ दबाते ही तुम्हारा पेज नीचे लाइव पूर्वावलोकन में दिखेगा।"],
+"HTML ke test cases nahi hote — Run dabakar live preview dekho, phir Submit kar do.":["HTML has no test cases — press Run to see the live preview, then submit.","HTML के टेस्ट केस नहीं होते — चलाओ दबाकर लाइव पूर्वावलोकन देखो, फिर जमा कर दो।"],
+"C/C++ test browser me compile nahi hota — code Download karke gcc/g++ ya online compiler me test karo, phir Submit kar do.":["C/C++ tests do not compile in the browser — download the code, test it with gcc/g++ or an online compiler, then submit.","C/C++ टेस्ट ब्राउज़र में compile नहीं होता — कोड डाउनलोड करके gcc/g++ या ऑनलाइन compiler में टेस्ट करो, फिर जमा कर दो।"],
+"Preview mode":["Preview mode","पूर्वावलोकन मोड"],"Editor mode":["Editor mode","एडिटर मोड"],
+"Free Practice me test cases nahi hain — upar se problem chuno.":["Free Practice has no test cases — choose a problem above.","मुक्त अभ्यास में टेस्ट केस नहीं हैं — ऊपर से समस्या चुनो।"],
+"🎉 Saare test cases pass! Ab Submit kar do.":["🎉 All test cases passed! Now submit.","🎉 सभी टेस्ट केस पास! अब जमा कर दो।"],
+"Kuch test fail hue — code theek karke phir Test karo.":["Some tests failed — fix the code and test again.","कुछ टेस्ट असफल हुए — कोड ठीक करके फिर टेस्ट करो।"],
+"Pehle apna feedback message likho.":["Please write your feedback message first.","पहले अपनी प्रतिक्रिया लिखो।"],
+"Bhej raha hai…":["Sending…","भेजा जा रहा है…"],
+"✅ Dhanyavaad! Tumhara feedback mil gaya. 🎉":["✅ Thank you! Your feedback has been received. 🎉","✅ धन्यवाद! तुम्हारी प्रतिक्रिया मिल गई। 🎉"],
+"✅ Code submit ho gaya! Badhaai ho Rival! 🎉":["✅ Code submitted! Congratulations, Rival! 🎉","✅ कोड जमा हो गया! बधाई हो Rival! 🎉"],
+"Submit ho raha hai…":["Submitting…","जमा किया जा रहा है…"]
+};
+var EN_TO_HI={}, HI_TO_EN={};
+PAIRS.forEach(function(pair){ EN_TO_HI[pair[0]]=pair[1]; HI_TO_EN[pair[1]]=pair[0]; });
+var lang="en";
+try{ lang=localStorage.getItem("cr-lang")==="hi"?"hi":"en"; }catch(e){}
+window.CR_LANG=lang;
+var textOriginal=new WeakMap(), textApplied=new WeakMap(), attrOriginal=new WeakMap(), attrApplied=new WeakMap(), applying=false;
+
+function norm(s){ return String(s||"").replace(/\s+/g," ").trim(); }
+function translateCore(core){
+  if(!core) return core;
+  if(ALIASES[core]) return lang==="hi"?ALIASES[core][1]:ALIASES[core][0];
+  if(lang==="hi" && EN_TO_HI[core]) return EN_TO_HI[core];
+  if(lang==="en" && HI_TO_EN[core]) return HI_TO_EN[core];
+  var m;
+  if((m=core.match(/^Aaj: (.+)$/)) && lang==="en") return "Today: "+translateCore(m[1]);
+  if((m=core.match(/^आज: (.+)$/)) && lang==="hi") return "आज: "+translateCore(m[1]);
+  if((m=core.match(/^Today: (.+)$/)) && lang==="hi") return "आज: "+translateCore(m[1]);
+  if((m=core.match(/^Score: (\d+)\/(\d+)$/))) return (lang==="hi"?"अंक: ":"Score: ")+m[1]+"/"+m[2];
+  if((m=core.match(/^Test (\d+): Input \[(.*)\] → Expected: (.*) \| Tumhara: (.*)$/)) && lang==="en")
+    return "Test "+m[1]+": Input ["+m[2]+"] → Expected: "+m[3]+" | Yours: "+m[4];
+  if((m=core.match(/^Test (\d+): Input \[(.*)\] → Expected: (.*) \| Yours: (.*)$/)) && lang==="hi")
+    return "टेस्ट "+m[1]+": इनपुट ["+m[2]+"] → अपेक्षित: "+m[3]+" | तुम्हारा: "+m[4];
+  if((m=core.match(/^Login ho gaya: (.+) — Welcome to Campus Rivals!$/)))
+    return lang==="hi" ? "लॉगिन हो गया: "+m[1]+" — Campus Rivals में स्वागत है!" : "Logged in: "+m[1]+" — Welcome to Campus Rivals!";
+  if((m=core.match(/^Badhaai ho (.+)! Account ban gaya aur tum Campus Rivals ke member ban gaye\. \/ Welcome to Campus Rivals!$/)))
+    return lang==="hi" ? "बधाई हो "+m[1]+"! खाता बन गया और तुम Campus Rivals के सदस्य बन गए।" : "Congratulations "+m[1]+"! Your account is ready and you are now a Campus Rivals member.";
+  if((m=core.match(/^✅ Submit ho gaya! Score: (\d+)\/(\d+) — Badhaai ho Rival! 🎉$/)))
+    return lang==="hi" ? "✅ जमा हो गया! अंक: "+m[1]+"/"+m[2]+" — बधाई हो Rival! 🎉" : "✅ Submitted! Score: "+m[1]+"/"+m[2]+" — Congratulations, Rival! 🎉";
+  if((m=core.match(/^✅ Submit save ho gaya is device par\. Score: (\d+)\/(\d+)\. Review ke liye code (.+) par bhi bhej sakte ho\.$/)))
+    return lang==="hi" ? "✅ इस डिवाइस पर जमा सहेजा गया। अंक: "+m[1]+"/"+m[2]+"। समीक्षा के लिए कोड "+m[3]+" पर भी भेज सकते हो।" : "✅ Submission saved on this device. Score: "+m[1]+"/"+m[2]+". You can also email the code to "+m[3]+" for review.";
+  if((m=core.match(/^✅ Code is device par save ho gaya\. Review ke liye code (.+) par bhi bhej sakte ho\.$/)))
+    return lang==="hi" ? "✅ कोड इस डिवाइस पर सहेजा गया। समीक्षा के लिए कोड "+m[1]+" पर भी भेज सकते हो।" : "✅ Code saved on this device. You can also email it to "+m[1]+" for review.";
+  return core;
+}
+function excluded(node){
+  var el=node.nodeType===1?node:node.parentElement;
+  if(!el) return true;
+  if(el.closest("script,style,textarea,#codeOutput,#crchat-msgs,.lang-bar")) return true;
+  return false;
+}
+function applyText(node){
+  if(excluded(node)) return;
+  var current=node.nodeValue||"";
+  if(textApplied.get(node)!==current) textOriginal.set(node,current);
+  var original=textOriginal.get(node)||current;
+  var match=original.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  if(!match) return;
+  var core=norm(match[2]);
+  if(!core) return;
+  var next=match[1]+translateCore(core)+match[3];
+  textApplied.set(node,next);
+  if(node.nodeValue!==next) node.nodeValue=next;
+}
+function applyAttr(el,attr){
+  if(excluded(el) || !el.hasAttribute(attr)) return;
+  var current=el.getAttribute(attr)||"";
+  var originals=attrOriginal.get(el), applied=attrApplied.get(el);
+  if(!originals){ originals={}; attrOriginal.set(el,originals); }
+  if(!applied){ applied={}; attrApplied.set(el,applied); }
+  if(applied[attr]!==current) originals[attr]=current;
+  var next=translateCore(norm(originals[attr]));
+  applied[attr]=next;
+  if(current!==next) el.setAttribute(attr,next);
+}
+function applyRoot(root){
+  if(!root) return;
+  applying=true;
+  try{
+    if(root.nodeType===3) applyText(root);
+    var start=root.nodeType===1?root:document.body;
+    if(start){
+      ["placeholder","aria-label","title","alt"].forEach(function(attr){
+        if(start.hasAttribute && start.hasAttribute(attr)) applyAttr(start,attr);
+        start.querySelectorAll("["+attr+"]").forEach(function(el){ applyAttr(el,attr); });
+      });
+      var walker=document.createTreeWalker(start,NodeFilter.SHOW_TEXT);
+      var nodes=[],n;
+      while((n=walker.nextNode())) nodes.push(n);
+      nodes.forEach(applyText);
+    }
+    var out=document.getElementById("codeOutput");
+    if(out){
+      var known={"Output yahan dikhega…":1,"Output will appear here…":1,"आउटपुट यहाँ दिखेगा…":1,
+        "Chal raha hai…":1,"Running…":1,"चल रहा है…":1,
+        "Test cases chal rahe hain…":1,"Running test cases…":1,"टेस्ट केस चल रहे हैं…":1};
+      var oc=norm(out.textContent);
+      if(known[oc]) out.textContent=translateCore(oc)==oc ? (lang==="hi"?"आउटपुट यहाँ दिखेगा…":"Output will appear here…") : translateCore(oc);
+    }
+  } finally { applying=false; }
+}
+function setLang(next,save){
+  lang=next==="hi"?"hi":"en";
+  window.CR_LANG=lang;
+  document.documentElement.lang=lang;
+  document.title=lang==="hi"?"Campus Rivals — बनाओ। मुकाबला करो। साथ मिलकर आगे बढ़ो।":"Campus Rivals — Build. Compete. Rise Together.";
+  var meta=document.querySelector('meta[name="description"]');
+  if(meta) meta.setAttribute("content",lang==="hi"
+    ? "Campus Rivals — लखनऊ का छात्र तकनीक और नवाचार समुदाय। हैकाथॉन, AI प्रोजेक्ट, ओपन सोर्स और बनाकर सीखना। संस्थापक: Tejasvi Yadav।"
+    : "Campus Rivals — a student tech and innovation community from Lucknow. Hackathons, AI projects, open source and learning by building. Founded by Tejasvi Yadav.");
+  document.querySelectorAll(".lang-toggle button").forEach(function(btn){
+    var on=btn.getAttribute("data-lang")===lang;
+    btn.classList.toggle("on",on);
+    btn.setAttribute("aria-pressed",on?"true":"false");
+  });
+  if(save!==false){ try{ localStorage.setItem("cr-lang",lang); }catch(e){} }
+  applyRoot(document.body);
+  document.dispatchEvent(new CustomEvent("cr-language-change",{detail:{lang:lang}}));
+}
+document.querySelectorAll(".lang-toggle button").forEach(function(btn){
+  btn.addEventListener("click",function(){ setLang(btn.getAttribute("data-lang"),true); });
+});
+var observer=new MutationObserver(function(mutations){
+  if(applying) return;
+  mutations.forEach(function(mu){
+    if(mu.type==="characterData") applyText(mu.target);
+    else if(mu.type==="attributes") applyAttr(mu.target,mu.attributeName);
+    else mu.addedNodes.forEach(function(node){ applyRoot(node); });
+  });
+});
+observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","title","alt"]});
+setLang(lang,false);
+})();
+
 </script>
 </body>
 </html>
