@@ -546,6 +546,8 @@ body.cf-auth-open{overflow:hidden}
           <div><label for="hackName" id="hackNameLabel">Hackathon name *</label><select id="hackName" required><option value="Hackathon Sprints">Hackathon Sprints</option></select></div>
           <div><label for="hackMode" id="hackModeLabel">Team or solo *</label><select id="hackMode"><option value="Solo">Solo</option><option value="Team">Team</option></select></div>
           <div><label for="hackRole" id="hackRoleLabel">Your role *</label><input id="hackRole" required maxlength="100" autocomplete="off"></div>
+          <div><label for="hackMobile" id="hackMobileLabel">Mobile number *</label><input id="hackMobile" type="tel" inputmode="numeric" required maxlength="13" autocomplete="tel" placeholder="98765 43210"></div>
+          <div class="wide"><p class="dash-note" id="hackMobileNote" style="margin:0">Competition ke liye verified email + mobile number chahiye. Mobile par OTP abhi nahi bheja jata — number sirf tumhare aur admin ke liye private rahega.</p></div>
           <div><label for="hackSkills" id="hackSkillsLabel">Skills *</label><input id="hackSkills" required maxlength="300" autocomplete="off"></div>
           <div class="wide"><label for="hackIdea" id="hackIdeaLabel">Project idea *</label><textarea id="hackIdea" required maxlength="1500"></textarea></div>
           <div class="wide"><label for="hackLink" id="hackLinkLabel">Project / profile link (optional)</label><input id="hackLink" type="url" maxlength="500" placeholder="https://"></div>
@@ -695,8 +697,9 @@ body.cf-auth-open{overflow:hidden}
         <input id="cfLoginPassword" type="password" autocomplete="current-password" data-i18n-ph="authPasswordPh" placeholder="Your password"></div>
       <button class="cf-forgot" id="cfForgotBtn" type="button" onclick="cfForgotPassword()" data-i18n="authForgot">Forgot password?</button>
       <button class="btn btn-violet" id="cfLoginSubmitBtn" type="button" onclick="cfLogin()" data-i18n="authLoginSubmit">Log in</button>
+      <button class="btn btn-soft" id="cfEmailOtpBtn" type="button" onclick="cfSendEmailOtpLink()" data-i18n="authEmailOtpBtn" style="margin-top:10px;width:100%">📧 Email OTP / Login link bhejo (Free)</button>
       <p class="cf-auth-switch"><span data-i18n="authNoAccount">No account?</span> <button type="button" onclick="showCfAuth('register')" data-i18n="authRegisterSwitch">Register</button></p>
-      <p class="cf-auth-note" data-i18n="authLoginMailNote">Note: Logging in does not send any email. A verification email is sent only when you register — or when you tap “Resend verification email” on your dashboard.</p>
+      <p class="cf-auth-note" data-i18n="authLoginMailNote">Password login par koi email nahi aata. Ya Email OTP / Login link dabao — hum free me ek secure login link email karenge (numeric code nahi, link par tap karte hi login). Mobile OTP abhi nahi hai; wo baad me aayega.</p>
     </div>
     <div class="cf-auth-panel" id="cfPanelRegister">
       <div class="field"><label for="cfRegName" data-i18n="yourName">Your name</label>
@@ -871,16 +874,17 @@ function completeAdminEmailLinkSignIn(){
   var auth=adminAuth();
   if(!auth||!auth.isSignInWithEmailLink(window.location.href))return false;
   var email=null;
-  try{ email=window.localStorage.getItem('campusfix_admin_email'); }catch(e){}
-  if(!email){ email=window.prompt(t('adminConfirmEmail')); }
+  try{ email=window.localStorage.getItem('cr-email-otp-email')||window.localStorage.getItem('campusfix_admin_email'); }catch(e){}
+  if(!email){ email=window.prompt(t('authOtpConfirmEmail')); }
   if(!email){ gateMsg(t('adminEnterEmail'),'err'); return true; }
   email=email.trim().toLowerCase();
   gateMsg(t('adminChecking'),'ok');
   auth.signInWithEmailLink(email,window.location.href).then(function(){
-    try{ window.localStorage.removeItem('campusfix_admin_email'); }catch(e){}
+    try{ window.localStorage.removeItem('cr-email-otp-email'); window.localStorage.removeItem('campusfix_admin_email'); }catch(e){}
     /* URL se oobCode hata do taaki link dobara use na ho / share na ho */
     try{ window.history.replaceState({},document.title,window.location.pathname); }catch(e){}
-    if(typeof go==='function')go('admin');
+    cfAuthMsg(true,t('authOtpWelcome'));
+    if(typeof go==='function')go(isAdminUser(auth.currentUser)?'admin':'dashboard');
   }).catch(function(e){
     console.warn('signInWithEmailLink failed',e);
     gateMsg(authErrText(e),'err');
@@ -975,6 +979,23 @@ function cfLogin(){
   var btn=document.getElementById('cfLoginSubmitBtn'); btn.disabled=true; cfAuthMsg(true,t('authLoggingIn'));
   auth.signInWithEmailAndPassword(email,pass).then(function(){ btn.disabled=false; cfAuthMsg(true,t('authWelcome')); closeCfAuth(); })
   .catch(function(e){ btn.disabled=false; cfAuthMsg(false,cfAuthErr(e)); });
+}
+
+function cfSendEmailOtpLink(){
+  var email=document.getElementById('cfLoginEmail').value.trim().toLowerCase();
+  if(!email){ cfAuthMsg(false,t('authOtpEmailFirst')); document.getElementById('cfLoginEmail').focus(); return; }
+  if(!cfValidEmail(email)){ cfAuthMsg(false,t('authInvalidEmail')); return; }
+  var auth=adminAuth(); if(!auth||!auth.sendSignInLinkToEmail){ cfAuthMsg(false,t('authUnavailable')); return; }
+  var btn=document.getElementById('cfEmailOtpBtn'); btn.disabled=true; cfAuthMsg(true,t('authOtpSending'));
+  var settings={url:window.location.origin+window.location.pathname,handleCodeInApp:true};
+  auth.sendSignInLinkToEmail(email,settings).then(function(){
+    try{ window.localStorage.setItem('cr-email-otp-email',email); window.localStorage.setItem('campusfix_admin_email',email); }catch(e){}
+    btn.disabled=false; cfAuthMsg(true,t('authOtpSent').replace('{email}',email));
+  }).catch(function(e){
+    btn.disabled=false; console.warn('Email OTP send failed',e&&e.code);
+    var c=(e&&e.code)||'';
+    cfAuthMsg(false,(c==='auth/unauthorized-continue-uri'||c==='auth/invalid-continue-uri'||c==='auth/unauthorized-domain')?t('adminDomainErr'):cfAuthErr(e));
+  });
 }
 function cfRegister(){
   var name=document.getElementById('cfRegName').value.trim();
@@ -1220,7 +1241,8 @@ archivedEmpty:'No archived reports yet',archivedEmptySub:'Expired complaint note
 archivedOn:'Archived',finalStatus:'Final status',savedCloud:'Saved in database',savedLocal:'Saved on this device (database rules pending)',
 expiredMsg:'This complaint expired after 7 days without resolution and was archived. If the problem continues, please submit a fresh complaint.',
 authLoginBtn:'Login',authLoginTab:'Login',authRegisterTab:'Register',authEmail:'Email',authPassword:'Password',authPasswordPh:'Your password',authNewPasswordPh:'At least 6 characters',authForgot:'Forgot password?',authLoginSubmit:'Log in',authRegisterSubmit:'Register',authNoAccount:'No account?',authRegisterSwitch:'Register',authHaveAccount:'Already have an account?',authLoginSwitch:'Log in',authCollege:'College & branch',authCollegePh:'e.g. Your college, B.Tech CSE 1st year',authFillLogin:'Please fill email and password.',authFillRegister:'Please fill name, email, password and college.',authWeak:'Password is too weak. Use at least 6 characters.',authLoggingIn:'Logging in…',authCreating:'Creating your account…',authWelcome:'Welcome! You are logged in.',authResetSent:'If this email is registered, a password reset link has been sent. Check Inbox and Spam.',authResetEmailFirst:'Enter your registered email above, then tap Forgot password.',authFailed:'Login failed — check your email/password, register first, or use Forgot password.',authEmailInUse:'This email is already registered — please log in or use Forgot password.',authInvalidEmail:'Please enter a valid email address.',authUnavailable:'Login could not connect right now. Please try again shortly.',
-authLoginMailNote:'Note: Logging in does not send any email. A verification email is sent only when you register — or when you tap “Resend verification email” on your dashboard.',
+authLoginMailNote:'Password login par koi email nahi aata. Ya Email OTP / Login link dabao — hum free me ek secure login link email karenge (numeric code nahi, link par tap karte hi login). Mobile OTP abhi nahi hai; wo baad me aayega.',
+authEmailOtpBtn:'📧 Email OTP / Login link bhejo (Free)',authOtpEmailFirst:'Enter your email above, then tap Email OTP / Login link.',authOtpSending:'Sending free Email OTP login link…',authOtpSent:'📧 Email OTP login link sent to {email} — open your Inbox/Spam and tap the link on this device to log in. It is free; no numeric code is needed.',authOtpConfirmEmail:'Confirm your email to finish Email OTP login:',authOtpWelcome:'✅ Email OTP login ho gaya! Welcome.',
 authRegisterMailNote:'After you register, we will send a verification email to your address. Please open it and tap the link — check your Inbox and Spam folder.',
 verifyBanner:'📧 Please verify your email ({email}). We sent a verification link when you registered — check your Inbox and Spam folder, tap the link, then refresh this page. Logging in again does not send a new email.',
 verifyResend:'Resend verification email',verifySending:'Sending verification email…',
@@ -1285,7 +1307,8 @@ archivedEmpty:'Abhi koi archived report nahi',archivedEmptySub:'Expire hui compl
 archivedOn:'Archive hui',finalStatus:'Final status',savedCloud:'Database me save hai',savedLocal:'Is device par save hai (database rules pending)',
 expiredMsg:'Ye complaint 7 din me solve nahi hui, isliye expire karke archive kar di gayi. Problem abhi bhi ho to nayi complaint daalo.',
 authLoginBtn:'लॉगिन',authLoginTab:'लॉगिन',authRegisterTab:'पंजीकरण',authEmail:'ईमेल',authPassword:'पासवर्ड',authPasswordPh:'तुम्हारा पासवर्ड',authNewPasswordPh:'कम से कम 6 अक्षर',authForgot:'पासवर्ड भूल गए?',authLoginSubmit:'लॉगिन करो',authRegisterSubmit:'पंजीकरण करो',authNoAccount:'खाता नहीं है?',authRegisterSwitch:'पंजीकरण करो',authHaveAccount:'पहले से खाता है?',authLoginSwitch:'लॉगिन करो',authCollege:'कॉलेज और शाखा',authCollegePh:'उदाहरण: तुम्हारा कॉलेज, B.Tech CSE पहला वर्ष',authFillLogin:'ईमेल और पासवर्ड भरो।',authFillRegister:'नाम, ईमेल, पासवर्ड और कॉलेज भरो।',authWeak:'पासवर्ड कमज़ोर है। कम से कम 6 अक्षर रखो।',authLoggingIn:'लॉगिन हो रहा है…',authCreating:'तुम्हारा खाता बन रहा है…',authWelcome:'स्वागत है! तुम लॉगिन हो गए हो।',authResetSent:'यदि यह ईमेल पंजीकृत है, तो पासवर्ड रीसेट लिंक भेज दिया गया है। Inbox और Spam जाँचो।',authResetEmailFirst:'ऊपर अपना पंजीकृत ईमेल डालो, फिर ‘पासवर्ड भूल गए?’ दबाओ।',authFailed:'लॉगिन नहीं हुआ — ईमेल/पासवर्ड जाँचो, पहले पंजीकरण करो, या ‘पासवर्ड भूल गए?’ का उपयोग करो।',authEmailInUse:'यह ईमेल पहले से पंजीकृत है — लॉगिन करो या ‘पासवर्ड भूल गए?’ का उपयोग करो।',authInvalidEmail:'सही ईमेल पता डालो।',authUnavailable:'लॉगिन अभी जुड़ नहीं पाया। थोड़ी देर बाद प्रयास करो।',
-authLoginMailNote:'ध्यान दो: लॉगिन करने से कोई ईमेल नहीं आता। सत्यापन ईमेल सिर्फ़ पंजीकरण के समय आता है — या जब तुम डैशबोर्ड पर “सत्यापन ईमेल फिर भेजो” दबाओ।',
+authLoginMailNote:'पासवर्ड लॉगिन पर कोई ईमेल नहीं आता। या Email OTP / Login link दबाओ — हम मुफ़्त में एक सुरक्षित लॉगिन लिंक ईमेल करेंगे (numeric code नहीं, लिंक पर क्लिक करते ही लॉगिन)। मोबाइल OTP अभी नहीं है; वो बाद में आएगा।',
+authEmailOtpBtn:'📧 Email OTP / Login link भेजो (मुफ़्त)',authOtpEmailFirst:'ऊपर अपना ईमेल डालो, फिर Email OTP / Login link दबाओ।',authOtpSending:'मुफ़्त Email OTP login link भेजा जा रहा है…',authOtpSent:'📧 Email OTP login link {email} पर भेज दिया गया है — Inbox/Spam खोलकर इसी डिवाइस पर लिंक पर क्लिक करो, लॉगिन हो जाएगा। ये मुफ़्त है; numeric code की ज़रूरत नहीं।',authOtpConfirmEmail:'Email OTP login पूरा करने के लिए अपना ईमेल confirm करो:',authOtpWelcome:'✅ Email OTP login हो गया! स्वागत है।',
 authRegisterMailNote:'पंजीकरण के बाद हम तुम्हारे पते पर सत्यापन ईमेल भेजेंगे। उसे खोलकर लिंक पर क्लिक करो — Inbox और Spam फ़ोल्डर जाँचो।',
 verifyBanner:'📧 कृपया अपना ईमेल सत्यापित करो ({email})। पंजीकरण के समय हमने सत्यापन लिंक भेजा था — Inbox और Spam फ़ोल्डर जाँचो, लिंक पर क्लिक करो, फिर यह पेज रिफ़्रेश करो। दोबारा लॉगिन करने से नया ईमेल नहीं आता।',
 verifyResend:'सत्यापन ईमेल फिर भेजो',verifySending:'सत्यापन ईमेल भेजा जा रहा है…',
@@ -2318,7 +2341,7 @@ function dashMergeLocal(items,locals){
       +"<h2>Teams</h2>"+(teamHtml||"<p>No teams recorded.</p>")
       +"<h2>Applications, presentations & demos</h2><ul>"
       +(s.apps.length?s.apps.map(function(h){
-          return li(crEscX((h.name||h.applicantName||"—")+" · "+(h.email||"")+" · "+(h.teamName||"Solo/No team")
+          return li(crEscX((h.name||h.applicantName||"—")+" · "+(h.email||"")+(h.mobile?" · +91 "+h.mobile:"")+" · "+(h.teamName||"Solo/No team")
             +" · "+(h.status||"Applied")+" · "+dashFmt(h.createdAtISO||h.createdAt)
             +(h.projectIdea?" · Project: "+h.projectIdea:"")
             +(h.presentationLink?" · Presentation: "+(h.presentationTitle||"")+" "+h.presentationLink:"")
@@ -2678,6 +2701,8 @@ function dashRenderHack(){
   document.getElementById('hackNameLabel').textContent=dashT('Hackathon name *','हैकाथॉन का नाम *');
   document.getElementById('hackModeLabel').textContent=dashT('Team or solo *','टीम या सोलो *');
   document.getElementById('hackRoleLabel').textContent=dashT('Your role *','तुम्हारी भूमिका *');
+  document.getElementById('hackMobileLabel').textContent=dashT('Mobile number *','मोबाइल नंबर *');
+  document.getElementById('hackMobileNote').textContent=dashT('Competition entry needs a verified email + mobile number. No OTP is sent to the mobile yet — the number stays private to you and the admin.','प्रतियोगिता के लिए सत्यापित ईमेल + मोबाइल नंबर चाहिए। मोबाइल पर अभी OTP नहीं भेजा जाता — नंबर सिर्फ़ तुम्हारे और एडमिन के लिए निजी रहेगा।');
   document.getElementById('hackSkillsLabel').textContent=dashT('Skills *','कौशल *');
   document.getElementById('hackIdeaLabel').textContent=dashT('Project idea *','प्रोजेक्ट विचार *');
   document.getElementById('hackLinkLabel').textContent=dashT('Project / profile link (optional)','प्रोजेक्ट / प्रोफ़ाइल लिंक (वैकल्पिक)');
@@ -2708,6 +2733,7 @@ function dashRenderHack(){
       +esc(h.hackathonName||dashT('Hackathon','हैकाथॉन'))
       +' <span class="pill pill-cat">'+esc(h.status||'Applied')+'</span></h4><p>'
       +esc([h.mode,h.role,h.skills].filter(Boolean).join(' · '))
+      +(h.mobile?'<br>📱 +91 '+esc(h.mobile)+' · '+dashT('mobile OTP not verified yet','मोबाइल OTP अभी सत्यापित नहीं'):'')
       +(h.projectIdea?'<br>'+esc(String(h.projectIdea).slice(0,220)):'')
       +(dashSafeLink(h.presentationLink)?'<br>📊 <a href="'+esc(dashSafeLink(h.presentationLink))+'" target="_blank" rel="noopener noreferrer">'+esc(h.presentationTitle||dashT('Presentation','प्रेज़ेंटेशन'))+'</a> (+25)':'')
       +(dashSafeLink(h.demoLink)?'<br>▶ <a href="'+esc(dashSafeLink(h.demoLink))+'" target="_blank" rel="noopener noreferrer">'+dashT('Demo','डेमो')+'</a>':'')
@@ -2752,6 +2778,18 @@ document.getElementById('hackToggleBtn').addEventListener('click', dashToggleHac
   if(!adminUser){status.textContent=dashT('Login first to apply.','आवेदन के लिए पहले लॉगिन करो।');return;}
   if(!dashHackathonLive()){status.textContent=dashT('🔒 No hackathon live right now — opens when a hackathon starts.','🔒 अभी कोई हैकाथॉन लाइव नहीं है — हैकाथॉन शुरू होने पर खुलेगा।');return;}
   var name='Hackathon Sprints';
+  if(!adminUser.emailVerified){
+    status.textContent=dashT('📧 Competition ke liye pehle apna email verify karo — dashboard par Resend verification email dabao, link tap karke refresh karo, phir apply karo.','📧 प्रतियोगिता के लिए पहले अपना ईमेल सत्यापित करो — डैशबोर्ड पर सत्यापन ईमेल फिर भेजो दबाओ, लिंक पर क्लिक करके रिफ़्रेश करो, फिर आवेदन करो।');
+    if(typeof renderVerifyBanner==='function')renderVerifyBanner(adminUser);
+    return;
+  }
+  var mobileRaw=document.getElementById('hackMobile').value.replace(/[\s-]/g,'');
+  var mobile=mobileRaw.replace(/^\+91/,'').replace(/^91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'');
+  if(!/^[6-9]\d{9}$/.test(mobile)){
+    status.textContent=dashT('Please enter a valid 10-digit Indian mobile number.','सही 10 अंकों का भारतीय मोबाइल नंबर डालो।');
+    document.getElementById('hackMobile').focus();
+    return;
+  }
   var link=document.getElementById('hackLink').value.trim();
   var presTitle=document.getElementById('hackPresTitle').value.trim();
   var presLink=document.getElementById('hackPresLink').value.trim();
@@ -2776,7 +2814,7 @@ document.getElementById('hackToggleBtn').addEventListener('click', dashToggleHac
     role:document.getElementById('hackRole').value.trim().slice(0,100),
     skills:document.getElementById('hackSkills').value.trim().slice(0,300),
     projectIdea:document.getElementById('hackIdea').value.trim().slice(0,1500),
-    link:link.slice(0,500),presentationTitle:presTitle.slice(0,160),presentationLink:presLink.slice(0,500),demoLink:demoLink.slice(0,500),uid:user.uid||'',email:String(user.email||'').toLowerCase(),
+    link:link.slice(0,500),presentationTitle:presTitle.slice(0,160),presentationLink:presLink.slice(0,500),demoLink:demoLink.slice(0,500),uid:user.uid||'',email:String(user.email||'').toLowerCase(),emailVerified:true,mobile:mobile,mobileVerified:false,
     status:'Applied',source:'campusfix-ai',createdAtISO:new Date().toISOString()};
   var crTeam=crTeamForApplication();doc.teamId=crTeam.teamId;doc.teamName=crTeam.teamName;doc.teamCode=crTeam.teamCode;
   var btn=document.getElementById('hackSubmit');
@@ -2834,7 +2872,7 @@ function dashItems(adminView){
         title:h.hackathonName||dashT('Hackathon','हैकाथॉन'),
         detail:[h.mode,h.role,h.presentationTitle?'📊 '+h.presentationTitle:'',dashSafeLink(h.presentationLink),dashSafeLink(h.demoLink)?'Demo: '+dashSafeLink(h.demoLink):''].filter(Boolean).join(' · ')
           +(h.__local?' · '+dashT('saved on this device','इस डिवाइस पर सेव है'):'')
-          +(adminView&&h.email?' · '+h.email:''),
+          +(adminView&&h.email?' · '+h.email:'')+(adminView&&h.mobile?' · 📱 +91 '+h.mobile:''),
         pill:h.status||'Applied',id:h.__id,raw:h});
     });
     if(!adminView)dashData.members.items.forEach(function(m){
