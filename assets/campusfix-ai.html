@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -240,8 +240,8 @@ footer b{color:var(--ink)}
     <div class="top-actions">
       <div class="admin-chip"><span class="avatar">TY</span><span>Tejasvi Yadav</span></div>
       <div class="lang-toggle" role="group" aria-label="Language">
-        <button id="langEn" onclick="setLang('en')">EN</button>
-        <button id="langHi" class="on" onclick="setLang('hi')">हिंदी</button>
+        <button id="langEn" class="on" onclick="setLang('en')">English</button>
+        <button id="langHi" onclick="setLang('hi')">हिंदी</button>
       </div>
     </div>
   </div>
@@ -348,7 +348,7 @@ footer b{color:var(--ink)}
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
           <span data-i18n="submitBtn">Complaint submit karo</span>
         </button>
-        <p class="proto-note" data-i18n="protoNote">Database se connect ho raha hai…</p>
+        <p class="proto-note" data-i18n="protoNote">Connecting to database…</p>
       </form>
 
       <aside class="ai-panel" aria-live="polite">
@@ -495,7 +495,7 @@ footer b{color:var(--ink)}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
 /* ===== Firebase Firestore (real database) ===== */
-var FIREBASE_CONFIG={apiKey:"AIzaSyBw3i0t6Z8K7zJ9k0Q2rR5tY1uI3oP6aS7",authDomain:"campusfix-ai-1e3c7.firebaseapp.com",projectId:"campusfix-ai-1e3c7",storageBucket:"campusfix-ai-1e3c7.firebasestorage.app",messagingSenderId:"123456789012",appId:"1:123456789012:web:abcdef1234567890abcdef"};
+var FIREBASE_CONFIG={apiKey:"AIzaSyAKR2-9HugU-fAGqfoDRoyDDMHHjTWq_KY",authDomain:"campusfix-ai-1e3c7.firebaseapp.com",projectId:"campusfix-ai-1e3c7",storageBucket:"campusfix-ai-1e3c7.firebasestorage.app",messagingSenderId:"436869119054",appId:"1:436869119054:web:33611d9abac563cd15171f"};
 var db=null,cloudReady=false;
 try{ if(window.firebase){ firebase.initializeApp(FIREBASE_CONFIG); db=firebase.firestore(); } }catch(e){ db=null; }
 
@@ -588,24 +588,26 @@ function initAdminAuth(){
   });
   completeAdminEmailLinkSignIn();
 }
+var cloudNoteState=null;
 function cloudNote(ok){
-  cloudReady=!!ok;
+  cloudReady=!!ok; cloudNoteState=!!ok;
   document.querySelectorAll('.proto-note').forEach(function(el){
-    el.textContent=ok?'☁️ Live database connected hai — complaint real me save hoti hai, kisi bhi phone se track karo.':'Offline mode — database nahi mila, complaints is tab me rehti hain.';
+    el.textContent=t(ok?'cloudOn':'cloudOff');
   });
 }
 function toDoc(c){return {id:c.id,name:c.name||'',branch:c.branch||'',title:c.title||'',desc:c.desc||'',cat:c.cat||'other',building:c.building||'',location:c.location||'',priority:c.priority||'Medium',status:c.status||'Pending',summary:c.summary||'',dept:c.dept||'',dateISO:(c.date instanceof Date?c.date:new Date(c.date)).toISOString(),photo:(c.photo&&c.photo.length<700000)?c.photo:''};}
-function fromDoc(d){var c=Object.assign({},d);c.date=d.dateISO?new Date(d.dateISO):new Date();c.summary=c.summary||makeSummary(c);c.dept=c.dept||catById(c.cat).dept;return c;}
+function validComplaintId(id){return /^CF-\d{4}-\d{4}$/.test(String(id||''));}
+function fromDoc(d){var c=Object.assign({},d);c.name=c.name||'';c.branch=c.branch||'';c.title=c.title||'';c.desc=c.desc||'';c.cat=c.cat||'other';c.building=c.building||'';c.location=c.location||'';c.priority=(c.priority==='High'||c.priority==='Low')?c.priority:'Medium';c.status=c.status||'Pending';c.date=d.dateISO?new Date(d.dateISO):new Date();if(isNaN(c.date.getTime()))c.date=new Date();c.summary=c.summary||makeSummary(c);c.dept=c.dept||catById(c.cat).dept;return c;}
 function cloudSave(c){ if(!db)return Promise.resolve(false);
   return db.collection('complaints').doc(c.id).set(toDoc(c)).then(function(){cloudNote(true);return true;}).catch(function(e){console.warn('Firestore save failed',e);cloudNote(false);return false;}); }
 function cloudLoad(){ if(!db){cloudNote(false);processExpiry();renderAll();return;}
   db.collection('complaints').get().then(function(snap){
-    var cloud=[]; snap.forEach(function(doc){var d=doc.data(); if(d&&d.id&&d.title)cloud.push(fromDoc(d));});
-    if(cloud.length){
-      var ids={}; cloud.forEach(function(c){ids[c.id]=1;});
-      complaints=cloud.concat(complaints.filter(function(c){return c.demo&&!ids[c.id];}));
-      complaints.sort(function(a,b){return b.date-a.date;});
-    }
+    var cloud=[]; snap.forEach(function(doc){var d=doc.data(); if(d&&validComplaintId(d.id)&&d.title)cloud.push(fromDoc(d));});
+    var ids={}; cloud.forEach(function(c){ids[c.id]=1;});
+    /* Database is the source of truth (empty database = 0 complaints).
+       Keep only complaints submitted locally while this load was in flight. */
+    complaints=cloud.concat(complaints.filter(function(c){return !ids[c.id];}));
+    complaints.sort(function(a,b){return b.date-a.date;});
     cloudNote(true); processExpiry(); loadArchivedCloud(); renderAll();
   }).catch(function(e){console.warn('Firestore load failed',e);cloudNote(false);processExpiry();renderAll();});
 }
@@ -621,7 +623,7 @@ var archivedNotes=[], archivedAttempted={}, expiryRunning=false;
 var ARCH_KEY='campusfix_archived_notes_v1';
 function complaintAgeMs(c){var d=c.date instanceof Date?c.date:new Date(c.date);return Date.now()-d.getTime();}
 function isExpiredComplaint(c){
-  if(!c||c.demo||c.status==='Resolved')return false;
+  if(!c||c.status==='Resolved')return false;
   if(c.expired)return true;
   return complaintAgeMs(c)>EXPIRY_MS && c.status!=='Resolved';
 }
@@ -646,7 +648,7 @@ function makeArchivedNote(c,prevStatus){
   return {id:c.id,title:c.title||'',category:c.cat||'other',
     location:((c.building||'')+(c.location?', '+c.location:'')),
     dateISO:d.toISOString(),archivedAtISO:new Date().toISOString(),
-    finalStatus:prevStatus+' → Expired/Closed (7 din me solve nahi hui)',
+    finalStatus:prevStatus+' → Expired/Closed',
     summary:summary,cloud:false};
 }
 function saveArchivedNote(note){
@@ -679,7 +681,7 @@ function processExpiry(){
       /* pehle short note save, phir status Closed */
       var saved=saveArchivedNote(note);
       c.expired=true;c.status='Closed';
-      if(db&&!c.demo&&prevStatus!=='Closed'){
+      if(db&&prevStatus!=='Closed'){
         saved.then(function(){
           return db.collection('complaints').doc(c.id).update({status:'Closed'});
         }).catch(function(e){console.warn('Expiry status update failed',e);});
@@ -705,7 +707,7 @@ function renderArchived(){
 }
 
 /* ================= i18n ================= */
-var LANG = 'hi';
+var LANG = 'en'; /* default English on every visit; choice is never persisted */
 var I18N = {
 en:{tagline:'Report it. Understand it. Fix it.',heroTitle:'Every campus problem, reported in one tap.',
 heroSub:'Broken fan, leaking tap, Wi-Fi down — write the complaint, AI understands the category and priority, and you get a tracking ID.',
@@ -722,7 +724,7 @@ probTitle:'Problem title',titlePh:'e.g. Fan in Classroom 204 is not working',cat
 building:'Building / Block',exactLoc:'Exact location',locPh:'e.g. Room 204, 2nd floor',
 describe:'Describe the problem',descPh:'What happened, since when, how many students are affected…',
 photo:'Photo',photoAdd:'Add a photo of the problem',submitBtn:'Submit complaint',
-protoNote:'Prototype — complaints stay in this tab, note down your ID.',
+protoNote:'Connecting to database…',cloudOn:'☁️ Live database connected — complaints are saved for real, track from any phone.',cloudOff:'Offline mode — database not reachable, complaints stay in this tab.',searching:'Searching the database…',saveFailed:'Could not save to the database — check your internet and submit again.',deleteFailed:'Delete failed — the database refused it.',statusSaveFailed:'Status could not be saved to the database.',
 aiTitle:'CampusFix AI assistant',aiSub:'As you type, AI understands the problem and suggests category, priority and a summary.',
 aiCat:'AI category',aiPriority:'Suggested priority',aiDept:'Department',aiConf:'AI confidence',
 aiSumEmpty:'Start writing the problem, the summary will appear here…',applyAi:'Apply AI suggestion',
@@ -778,7 +780,7 @@ probTitle:'Problem ka title',titlePh:'jaise Classroom 204 ka fan nahi chal raha'
 building:'Building / Block',exactLoc:'Exact location',locPh:'jaise Room 204, 2nd floor',
 describe:'Problem detail me batao',descPh:'Kya hua, kab se hai, kitne students affect ho rahe hain…',
 photo:'Photo',photoAdd:'Photo add karo (problem ki tasveer)',submitBtn:'Complaint submit karo',
-protoNote:'Database se connect ho raha hai…',
+protoNote:'Database se connect ho raha hai…',cloudOn:'☁️ Live database connected hai — complaint real me save hoti hai, kisi bhi phone se track karo.',cloudOff:'Offline mode — database nahi mila, complaints is tab me rehti hain.',searching:'Database me dhundh rahe hain…',saveFailed:'Database me save nahi hua — internet check karke dobara submit karo.',deleteFailed:'Delete nahi hua — database ne mana kiya.',statusSaveFailed:'Status database me save nahi hua.',
 aiTitle:'CampusFix AI assistant',aiSub:'Jaise-jaise tum likhoge, AI problem ko samajh kar category, priority aur summary suggest karega.',
 aiCat:'AI category',aiPriority:'Suggested priority',aiDept:'Department',aiConf:'AI confidence',
 aiSumEmpty:'Problem likhna shuru karo, summary yahan banegi…',applyAi:'AI suggestion apply karo',
@@ -822,12 +824,13 @@ adminGenericErr:'Kuch galat ho gaya. Dobara try karo.'}
 };
 function t(k){return (I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||k;}
 function setLang(l){
-  LANG=l; document.documentElement.lang = l==='hi'?'hi':'en';
+  LANG=(l==='hi')?'hi':'en'; l=LANG; document.documentElement.lang = l==='hi'?'hi':'en';
   document.getElementById('langEn').classList.toggle('on',l==='en');
   document.getElementById('langHi').classList.toggle('on',l==='hi');
   document.querySelectorAll('[data-i18n]').forEach(function(el){el.textContent=t(el.getAttribute('data-i18n'));});
   document.querySelectorAll('[data-i18n-ph]').forEach(function(el){el.placeholder=t(el.getAttribute('data-i18n-ph'));});
   renderAll(); updateAi();
+  if(typeof cloudNoteState!=='undefined'&&cloudNoteState!==null)cloudNote(cloudNoteState);
 }
 
 /* ================= data ================= */
@@ -866,22 +869,7 @@ var STATUSES=['Pending','Under Review','In Progress','Resolved'];
 function statusLabel(s){return s==='Under Review'?t('underReview'):s==='In Progress'?t('inProgress'):s==='Resolved'?t('resolved'):s==='Closed'?t('expired'):t('pending');}
 function statusClass(s){return s==='Resolved'?'pill-resolved':s==='In Progress'?'pill-progress':s==='Under Review'?'pill-review':s==='Closed'?'pill-expired':'pill-pending';}
 
-var seq=1012;
-function daysAgo(n){var d=new Date();d.setDate(d.getDate()-n);return d;}
-var complaints=[
-{id:'CF-2026-1001',name:'Aarav S.',branch:'B.Tech CSE, 2nd year',title:'Classroom 204 ka fan nahi chal raha',desc:'Do din se fan band hai, class me bahut garmi hoti hai. 60 students affect ho rahe hain.',cat:'electrical',building:'Main Block',location:'Room 204, 2nd floor',priority:'High',status:'In Progress',date:daysAgo(2),demo:true},
-{id:'CF-2026-1002',name:'Priya M.',branch:'B.Tech AI & ML, 1st year',title:'Girls hostel me paani leak ho raha hai',desc:'Bathroom ke pipe se lagatar paani leak ho raha hai, floor par paani bhar gaya hai.',cat:'water',building:'Girls Hostel',location:'Block B, 1st floor bathroom',priority:'High',status:'Under Review',date:daysAgo(1),demo:true},
-{id:'CF-2026-1003',name:'Rohan K.',branch:'B.Tech ECE, 3rd year',title:'Library Wi-Fi bahut slow hai',desc:'Library me Wi-Fi connect hota hai par speed bahut kam hai, online notes download nahi ho rahe.',cat:'wifi',building:'Library',location:'Reading hall',priority:'Medium',status:'Pending',date:daysAgo(0),demo:true},
-{id:'CF-2026-1004',name:'Sneha T.',branch:'B.Tech CSE, 1st year',title:'Computer lab ke 4 system band hain',desc:'Lab 2 me 4 computers on nahi ho rahe, practical me students ko wait karna padta hai.',cat:'wifi',building:'Computer Lab',location:'Lab 2',priority:'Medium',status:'In Progress',date:daysAgo(3),demo:true},
-{id:'CF-2026-1005',name:'Vikash Y.',branch:'B.Tech ME, 2nd year',title:'Canteen ke paas kachra aur badbu',desc:'Dustbin bhara hua hai, do din se safai nahi hui, badbu aa rahi hai.',cat:'clean',building:'Canteen',location:'Canteen entrance',priority:'Medium',status:'Resolved',date:daysAgo(5),demo:true},
-{id:'CF-2026-1006',name:'Anjali R.',branch:'B.Tech AI & ML, 1st year',title:'Classroom ki bench tooti hui hai',desc:'Room 105 ki peeche wali bench ka ek hissa toota hai, baithne me dikkat hoti hai.',cat:'furniture',building:'Block A',location:'Room 105',priority:'Low',status:'Resolved',date:daysAgo(6),demo:true},
-{id:'CF-2026-1007',name:'Karan P.',branch:'B.Tech CSE, 4th year',title:'Boys hostel mess me khana thanda milta hai',desc:'Raat ke dinner me khana aksar thanda hota hai, kai students ne complain ki hai.',cat:'hostel',building:'Boys Hostel',location:'Mess hall',priority:'Medium',status:'Under Review',date:daysAgo(2),demo:true},
-{id:'CF-2026-1008',name:'Neha G.',branch:'B.Tech IT, 2nd year',title:'Main gate ke paas street light band hai',desc:'Shaam ko gate ke paas andhera rehta hai, safety ki dikkat hai.',cat:'safety',building:'Ground / Outdoor',location:'Main gate road',priority:'High',status:'Pending',date:daysAgo(0),demo:true},
-{id:'CF-2026-1009',name:'Aditya V.',branch:'B.Tech CSE, 1st year',title:'Block B me peene ka paani nahi aa raha',desc:'Subah se water cooler me paani nahi hai, students ko doosre block jana pad raha hai.',cat:'water',building:'Block B',location:'Ground floor water cooler',priority:'High',status:'In Progress',date:daysAgo(1),demo:true},
-{id:'CF-2026-1010',name:'Ishita S.',branch:'B.Tech AI & ML, 2nd year',title:'Smart class ka projector blur hai',desc:'Projector ki image saaf nahi dikhti, notes padhne me dikkat hoti hai.',cat:'classroom',building:'Main Block',location:'Smart Class 1',priority:'Medium',status:'Resolved',date:daysAgo(7),demo:true},
-{id:'CF-2026-1011',name:'Manish D.',branch:'B.Tech CE, 3rd year',title:'Washroom me flush kaam nahi kar raha',desc:'Block A ground floor washroom ka flush kharab hai.',cat:'water',building:'Block A',location:'Ground floor washroom',priority:'Medium',status:'Pending',date:daysAgo(0),demo:true}
-];
-complaints.forEach(function(c){c.summary=makeSummary(c);c.dept=catById(c.cat).dept;});
+var complaints=[]; /* starts empty — real complaints load from Firestore */
 
 /* ================= AI engine (keyword based) ================= */
 function analyze(text){
@@ -977,11 +965,11 @@ function complaintHtml(c,opts){
   var cat=catById(c.cat);
   var html='<article class="card complaint">'
     +'<div class="complaint-head"><div style="flex:1;min-width:0"><h3>'+esc(c.title)+'</h3>'
-    +'<div class="meta">'+esc(c.building)+' · '+esc(c.location)+'<br>'+fmtDate(c.date)+' · '+t('reportedBy')+' '+esc(c.name)+(c.branch?' ('+esc(c.branch)+')':'')+(c.demo?' · '+t('demo'):'')+'</div></div>'
+    +'<div class="meta">'+esc(c.building)+' · '+esc(c.location)+'<br>'+fmtDate(c.date)+' · '+t('reportedBy')+' '+esc(c.name)+(c.branch?' ('+esc(c.branch)+')':'')+'</div></div>'
     +'<span class="pill '+(isExpiredComplaint(c)?'pill-expired':statusClass(c.status))+'">'+(isExpiredComplaint(c)?t('expired'):statusLabel(c.status))+'</span></div>'
     +'<p class="desc">'+esc(c.desc)+'</p>'
-    +(c.photo?'<img src="'+c.photo+'" alt="" style="max-width:100%;max-height:220px;border-radius:12px;margin-top:11px">':'')
-    +'<div class="tagrow"><span class="id-chip">'+c.id+'</span>'
+    +((c.photo&&/^data:image\//.test(c.photo))?'<img src="'+c.photo+'" alt="" style="max-width:100%;max-height:220px;border-radius:12px;margin-top:11px">':'')
+    +'<div class="tagrow"><span class="id-chip">'+esc(c.id)+'</span>'
     +'<span class="pill pill-cat">'+esc(catName(cat))+'</span>'
     +'<span class="pill pill-'+c.priority.toLowerCase()+'">'+c.priority+' priority</span>'
     +'<span class="pill pill-cat">'+esc(c.dept)+'</span></div>'
@@ -1062,7 +1050,7 @@ function renderAdmin(){
     +'• '+t('total')+': '+total+' | '+t('resolved')+': '+res+' ('+(total?Math.round(res/total*100):0)+'%)\n'
     +'• '+t('openHigh')+': '+openHigh+'\n'
     +'• '+t('thisWeek')+': '+week+'\n'
-    +'• Top category: '+catName(topCat)+' ('+act.filter(function(x){return x.cat===topCat.id;}).length+')\n'
+    +'• Top category: '+(total?catName(topCat)+' ('+act.filter(function(x){return x.cat===topCat.id;}).length+')':'—')+'\n'
     +'• Archived (7-day expired): '+archivedNotes.length+'\n'
     +'• Hotspot: '+(locs[0]||'—')+' ('+(locCount[locs[0]]||0)+')';
   var q=(document.getElementById('adminSearch').value||'').toLowerCase();
@@ -1090,13 +1078,13 @@ function pickCategory(id){
 function changeStatus(id,status){
   if(!isAdminUser(adminUser))return;
   var c=complaints.find(function(x){return x.id===id;});
-  if(c){c.status=status;renderAll();toast(id+' — '+statusLabel(status)); if(db&&!c.demo)db.collection('complaints').doc(id).update({status:status}).catch(function(e){console.warn(e);});}
+  if(c){var prev=c.status;c.status=status;renderAll();toast(id+' — '+statusLabel(status)); if(db)db.collection('complaints').doc(id).update({status:status}).catch(function(e){console.warn(e);c.status=prev;renderAll();toast(t('statusSaveFailed'));});}
 }
 function deleteComplaint(id){
   if(!isAdminUser(adminUser))return;
-  complaints=complaints.filter(function(c){return c.id!==id;});
-  if(db)db.collection('complaints').doc(id).delete().catch(function(e){console.warn(e);});
-  renderAll();toast(t('deleted'));
+  function removeLocal(){complaints=complaints.filter(function(c){return c.id!==id;});renderAll();toast(t('deleted'));}
+  if(db){db.collection('complaints').doc(id).delete().then(removeLocal).catch(function(e){console.warn(e);toast(t('deleteFailed'));});}
+  else removeLocal();
 }
 function copyReport(){copyText(document.getElementById('weeklyReport').textContent);}
 function searchTrack(){
@@ -1105,7 +1093,7 @@ function searchTrack(){
   if(!q){box.innerHTML='';return;}
   var c=complaints.find(function(x){return x.id===q;});
   if(c){processExpiry();box.innerHTML=complaintHtml(c,{timeline:true});box.scrollIntoView({behavior:'smooth',block:'start'});return;}
-  if(db){box.innerHTML='<div class="card empty" style="margin-bottom:14px"><b>'+esc(q)+'</b>Database me dhundh rahe hain…</div>';
+  if(db){box.innerHTML='<div class="card empty" style="margin-bottom:14px"><b>'+esc(q)+'</b>'+t('searching')+'</div>';
     db.collection('complaints').doc(q).get().then(function(doc){
       if(doc.exists&&doc.data().title){var fc=fromDoc(doc.data());complaints.unshift(fc);renderAll();box.innerHTML=complaintHtml(fc,{timeline:true});}
       else box.innerHTML='<div class="card empty" style="margin-bottom:14px"><b>'+esc(q)+'</b>'+t('notFound')+'</div>';
@@ -1175,7 +1163,7 @@ document.getElementById('reportForm').addEventListener('submit',function(e){
     location:location,priority:priority,status:'Pending',date:new Date(),photo:photoData};
   c.summary=makeSummary(c);c.dept=catById(cat).dept;
   complaints.unshift(c);
-  cloudSave(c);
+  cloudSave(c).then(function(ok){if(!ok)toast(t('saveFailed'));});
   lastSubmittedId=id;
   renderAll();
   document.getElementById('successId').textContent=id;
@@ -1224,7 +1212,8 @@ document.getElementById('trackInput').addEventListener('keydown',function(e){if(
   sel.innerHTML=CATS.map(function(c){return '<option value="'+c.id+'">'+c.en+' / '+c.hi+'</option>';}).join('');
   sel.value='other';
   loadArchivedLocal();
-  setLang('hi');
+  try{localStorage.removeItem('cr-lang');localStorage.removeItem('campusfix-lang');}catch(e){}
+  setLang('en');
   initAdminAuth();
   cloudLoad();
 })();
@@ -1253,14 +1242,14 @@ document.getElementById('trackInput').addEventListener('keydown',function(e){if(
 #crchat-send{border:none;background:#2563eb;color:#fff;border-radius:999px;padding:10px 16px;font-size:14px;cursor:pointer;font-weight:600}
 @media(max-width:480px){#crchat-panel{right:8px;left:8px;width:auto;bottom:84px;height:min(76vh,580px)}#crchat-btn{right:14px;bottom:14px}}
 </style>
-<button id="crchat-btn" aria-label="AI Assistant kholo" title="Campus Rivals AI Assistant">
+<button id="crchat-btn" aria-label="Open AI Assistant" title="Campus Rivals AI Assistant">
 <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
 </button>
 <div id="crchat-panel" role="dialog" aria-label="Campus Rivals AI Assistant">
   <div class="crchat-head"><b>Campus Rivals AI Assistant</b><span>CampusFix AI • Events • Coding help — Hindi / English</span></div>
   <div id="crchat-msgs"></div>
   <div id="crchat-chips"></div>
-  <form id="crchat-form"><input id="crchat-input" type="text" placeholder="Kuch bhi puchho... / Ask anything..." autocomplete="off"><button id="crchat-send" type="submit">Send</button></form>
+  <form id="crchat-form"><input id="crchat-input" type="text" placeholder="Ask anything... / Kuch bhi puchho..." autocomplete="off"><button id="crchat-send" type="submit">Send</button></form>
 </div>
 <script>
 (function(){
@@ -1268,11 +1257,13 @@ document.getElementById('trackInput').addEventListener('keydown',function(e){if(
 var btn=document.getElementById('crchat-btn'),panel=document.getElementById('crchat-panel'),
 msgs=document.getElementById('crchat-msgs'),chipsEl=document.getElementById('crchat-chips'),
 form=document.getElementById('crchat-form'),input=document.getElementById('crchat-input'),opened=false;
-var CHIPS=['Complaint kaise karun?','Complaint track kaise karun?','Campus Rivals join karna hai','Python error aa raha hai','Hackathon kab hoga?'];
+var CHIPS_EN=['How do I file a complaint?','How do I track my complaint?','I want to join Campus Rivals','I have a Python error','When is the next hackathon?'];
+var CHIPS_HI=['Complaint kaise karun?','Complaint track kaise karun?','Campus Rivals join karna hai','Python error aa raha hai','Hackathon kab hoga?'];
+function renderChips(){chipsEl.innerHTML='';((typeof LANG!=='undefined'&&LANG==='hi')?CHIPS_HI:CHIPS_EN).forEach(function(c){var b=document.createElement('button');b.type='button';b.className='crchat-chip';b.textContent=c;b.onclick=function(){ask(c);};chipsEl.appendChild(b);});}
 var KB=[
 {k:['namaste','hello','hi ','hey','hii','namaskar'],hi:'Namaste! Main Campus Rivals AI Assistant hoon. CampusFix AI, complaint, events ya coding error — kuch bhi puchho.',en:'Hello! I am the Campus Rivals AI Assistant. Ask me about CampusFix AI, complaints, events, or coding errors.'},
 {k:['campusfix kya','what is campusfix','campus fix kya','ye app kya','is app'],hi:'CampusFix AI ek campus complaint platform hai. Student phone se complaint karta hai (bijli, paani, safai, hostel, lab aadi), turant CF-2026-XXXX ID milti hai, AI category/priority/department suggest karta hai, aur status live track hota hai. Data real Firebase database me save hota hai.',en:'CampusFix AI is a campus complaint platform. Students report issues (electricity, water, cleaning, hostel, lab) from their phone, instantly get a CF-2026-XXXX ID, AI suggests category/priority/department, and status is tracked live. Data is saved in a real Firebase database.'},
-{k:['complaint kaise','report kaise','complaint karna','complaint submit','how to complain','how to report','shikayat'],hi:'Complaint karne ke steps:\n1. CampusFix AI kholo, Report tab par jao\n2. Title aur problem detail me likho\n3. Category chuno (AI khud bhi suggest karega)\n4. Building/location likho, chaaho to photo lagao\n5. Submit karo — turant CF-2026-XXXX ID milegi, use note kar lo',en:'To file a complaint:\n1. Open CampusFix AI, go to the Report tab\n2. Write a title and describe the problem\n3. Pick a category (AI also suggests one)\n4. Add building/location, photo optional\n5. Submit — you instantly get a CF-2026-XXXX ID, note it down'},
+{k:['complaint kaise','report kaise','complaint karna','complaint submit','how to complain','how to report','file a complaint','how do i file','how do i report','report a problem','shikayat'],hi:'Complaint karne ke steps:\n1. CampusFix AI kholo, Report tab par jao\n2. Title aur problem detail me likho\n3. Category chuno (AI khud bhi suggest karega)\n4. Building/location likho, chaaho to photo lagao\n5. Submit karo — turant CF-2026-XXXX ID milegi, use note kar lo',en:'To file a complaint:\n1. Open CampusFix AI, go to the Report tab\n2. Write a title and describe the problem\n3. Pick a category (AI also suggests one)\n4. Add building/location, photo optional\n5. Submit — you instantly get a CF-2026-XXXX ID, note it down'},
 {k:['track','status check','meri complaint','complaint kaha','id se'],hi:'Track karne ke liye Track tab kholo aur apni complaint ID (CF-2026-XXXX) daalo. Status dikhega: Pending (mila hai), In Progress (kaam chal raha hai), Resolved (solve ho gaya). ID kisi bhi phone se track ho sakti hai.',en:'Open the Track tab and enter your complaint ID (CF-2026-XXXX). Statuses: Pending (received), In Progress (being worked on), Resolved (fixed). You can track from any phone.'},
 {k:['pending','in progress','resolved','status ka matlab'],hi:'Status ka matlab:\n• Pending — complaint mil gayi, kaam shuru nahi hua\n• In Progress — team kaam kar rahi hai\n• Resolved — problem solve ho gayi\n• Expired/Closed — 7 din me solve nahi hui, nayi complaint daalni hogi',en:'Status meanings:\n• Pending — received, not started\n• In Progress — team is working on it\n• Resolved — fixed\n• Expired/Closed — not solved in 7 days, file a fresh complaint'},
 {k:['7 din','saat din','expire','archive','purani complaint'],hi:'Agar complaint 7 din me solve na ho to wo auto-expire ho jati hai, lekin pehle uska short note Archived Reports me save ho jata hai (admin ke paas). Student ko nayi complaint daalni hoti hai taaki problem phir se notice ho.',en:'If a complaint is not resolved in 7 days it auto-expires, but first a short note is saved in Archived Reports for the admin. The student files a fresh complaint so the issue gets noticed again.'},
@@ -1293,7 +1284,7 @@ var KB=[
 {k:['semicolon','printf','c program','c language error'],hi:'C me common galtiyan: line ke end me semicolon (;) bhoolna, printf me %d/%f galat lagana, scanf me & na lagana, main ke baad {} band na karna. Compiler pehli error wali line batata hai — wahi se shuru karo.',en:'Common C mistakes: missing semicolon (;), wrong %d/%f in printf, missing & in scanf, unclosed {} in main. The compiler points at the first error line — start there.'},
 {k:['html','css','website nahi','page blank'],hi:'HTML/CSS problem ho to: tag band kiya? (</div>), file .html save hai?, CSS file link sahi hai? Browser me F12 dabakar Console me error dekho — wahi asal wajah batata hai.',en:'For HTML/CSS issues: are tags closed (</div>)? Is the file saved as .html? Is the CSS link correct? Press F12 in the browser and read the Console error.'},
 {k:['python seekh','learn python','coding seekh','programming start','kaise seekhu','roadmap'],hi:'Coding shuruaat ka simple roadmap:\n1. Ek language chuno — Python sabse asaan hai\n2. Basics: variables, if-else, loops, functions (2 hafte)\n3. Roz 5 chhote programs khud likho\n4. Phir chhota project banao (calculator, to-do app)\n5. Hackathon me hissa lo — Campus Rivals isi ke liye hai!',en:'Simple roadmap to start coding:\n1. Pick one language — Python is easiest\n2. Basics: variables, if-else, loops, functions (2 weeks)\n3. Write 5 small programs daily yourself\n4. Build a small project (calculator, to-do app)\n5. Join a hackathon — that is what Campus Rivals is for!'},
-{k:['error aa','error hai','code nahi chal','program nahi','bug'],hi:'Error solve karne ka tareeka:\n1. Error ka naam padho (SyntaxError, NameError aadi)\n2. Line number dekho — wahi line aur ek upar wali check karo\n3. Error ka naam mujhe yahan likh kar bhejo, main matlab aur fix bataunga\nExample: "Python me IndentationError aa raha hai"',en:'How to fix an error:\n1. Read the error name (SyntaxError, NameError, etc.)\n2. Note the line number — check that line and one above\n3. Type the error name here and I will explain the fix\nExample: "I get IndentationError in Python"'},
+{k:['error aa','error hai','code nahi chal','program nahi','python error','error','bug'],hi:'Error solve karne ka tareeka:\n1. Error ka naam padho (SyntaxError, NameError aadi)\n2. Line number dekho — wahi line aur ek upar wali check karo\n3. Error ka naam mujhe yahan likh kar bhejo, main matlab aur fix bataunga\nExample: "Python me IndentationError aa raha hai"',en:'How to fix an error:\n1. Read the error name (SyntaxError, NameError, etc.)\n2. Note the line number — check that line and one above\n3. Type the error name here and I will explain the fix\nExample: "I get IndentationError in Python"'},
 {k:['internship','job','placement'],hi:'Internship ke liye: ek skill achhi karo (Python/web), 2-3 projects GitHub par dalo (CampusFix AI jaisa project bahut kaam aata hai), LinkedIn profile complete rakho, aur free platforms (Internshala, Unstop) par part-time WFH roles me apply karo. Fees mangne walo se bacho — asli internship paisa deti hai, leti nahi.',en:'For internships: get good at one skill (Python/web), put 2-3 projects on GitHub (a project like CampusFix AI helps a lot), complete your LinkedIn, and apply to part-time WFH roles on free platforms (Internshala, Unstop). Avoid anyone asking for fees — real internships pay you.'},
 {k:['college','goel','aktu'],hi:'Campus Rivals ke founder Tejasvi Yadav Goel Institute of Technology and Management, Lucknow (AKTU) me B.Tech AI & ML kar rahe hain. CampusFix AI kisi bhi college me lag sakta hai — pilot ke liye admin se sampark karo.',en:'Founder Tejasvi Yadav studies B.Tech AI & ML at Goel Institute of Technology and Management, Lucknow (AKTU). CampusFix AI can be set up for any college — contact the admin for a pilot.'},
 {k:['dhanyavaad','thank','shukriya','great','badhiya'],hi:'Dhanyavaad! Kuch aur puchna ho to main yahin hoon. Campus Rivals — Build. Compete. Rise Together!',en:'Thank you! Ask me anything else anytime. Campus Rivals — Build. Compete. Rise Together!'},
@@ -1313,10 +1304,11 @@ function ask(q){
  var typing=addMsg(isHindi(q)?'Soch raha hoon...':'Thinking...','bot');typing.classList.add('crchat-typing');
  setTimeout(function(){typing.remove();addMsg(answer(q),'bot');},650);
 }
-CHIPS.forEach(function(c){var b=document.createElement('button');b.type='button';b.className='crchat-chip';b.textContent=c;b.onclick=function(){ask(c);};chipsEl.appendChild(b);});
+renderChips();
 btn.onclick=function(){
  panel.classList.toggle('open');
- if(panel.classList.contains('open')&&!opened){opened=true;addMsg('Namaste! Main Campus Rivals AI Assistant hoon. Complaint, events ya coding error — kuch bhi puchho. Neeche diye sawal bhi try kar sakte ho.','bot');}
+ if(panel.classList.contains('open'))renderChips();
+ if(panel.classList.contains('open')&&!opened){opened=true;addMsg((typeof LANG!=='undefined'&&LANG==='hi')?'Namaste! Main Campus Rivals AI Assistant hoon. Complaint, events ya coding error — kuch bhi puchho. Neeche diye sawal bhi try kar sakte ho.':'Hello! I am the Campus Rivals AI Assistant. Ask me about complaints, events, or coding errors — or try a question below.','bot');}
  if(panel.classList.contains('open'))input.focus();
 };
 form.onsubmit=function(e){e.preventDefault();ask(input.value);};
