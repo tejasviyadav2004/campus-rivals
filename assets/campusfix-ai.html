@@ -199,7 +199,7 @@ p.sec-sub{margin:0 0 14px;color:var(--muted);font-size:14px}
 /* bottom nav */
 nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-top:1px solid var(--line);
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
-nav.bottom .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav.bottom .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 nav.bottom button{border:0;background:transparent;padding:9px 2px 8px;font-size:11.5px;font-weight:800;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;min-height:58px}
 nav.bottom button.on{color:var(--violet-d)}
 nav.bottom button.on svg{stroke:var(--violet)}
@@ -223,6 +223,20 @@ nav.bottom button.on svg{stroke:var(--violet)}
 .sheet .row .btn{flex:1}
 #toast{position:fixed;left:50%;top:72px;transform:translate(-50%,-14px);background:var(--ink);color:#fff;font-weight:700;font-size:14px;padding:12px 19px;border-radius:999px;z-index:90;opacity:0;pointer-events:none;transition:all .25s ease;max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* login dashboard */
+.dash-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
+@media(min-width:720px){.dash-stats{grid-template-columns:repeat(4,1fr)}}
+.dash-item{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.dash-item:last-child{border-bottom:0}
+.dash-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;background:var(--violet-soft)}
+.dash-item h4{margin:0 0 3px;font-size:15px}
+.dash-item p{margin:0;color:var(--muted);font-size:13px;line-height:1.55;font-weight:600}
+.dash-when{margin-left:auto;flex:none;color:var(--muted);font-size:12px;font-weight:700;text-align:right}
+.dash-ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.dash-ctl select{min-height:38px;border-radius:10px;border:1px solid var(--line);padding:6px 9px;font:inherit;font-weight:700}
+.dash-del{border:0;border-radius:10px;padding:8px 13px;font-weight:800;background:var(--rose-soft);color:#b4232a;cursor:pointer}
+.dash-note{color:var(--muted);font-size:13px;font-weight:600;line-height:1.6;margin-top:12px}
 footer{margin:34px 0 8px;text-align:center;color:var(--muted);font-size:13px;line-height:1.7;font-weight:600}
 footer b{color:var(--ink)}
 </style>
@@ -299,6 +313,11 @@ footer b{color:var(--ink)}
             <label for="fBranch"><span data-i18n="branchYear">Branch / Year</span> <span class="opt" data-i18n="optional">(optional)</span></label>
             <input id="fBranch" data-i18n-ph="branchPh" placeholder="e.g. B.Tech AI & ML, 1st year">
           </div>
+        </div>
+        <div class="field">
+          <label for="fEmail"><span data-i18n="yourEmail">Tumhara email</span> <span class="opt" data-i18n="optional">(optional)</span></label>
+          <input id="fEmail" type="email" inputmode="email" autocomplete="email" data-i18n-ph="emailPh" placeholder="e.g. aarav@gmail.com">
+          <p class="sec-sub" style="margin:6px 0 0" data-i18n="emailHelp">Email doge to ye complaint tumhare login dashboard me dikhegi.</p>
         </div>
         <div class="field">
           <label for="fTitle" data-i18n="probTitle">Problem ka title</label>
@@ -386,6 +405,36 @@ footer b{color:var(--ink)}
     <div id="trackList"></div>
   </section>
 
+
+  <!-- ============ MY DASHBOARD (separate, after login) ============ -->
+  <section class="view" id="view-dashboard">
+    <h2 class="sec" data-i18n="dashTitle">Mera dashboard</h2>
+    <p class="sec-sub" data-i18n="dashSub">Login ke baad yahan tumhari saari activity dikhegi — complaints, coding submissions, feedback aur joining, date ke saath.</p>
+    <div class="card admin-gate" id="dashGate">
+      <div class="lock-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></div>
+      <h2 data-i18n="dashGateTitle">Pehle login karo</h2>
+      <p data-i18n="dashGateText">Dashboard sirf login ke baad khulta hai, taaki har user ko sirf apni activity dikhe. Campus Rivals website par login karo — yahan apne aap login ho jayega.</p>
+      <a class="btn btn-violet" href="https://tejasviyadav2004.github.io/campus-rivals/#join" data-i18n="dashLoginBtn">Campus Rivals par login karo</a>
+    </div>
+    <div id="dashContent" style="display:none">
+      <div class="card panel">
+        <div style="display:flex;gap:13px;align-items:center;flex-wrap:wrap">
+          <span class="avatar" id="dashAvatar" style="width:52px;height:52px;font-size:19px">?</span>
+          <div style="flex:1;min-width:190px">
+            <h3 style="margin:0;font-size:20px" id="dashName">—</h3>
+            <p class="sec-sub" style="margin:2px 0 0" id="dashMeta">—</p>
+          </div>
+          <button class="btn btn-soft btn-sm" type="button" onclick="dashLoad(true)" data-i18n="dashRefresh">↻ Refresh</button>
+          <button class="btn btn-sm" type="button" style="background:var(--rose-soft);color:#b4232a" onclick="adminSignOut()" data-i18n="adminSignOut">Sign out</button>
+        </div>
+        <div class="stats dash-stats" id="dashStats"></div>
+        <h3 data-i18n="dashTimelineTitle">Activity history — kya kiya, kab kiya</h3>
+        <div id="dashTimeline"></div>
+        <p class="dash-note" id="dashNote"></p>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ ADMIN ============ -->
   <section class="view" id="view-admin">
     <div class="card admin-gate" id="adminGate">
@@ -439,6 +488,16 @@ footer b{color:var(--ink)}
       </div>
     </div>
     <div class="card panel" style="margin-top:14px">
+      <h3 data-i18n="adminUsersTitle">All users &amp; activity control</h3>
+      <p class="sec-sub" data-i18n="adminUsersSub">Sab members, coding submissions aur feedback — yahin se dekho aur control karo. Complaints upar wali list se control hoti hain.</p>
+      <div class="searchbar"><input id="adminUsersSearch" data-i18n-ph="adminUsersSearchPh" placeholder="Naam, email ya title se search…" autocomplete="off"></div>
+      <h3 style="margin-top:14px" data-i18n="adminMembersTitle">Members</h3>
+      <div id="adminUsersList"></div>
+      <h3 style="margin-top:18px" data-i18n="adminActivityTitle">Coding &amp; feedback activity</h3>
+      <div id="adminActivityList"></div>
+      <p class="dash-note" id="adminUsersNote"></p>
+    </div>
+    <div class="card panel" style="margin-top:14px">
       <h3 data-i18n="archivedTitle">Archived Reports</h3>
       <p class="sec-sub" data-i18n="archivedSub">7 din me solve na hone wali complaints active list se hat jati hain; unka short note yahan save rehta hai.</p>
       <div id="archivedList"></div>
@@ -465,6 +524,10 @@ footer b{color:var(--ink)}
     <button data-nav="track" onclick="go('track')">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
       <span data-i18n="navTrack">Track</span>
+    </button>
+    <button data-nav="dashboard" onclick="go('dashboard')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+      <span data-i18n="navDashboard">Dashboard</span>
     </button>
     <button data-nav="admin" onclick="go('admin')">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
@@ -584,6 +647,9 @@ function initAdminAuth(){
   if(!auth){ gateMsg(t('adminAuthUnavailable'),'err'); return; }
   auth.onAuthStateChanged(function(u){
     adminUser=u||null; adminAuthReady=true; renderAdminGate();
+    var em=document.getElementById('fEmail');
+    if(em&&adminUser&&adminUser.email&&!em.value)em.value=adminUser.email;
+    if(typeof dashLoad==='function')dashLoad(true);
     if(isAdminUser(adminUser)&&typeof renderAdmin==='function')renderAdmin();
   });
   completeAdminEmailLinkSignIn();
@@ -595,11 +661,19 @@ function cloudNote(ok){
     el.textContent=t(ok?'cloudOn':'cloudOff');
   });
 }
-function toDoc(c){return {id:c.id,name:c.name||'',branch:c.branch||'',title:c.title||'',desc:c.desc||'',cat:c.cat||'other',building:c.building||'',location:c.location||'',priority:c.priority||'Medium',status:c.status||'Pending',summary:c.summary||'',dept:c.dept||'',dateISO:(c.date instanceof Date?c.date:new Date(c.date)).toISOString(),photo:(c.photo&&c.photo.length<700000)?c.photo:''};}
+function toDoc(c){var d={id:c.id,name:c.name||'',branch:c.branch||'',title:c.title||'',desc:c.desc||'',cat:c.cat||'other',building:c.building||'',location:c.location||'',priority:c.priority||'Medium',status:c.status||'Pending',summary:c.summary||'',dept:c.dept||'',dateISO:(c.date instanceof Date?c.date:new Date(c.date)).toISOString(),photo:(c.photo&&c.photo.length<700000)?c.photo:''};if(c.email)d.email=c.email;if(c.uid)d.uid=c.uid;return d;}
 function validComplaintId(id){return /^CF-\d{4}-\d{4}$/.test(String(id||''));}
-function fromDoc(d){var c=Object.assign({},d);c.name=c.name||'';c.branch=c.branch||'';c.title=c.title||'';c.desc=c.desc||'';c.cat=c.cat||'other';c.building=c.building||'';c.location=c.location||'';c.priority=(c.priority==='High'||c.priority==='Low')?c.priority:'Medium';c.status=c.status||'Pending';c.date=d.dateISO?new Date(d.dateISO):new Date();if(isNaN(c.date.getTime()))c.date=new Date();c.summary=c.summary||makeSummary(c);c.dept=c.dept||catById(c.cat).dept;return c;}
+function fromDoc(d){var c=Object.assign({},d);c.name=c.name||'';c.branch=c.branch||'';c.title=c.title||'';c.desc=c.desc||'';c.cat=c.cat||'other';c.building=c.building||'';c.location=c.location||'';c.priority=(c.priority==='High'||c.priority==='Low')?c.priority:'Medium';c.status=c.status||'Pending';c.date=d.dateISO?new Date(d.dateISO):new Date();if(isNaN(c.date.getTime()))c.date=new Date();c.summary=c.summary||makeSummary(c);c.dept=c.dept||catById(c.cat).dept;c.email=c.email||'';c.uid=c.uid||'';return c;}
 function cloudSave(c){ if(!db)return Promise.resolve(false);
-  return db.collection('complaints').doc(c.id).set(toDoc(c)).then(function(){cloudNote(true);return true;}).catch(function(e){console.warn('Firestore save failed',e);cloudNote(false);return false;}); }
+  var doc=toDoc(c);
+  return db.collection('complaints').doc(c.id).set(doc).then(function(){cloudNote(true);return true;}).catch(function(e){
+    if(doc.email||doc.uid){ /* rules may reject extra fields — retry without them so the complaint still saves */
+      delete doc.email; delete doc.uid;
+      return db.collection('complaints').doc(c.id).set(doc).then(function(){cloudNote(true);return true;})
+        .catch(function(e2){console.warn('Firestore save failed',e2);cloudNote(false);return false;});
+    }
+    console.warn('Firestore save failed',e);cloudNote(false);return false;
+  }); }
 function cloudLoad(){ if(!db){cloudNote(false);processExpiry();renderAll();return;}
   db.collection('complaints').get().then(function(snap){
     var cloud=[]; snap.forEach(function(doc){var d=doc.data(); if(d&&validComplaintId(d.id)&&d.title)cloud.push(fromDoc(d));});
@@ -734,7 +808,7 @@ adminBadge:'ADMIN',founderOf:'Founder — Campus Rivals',
 analyticsTitle:'Campus problem analytics',heatTitle:'Problem hotspots (location)',
 reportGenTitle:'Weekly maintenance report',copyReport:'Copy report',
 adminSearchPh:'Search by ID, title or location…',
-navHome:'Home',navReport:'Report',navTrack:'Track',navAdmin:'Admin',
+navHome:'Home',navReport:'Report',navTrack:'Track',navAdmin:'Admin',navDashboard:'Dashboard',yourEmail:'Your email',emailPh:'e.g. aarav@gmail.com',emailHelp:'Add your email and this complaint will show in your login dashboard.',dashTitle:'My dashboard',dashSub:'After login, all your activity shows here — complaints, coding submissions, feedback and joining, with dates.',dashGateTitle:'Login first',dashGateText:'The dashboard opens only after login, so every user sees only their own activity. Log in on the Campus Rivals website — you will be logged in here automatically.',dashLoginBtn:'Log in on Campus Rivals',dashRefresh:'↻ Refresh',dashTimelineTitle:'Activity history — what you did, and when',adminUsersTitle:'All users & activity control',adminUsersSub:'Every member, coding submission and feedback — view and control it all here. Complaints are controlled from the list above.',adminUsersSearchPh:'Search by name, email or title…',adminMembersTitle:'Members',adminActivityTitle:'Coding & feedback activity',
 successTitle:'Complaint submitted!',copyId:'Copy ID',trackNow:'Track now',
 footerLine:'Report it. Understand it. Fix it.',footerBy:'Built by',
 total:'Total complaints',pending:'Pending',inProgress:'In progress',resolved:'Resolved',
@@ -790,7 +864,7 @@ adminBadge:'ADMIN',founderOf:'Founder — Campus Rivals',
 analyticsTitle:'Campus problem analytics',heatTitle:'Problem hotspots (location)',
 reportGenTitle:'Weekly maintenance report',copyReport:'Report copy karo',
 adminSearchPh:'ID, title ya location se search…',
-navHome:'Home',navReport:'Report',navTrack:'Track',navAdmin:'Admin',
+navHome:'Home',navReport:'Report',navTrack:'Track',navAdmin:'Admin',navDashboard:'Dashboard',yourEmail:'Tumhara email',emailPh:'jaise aarav@gmail.com',emailHelp:'Email doge to ye complaint tumhare login dashboard me dikhegi.',dashTitle:'Mera dashboard',dashSub:'Login ke baad yahan tumhari saari activity dikhegi — complaints, coding submissions, feedback aur joining, date ke saath.',dashGateTitle:'Pehle login karo',dashGateText:'Dashboard sirf login ke baad khulta hai, taaki har user ko sirf apni activity dikhe. Campus Rivals website par login karo — yahan apne aap login ho jayega.',dashLoginBtn:'Campus Rivals par login karo',dashRefresh:'↻ Refresh',dashTimelineTitle:'Activity history — kya kiya, kab kiya',adminUsersTitle:'Sab users aur activity control',adminUsersSub:'Har member, coding submission aur feedback — yahin se dekho aur control karo. Complaints upar wali list se control hoti hain.',adminUsersSearchPh:'Naam, email ya title se search…',adminMembersTitle:'Members',adminActivityTitle:'Coding aur feedback activity',
 successTitle:'Complaint submit ho gayi!',copyId:'ID copy karo',trackNow:'Abhi track karo',
 footerLine:'Report karo. Samjho. Fix karo.',footerBy:'Banaya gaya',
 total:'Kul complaints',pending:'Pending',inProgress:'Chal raha hai',resolved:'Solve ho gayi',
@@ -932,6 +1006,7 @@ function copyText(text){
   }else toast(text);
 }
 function go(view){
+  if(view==='dashboard'&&typeof dashLoad==='function')dashLoad();
   document.querySelectorAll('.view').forEach(function(v){v.classList.toggle('active',v.id==='view-'+view);});
   document.querySelectorAll('nav.bottom button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-nav')===view);});
   window.scrollTo({top:0,behavior:'smooth'});
@@ -1067,7 +1142,7 @@ function renderAdmin(){
   });
   document.getElementById('adminList').innerHTML=list.map(function(c){return complaintHtml(c,{admin:true,timeline:true});}).join('')||emptyHtml();
 }
-function renderAll(){processExpiry();renderHome();renderTrack();renderAdmin();}
+function renderAll(){processExpiry();renderHome();renderTrack();renderAdmin();if(typeof renderDashboard==='function')renderDashboard();if(typeof renderAdminUsers==='function')renderAdminUsers();}
 
 /* ================= actions ================= */
 function pickCategory(id){
@@ -1159,8 +1234,11 @@ document.getElementById('reportForm').addEventListener('submit',function(e){
   }
   err.classList.remove('show');
   var id; do{ id='CF-'+new Date().getFullYear()+'-'+(1000+Math.floor(Math.random()*9000)); }while(complaints.some(function(x){return x.id===id;}));
+  var emailEl=document.getElementById('fEmail');
+  var email=(emailEl?emailEl.value.trim().toLowerCase():'')||(adminUser&&adminUser.email?adminUser.email.toLowerCase():'');
   var c={id:id,name:name,branch:branch,title:title,desc:desc,cat:cat,building:building,
-    location:location,priority:priority,status:'Pending',date:new Date(),photo:photoData};
+    location:location,priority:priority,status:'Pending',date:new Date(),photo:photoData,
+    email:email,uid:(adminUser&&adminUser.uid)||''};
   c.summary=makeSummary(c);c.dept=catById(cat).dept;
   complaints.unshift(c);
   cloudSave(c).then(function(ok){if(!ok)toast(t('saveFailed'));});
@@ -1205,6 +1283,183 @@ document.getElementById('fCat').addEventListener('change',updateAi);
 document.getElementById('adminSearch').addEventListener('input',renderAdmin);
 document.getElementById('adminEmail').addEventListener('keydown',function(e){if(e.key==='Enter')sendAdminSignInLink();});
 document.getElementById('trackInput').addEventListener('keydown',function(e){if(e.key==='Enter')searchTrack();});
+
+
+/* ===== Login Dashboard: own activity + admin all-users control ===== */
+var dashData=null, dashLoading=false;
+function dashT(en,hi){return LANG==='hi'?hi:en;}
+function dashDate(v){
+  if(!v)return null;
+  if(v instanceof Date)return isNaN(v.getTime())?null:v;
+  if(typeof v.toDate==='function'){try{return v.toDate();}catch(e){return null;}}
+  var d=new Date(v);return isNaN(d.getTime())?null:d;
+}
+function dashFmt(v){
+  var d=dashDate(v);if(!d)return dashT('Date not recorded','Tareekh darj nahi hai');
+  return fmtDate(d)+', '+d.toLocaleTimeString(LANG==='hi'?'hi-IN':'en-IN',{hour:'numeric',minute:'2-digit'});
+}
+function dashFetch(coll){
+  if(!db)return Promise.resolve({items:[],error:'offline'});
+  var email=(adminUser&&adminUser.email||'').toLowerCase();
+  function collect(snap,filterMine){
+    var out=[];snap.forEach(function(doc){var d=doc.data()||{};d.__id=doc.id;
+      if(!filterMine||String(d.email||'').toLowerCase()===email)out.push(d);});return out;
+  }
+  var first=isAdminUser(adminUser)
+    ? db.collection(coll).get().then(function(snap){return collect(snap,false);})
+    : db.collection(coll).where('email','==',email).get().then(function(snap){return collect(snap,false);});
+  return first.then(function(items){return {items:items,error:''};}).catch(function(e1){
+    return db.collection(coll).get().then(function(snap){
+      return {items:collect(snap,!isAdminUser(adminUser)),error:''};
+    }).catch(function(e2){return {items:[],error:(e2&&e2.code)||(e1&&e1.code)||'denied'};});
+  });
+}
+function dashLoad(force){
+  if(!adminUser){dashData=null;renderDashboard();renderAdminUsers();return;}
+  if(dashLoading)return;
+  if(dashData&&!force){renderDashboard();renderAdminUsers();return;}
+  dashLoading=true;
+  Promise.all([dashFetch('coding_submissions'),dashFetch('feedback'),dashFetch('members')]).then(function(r){
+    dashLoading=false;
+    dashData={coding:r[0],feedback:r[1],members:r[2]};
+    renderDashboard();renderAdminUsers();
+  }).catch(function(){dashLoading=false;});
+}
+function dashMyComplaints(){
+  var email=(adminUser&&adminUser.email||'').toLowerCase();
+  return complaints.filter(function(c){return c.email&&c.email.toLowerCase()===email;});
+}
+function dashItems(adminView){
+  var items=[];
+  var myC=adminView?complaints:dashMyComplaints();
+  myC.forEach(function(c){
+    items.push({type:'complaint',icon:'🛠️',when:c.date,title:c.title||c.id,
+      detail:c.id+' · '+c.building+(c.location?', '+c.location:'')+(adminView&&c.email?' · '+c.email:''),
+      pill:isExpiredComplaint(c)?t('expired'):statusLabel(c.status),id:c.id,raw:c});
+  });
+  if(dashData){
+    var email=(adminUser&&adminUser.email||'').toLowerCase();
+    dashData.coding.items.forEach(function(c){
+      if(!adminView&&String(c.email||'').toLowerCase()!==email)return;
+      items.push({type:'coding',icon:'💻',when:c.createdAtISO,
+        title:(c.problem||dashT('Coding submission','Coding submission'))+' ('+(c.language||'')+')',
+        detail:dashT('Score','Score')+': '+(c.score==null?'—':c.score)+'/'+(c.total==null?'—':c.total)+(adminView&&c.email?' · '+c.email:''),
+        pill:dashT('Coding','Coding'),id:c.__id,raw:c});
+    });
+    dashData.feedback.items.forEach(function(f){
+      if(!adminView&&String(f.email||'').toLowerCase()!==email)return;
+      items.push({type:'feedback',icon:'💬',when:f.createdAtISO,
+        title:(f.type||dashT('Feedback','Feedback'))+' · '+(f.rating||'—')+'★',
+        detail:String(f.message||'').slice(0,160)+(adminView&&f.email?' · '+f.email:''),
+        pill:dashT('Feedback','Feedback'),id:f.__id,raw:f});
+    });
+    if(!adminView)dashData.members.items.forEach(function(m){
+      if(String(m.email||'').toLowerCase()!==email)return;
+      items.push({type:'join',icon:'🎉',when:m.createdAtISO||m.createdAt,
+        title:dashT('Joined Campus Rivals','Campus Rivals se jude'),
+        detail:(m.college||'')+((m.interests&&m.interests.length)?' · '+m.interests.join(', '):''),
+        pill:dashT('Member','Member'),id:m.__id,raw:m});
+    });
+  }
+  items.sort(function(a,b){var da=dashDate(a.when),db2=dashDate(b.when);return (db2?db2.getTime():0)-(da?da.getTime():0);});
+  return items;
+}
+function dashItemHtml(it,adminView){
+  var ctl='';
+  if(adminView&&it.type!=='complaint'&&it.type!=='join'){
+    var coll=it.type==='coding'?'coding_submissions':'feedback';
+    ctl='<div class="dash-ctl"><button type="button" class="dash-del" onclick="dashDelete(\''+coll+'\',\''+esc(it.id)+'\')">'+t('deleteBtn')+'</button></div>';
+  }else if(!adminView&&(it.type==='coding'||it.type==='feedback')){
+    var coll2=it.type==='coding'?'coding_submissions':'feedback';
+    ctl='<div class="dash-ctl"><button type="button" class="dash-del" onclick="dashDelete(\''+coll2+'\',\''+esc(it.id)+'\')">'+t('deleteBtn')+'</button></div>';
+  }
+  return '<div class="dash-item"><span class="dash-ic">'+it.icon+'</span><div style="flex:1;min-width:0">'
+    +'<h4>'+esc(it.title)+' <span class="pill pill-cat">'+esc(it.pill)+'</span></h4>'
+    +'<p>'+esc(it.detail)+'</p>'+ctl+'</div>'
+    +'<span class="dash-when">'+esc(dashFmt(it.when))+'</span></div>';
+}
+function dashDelete(coll,id){
+  if(!db)return;
+  if(!window.confirm(dashT('Delete this record permanently?','Ye record hamesha ke liye hatayein?')))return;
+  db.collection(coll).doc(id).delete().then(function(){
+    toast(t('deleted'));dashLoad(true);
+  }).catch(function(e){
+    console.warn('Dashboard delete failed',e&&e.code);
+    toast(dashT('Delete failed — database rules refused it.','Delete nahi hua — database rules ne mana kiya.'));
+  });
+}
+function renderDashboard(){
+  var gate=document.getElementById('dashGate'),content=document.getElementById('dashContent');
+  if(!gate||!content)return;
+  if(!adminUser){gate.style.display='';content.style.display='none';return;}
+  gate.style.display='none';content.style.display='';
+  var email=adminUser.email||'';
+  var myMember=dashData&&dashData.members.items.filter(function(m){
+    return String(m.email||'').toLowerCase()===email.toLowerCase();})[0];
+  var name=(myMember&&myMember.name)||adminUser.displayName||email.split('@')[0]||'Rival';
+  document.getElementById('dashName').textContent=name+(isAdminUser(adminUser)?' · Admin':'');
+  document.getElementById('dashAvatar').textContent=name.slice(0,1).toUpperCase();
+  var joined=(myMember&&(myMember.createdAtISO||myMember.createdAt))||(adminUser.metadata&&adminUser.metadata.creationTime);
+  document.getElementById('dashMeta').textContent=email+' · '+dashT('Joined','Jude')+': '+dashFmt(joined);
+  var items=dashItems(false);
+  var counts={complaint:0,coding:0,feedback:0};
+  items.forEach(function(it){if(counts[it.type]!=null)counts[it.type]++;});
+  var stats=[[counts.complaint,dashT('My complaints','Meri complaints')],
+    [counts.coding,dashT('Coding submissions','Coding submissions')],
+    [counts.feedback,dashT('Feedback sent','Bheja gaya feedback')],
+    [fmtDate(dashDate(joined)||new Date()),dashT('Joined on','Judne ki tareekh')]];
+  document.getElementById('dashStats').innerHTML=stats.map(function(st){
+    return '<div class="stat"><b>'+esc(st[0])+'</b><span>'+esc(st[1])+'</span></div>';}).join('');
+  document.getElementById('dashTimeline').innerHTML=items.length
+    ? items.map(function(it){return dashItemHtml(it,false);}).join('')
+    : '<div class="empty" style="padding:20px"><b>'+dashT('No activity yet','Abhi koi activity nahi')+'</b>'
+      +dashT('Report a complaint, submit code in the Coding Arena, or send feedback — it will appear here with the date. Use your login email in the complaint form so it links to you.',
+             'Complaint karo, Coding Arena me code submit karo ya feedback bhejo — yahan date ke saath dikhega. Complaint form me apna login email dalna taaki wo tumse link ho.')+'</div>';
+  var notes=[];
+  if(dashData&&dashData.members.error&&!isAdminUser(adminUser))notes.push(dashT(
+    'Joining details are private in the database, so the joined date above comes from your account.',
+    'Judne ki jaankari database me private hai, isliye upar ki tareekh tumhare account se li gayi hai.'));
+  if(dashData&&(dashData.coding.error||dashData.feedback.error))notes.push(dashT(
+    'Some activity could not be read from the database right now.',
+    'Kuch activity abhi database se nahi padhi ja saki.'));
+  notes.push(dashT('Complaints filed without your email will not appear here — track those with their complaint ID.',
+    'Bina tumhare email ke ki gayi complaints yahan nahi dikhengi — unhe complaint ID se track karo.'));
+  document.getElementById('dashNote').textContent=notes.join(' ');
+}
+function renderAdminUsers(){
+  var box=document.getElementById('adminUsersList'),act=document.getElementById('adminActivityList');
+  if(!box||!act)return;
+  if(!isAdminUser(adminUser))return;
+  if(!dashData){box.innerHTML='<div class="empty" style="padding:18px"><b>'+dashT('Loading…','Load ho raha hai…')+'</b></div>';act.innerHTML='';return;}
+  var qEl=document.getElementById('adminUsersSearch');
+  var q=(qEl?qEl.value:'').toLowerCase();
+  function matches(text){return !q||String(text||'').toLowerCase().indexOf(q)>=0;}
+  var users=dashData.members.items.filter(function(m){
+    return matches((m.name||'')+' '+(m.email||'')+' '+(m.college||''));
+  }).sort(function(a,b){var da=dashDate(a.createdAtISO||a.createdAt),db2=dashDate(b.createdAtISO||b.createdAt);
+    return (db2?db2.getTime():0)-(da?da.getTime():0);});
+  box.innerHTML=users.length?users.map(function(m){
+    return '<div class="dash-item"><span class="dash-ic">👤</span><div style="flex:1;min-width:0"><h4>'+esc(m.name||'—')+'</h4>'
+      +'<p>'+esc(m.email||'')+(m.college?' · '+esc(m.college):'')
+      +((m.interests&&m.interests.length)?' · '+esc(m.interests.join(', ')):'')+'</p>'
+      +'<div class="dash-ctl"><button type="button" class="dash-del" onclick="dashDelete(\'members\',\''+esc(m.__id)+'\')">'
+      +dashT('Remove member','Member hatao')+'</button></div></div>'
+      +'<span class="dash-when">'+esc(dashFmt(m.createdAtISO||m.createdAt))+'</span></div>';
+  }).join(''):'<div class="empty" style="padding:18px"><b>'+dashT('No members found','Koi member nahi mila')+'</b>'
+    +dashT('Members will appear here when students register.','Students register karenge to members yahan dikhenge.')+'</div>';
+  var items=dashItems(true).filter(function(it){return it.type!=='complaint'&&matches(it.title+' '+it.detail);});
+  act.innerHTML=items.length?items.map(function(it){return dashItemHtml(it,true);}).join('')
+    :'<div class="empty" style="padding:18px"><b>'+dashT('No coding/feedback activity yet','Abhi koi coding/feedback activity nahi')+'</b></div>';
+  var notes=[];
+  ['coding','feedback','members'].forEach(function(k){
+    if(dashData[k].error)notes.push(k+': '+dashT('database rules did not allow reading this right now.','database rules ne abhi ise padhne nahi diya.'));
+  });
+  document.getElementById('adminUsersNote').textContent=notes.join(' ');
+}
+document.addEventListener('DOMContentLoaded',function(){
+  var s=document.getElementById('adminUsersSearch');
+  if(s)s.addEventListener('input',renderAdminUsers);
+});
 
 /* init */
 (function init(){
