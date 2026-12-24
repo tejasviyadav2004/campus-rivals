@@ -1698,11 +1698,29 @@ PAIRS.forEach(function(pair){ EN_TO_HI[pair[0]]=pair[1]; HI_TO_EN[pair[1]]=pair[
 var lang="en";
 try{ lang=localStorage.getItem("cr-lang")==="hi"?"hi":"en"; }catch(e){}
 window.CR_LANG=lang;
-var textOriginal=new WeakMap(), textApplied=new WeakMap(), attrOriginal=new WeakMap(), attrApplied=new WeakMap(), applying=false;
+
+/* --- Optimized translation engine ---
+   Old version observed every characterData/attribute mutation it made
+   itself, so one toggle re-processed the whole page a second time, and
+   any added text node re-translated document.body. On a phone that
+   froze the page. Now: translatable nodes are collected once and
+   cached, the observer is disconnected while we apply our own changes,
+   and dynamic content is batched per animation frame. */
+var textCache=[], attrCache=[];
+var textEntry=new WeakMap(), attrEntry=new WeakMap();
+var memo={en:new Map(),hi:new Map()};
+var observer=null, pendingMutations=[], frameQueued=false, initialized=false;
 
 function norm(s){ return String(s||"").replace(/\s+/g," ").trim(); }
 function translateCore(core){
   if(!core) return core;
+  var cache=memo[lang], hit=cache.get(core);
+  if(hit!==undefined) return hit;
+  var out=translateCoreRaw(core);
+  cache.set(core,out);
+  return out;
+}
+function translateCoreRaw(core){
   if(ALIASES[core]) return lang==="hi"?ALIASES[core][1]:ALIASES[core][0];
   if(lang==="hi" && EN_TO_HI[core]) return EN_TO_HI[core];
   if(lang==="en" && HI_TO_EN[core]) return HI_TO_EN[core];
@@ -1727,64 +1745,136 @@ function translateCore(core){
     return lang==="hi" ? "✅ कोड इस डिवाइस पर सहेजा गया। समीक्षा के लिए कोड "+m[1]+" पर भी भेज सकते हो।" : "✅ Code saved on this device. You can also email it to "+m[1]+" for review.";
   return core;
 }
-function excluded(node){
-  var el=node.nodeType===1?node:node.parentElement;
-  if(!el) return true;
-  if(el.closest("script,style,textarea,#codeOutput,#crchat-msgs,.lang-bar")) return true;
-  return false;
+function excludedEl(el){
+  return !el || !!el.closest("script,style,textarea,#codeOutput,#crchat-msgs,.lang-bar");
 }
-function applyText(node){
-  if(excluded(node)) return;
-  var current=node.nodeValue||"";
-  if(textApplied.get(node)!==current) textOriginal.set(node,current);
-  var original=textOriginal.get(node)||current;
-  var match=original.match(/^(\s*)([\s\S]*?)(\s*)$/);
-  if(!match) return;
+function addText(node){
+  var existing=textEntry.get(node);
+  if(existing) return existing;
+  if(excludedEl(node.parentElement)) return null;
+  var match=(node.nodeValue||"").match(/^(\s*)([\s\S]*?)(\s*)$/);
+  if(!match) return null;
   var core=norm(match[2]);
-  if(!core) return;
-  var next=match[1]+translateCore(core)+match[3];
-  textApplied.set(node,next);
-  if(node.nodeValue!==next) node.nodeValue=next;
+  if(!core) return null;
+  var entry={node:node,lead:match[1],trail:match[3],core:core};
+  textEntry.set(node,entry);
+  textCache.push(entry);
+  return entry;
 }
-function applyAttr(el,attr){
-  if(excluded(el) || !el.hasAttribute(attr)) return;
-  var current=el.getAttribute(attr)||"";
-  var originals=attrOriginal.get(el), applied=attrApplied.get(el);
-  if(!originals){ originals={}; attrOriginal.set(el,originals); }
-  if(!applied){ applied={}; attrApplied.set(el,applied); }
-  if(applied[attr]!==current) originals[attr]=current;
-  var next=translateCore(norm(originals[attr]));
-  applied[attr]=next;
-  if(current!==next) el.setAttribute(attr,next);
+function addAttr(el,attr){
+  var byAttr=attrEntry.get(el);
+  if(byAttr && byAttr[attr]) return byAttr[attr];
+  if(excludedEl(el) || !el.hasAttribute(attr)) return null;
+  var entry={el:el,attr:attr,original:norm(el.getAttribute(attr))};
+  if(!entry.original) return null;
+  if(!byAttr){ byAttr={}; attrEntry.set(el,byAttr); }
+  byAttr[attr]=entry;
+  attrCache.push(entry);
+  return entry;
 }
-function applyRoot(root){
+var ATTRS=["placeholder","aria-label","title","alt"];
+function collect(root){
   if(!root) return;
-  applying=true;
+  if(root.nodeType===3){ addText(root); return; }
+  if(root.nodeType!==1 || excludedEl(root)) return;
+  ATTRS.forEach(function(attr){ addAttr(root,attr); });
+  root.querySelectorAll("[placeholder],[aria-label],[title],[alt]").forEach(function(el){
+    ATTRS.forEach(function(attr){ addAttr(el,attr); });
+  });
+  var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  var n;
+  while((n=walker.nextNode())) addText(n);
+}
+function applyTextEntry(entry){
+  var next=entry.lead+translateCore(entry.core)+entry.trail;
+  if(entry.node.nodeValue!==next) entry.node.nodeValue=next;
+}
+function applyAttrEntry(entry){
+  var next=translateCore(entry.original);
+  if(entry.el.getAttribute(entry.attr)!==next) entry.el.setAttribute(entry.attr,next);
+}
+var OUTPUT_STATES={
+  "Output yahan dikhega…":["Output will appear here…","आउटपुट यहाँ दिखेगा…"],
+  "Output will appear here…":["Output will appear here…","आउटपुट यहाँ दिखेगा…"],
+  "आउटपुट यहाँ दिखेगा…":["Output will appear here…","आउटपुट यहाँ दिखेगा…"],
+  "Chal raha hai…":["Running…","चल रहा है…"],
+  "Running…":["Running…","चल रहा है…"],
+  "चल रहा है…":["Running…","चल रहा है…"],
+  "Test cases chal rahe hain…":["Running test cases…","टेस्ट केस चल रहे हैं…"],
+  "Running test cases…":["Running test cases…","टेस्ट केस चल रहे हैं…"],
+  "टेस्ट केस चल रहे हैं…":["Running test cases…","टेस्ट केस चल रहे हैं…"]
+};
+function applyAll(){
+  if(observer) observer.disconnect();
   try{
-    if(root.nodeType===3) applyText(root);
-    var start=root.nodeType===1?root:document.body;
-    if(start){
-      ["placeholder","aria-label","title","alt"].forEach(function(attr){
-        if(start.hasAttribute && start.hasAttribute(attr)) applyAttr(start,attr);
-        start.querySelectorAll("["+attr+"]").forEach(function(el){ applyAttr(el,attr); });
-      });
-      var walker=document.createTreeWalker(start,NodeFilter.SHOW_TEXT);
-      var nodes=[],n;
-      while((n=walker.nextNode())) nodes.push(n);
-      nodes.forEach(applyText);
-    }
+    textCache=textCache.filter(function(e){ return e.node.isConnected; });
+    attrCache=attrCache.filter(function(e){ return e.el.isConnected; });
+    textCache.forEach(applyTextEntry);
+    attrCache.forEach(applyAttrEntry);
     var out=document.getElementById("codeOutput");
     if(out){
-      var known={"Output yahan dikhega…":1,"Output will appear here…":1,"आउटपुट यहाँ दिखेगा…":1,
-        "Chal raha hai…":1,"Running…":1,"चल रहा है…":1,
-        "Test cases chal rahe hain…":1,"Running test cases…":1,"टेस्ट केस चल रहे हैं…":1};
-      var oc=norm(out.textContent);
-      if(known[oc]) out.textContent=translateCore(oc)==oc ? (lang==="hi"?"आउटपुट यहाँ दिखेगा…":"Output will appear here…") : translateCore(oc);
+      var state=OUTPUT_STATES[norm(out.textContent)];
+      if(state) out.textContent=lang==="hi"?state[1]:state[0];
     }
-  } finally { applying=false; }
+  } finally {
+    if(observer){ observer.takeRecords(); observe(); }
+  }
+}
+function observe(){
+  observer.observe(document.body,{childList:true,subtree:true,characterData:true,
+    attributes:true,attributeFilter:ATTRS});
+}
+/* External (non-translator) DOM changes: collect/refresh only the
+   affected nodes, batched into one animation frame. */
+function processMutations(mutations){
+  if(observer) observer.disconnect();
+  try{
+    var seenText=new Set(), seenAttr=new Set();
+    mutations.forEach(function(mu){
+      if(mu.type==="characterData"){
+        if(seenText.has(mu.target)) return;
+        seenText.add(mu.target);
+        var entry=textEntry.get(mu.target);
+        if(entry){
+          var match=(mu.target.nodeValue||"").match(/^(\s*)([\s\S]*?)(\s*)$/);
+          if(match && norm(match[2])){
+            entry.lead=match[1]; entry.trail=match[3]; entry.core=norm(match[2]);
+            applyTextEntry(entry);
+          }
+        }else{
+          var added=addText(mu.target);
+          if(added) applyTextEntry(added);
+        }
+      }else if(mu.type==="attributes"){
+        var key=mu.target;
+        var byAttr=attrEntry.get(key);
+        var aEntry=byAttr && byAttr[mu.attributeName];
+        if(aEntry){
+          if(seenAttr.has(aEntry)) return;
+          seenAttr.add(aEntry);
+          aEntry.original=norm(key.getAttribute(mu.attributeName));
+          applyAttrEntry(aEntry);
+        }else{
+          var addedAttr=addAttr(key,mu.attributeName);
+          if(addedAttr) applyAttrEntry(addedAttr);
+        }
+      }else{
+        mu.addedNodes.forEach(function(node){
+          var before=textCache.length, beforeAttr=attrCache.length;
+          collect(node);
+          for(var i=before;i<textCache.length;i++) applyTextEntry(textCache[i]);
+          for(var j=beforeAttr;j<attrCache.length;j++) applyAttrEntry(attrCache[j]);
+        });
+      }
+    });
+  } finally {
+    if(observer){ observer.takeRecords(); observe(); }
+  }
 }
 function setLang(next,save){
-  lang=next==="hi"?"hi":"en";
+  next=next==="hi"?"hi":"en";
+  if(initialized && next===lang) return;
+  lang=next;
   window.CR_LANG=lang;
   document.documentElement.lang=lang;
   document.title=lang==="hi"?"Campus Rivals — बनाओ। मुकाबला करो। साथ मिलकर आगे बढ़ो।":"Campus Rivals — Build. Compete. Rise Together.";
@@ -1798,24 +1888,28 @@ function setLang(next,save){
     btn.setAttribute("aria-pressed",on?"true":"false");
   });
   if(save!==false){ try{ localStorage.setItem("cr-lang",lang); }catch(e){} }
-  applyRoot(document.body);
+  applyAll();
   document.dispatchEvent(new CustomEvent("cr-language-change",{detail:{lang:lang}}));
 }
 document.querySelectorAll(".lang-toggle button").forEach(function(btn){
   btn.addEventListener("click",function(){ setLang(btn.getAttribute("data-lang"),true); });
 });
-var observer=new MutationObserver(function(mutations){
-  if(applying) return;
-  mutations.forEach(function(mu){
-    if(mu.type==="characterData") applyText(mu.target);
-    else if(mu.type==="attributes") applyAttr(mu.target,mu.attributeName);
-    else mu.addedNodes.forEach(function(node){ applyRoot(node); });
+collect(document.body);
+observer=new MutationObserver(function(mutations){
+  pendingMutations.push.apply(pendingMutations,mutations);
+  if(frameQueued) return;
+  frameQueued=true;
+  requestAnimationFrame(function(){
+    frameQueued=false;
+    var batch=pendingMutations;
+    pendingMutations=[];
+    processMutations(batch);
   });
 });
-observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","title","alt"]});
+observe();
 setLang(lang,false);
+initialized=true;
 })();
-
 </script>
 </body>
 </html>
