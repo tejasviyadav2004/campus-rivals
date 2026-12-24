@@ -4039,18 +4039,15 @@ initialized=true;
 })();
 </script>
 <script>
-/* ===== Scale: 5 colleges x 500 students/week, weekly renewal ===== */
+/* ===== College fields + admin list pagination ===== */
 (function(){
 "use strict";
 if(window.__crScale)return;window.__crScale=1;
-var TARGET=2500,PER_COLLEGE=500,PAGE=100;
-var AVGKB={members:1,teams:2,hackathon_applications:1.5,coding_submissions:2,feedback:0.8,presence:0.3,complaints:1.5};
-var lastCounts=null,lastColleges={},weeklyPdfDone=false;
+var PAGE=100;
 function T(en,hi){return document.documentElement.lang==="hi"?hi:en;}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function db(){try{return window.firebase&&firebase.firestore?firebase.firestore():null;}catch(e){return null;}}
 function authUser(){try{return window.firebase&&firebase.auth&&firebase.auth().currentUser;}catch(e){return null;}}
-function isAdmin(){var u=authUser();return !!(u&&u.email&&u.email.toLowerCase()==="karma143love@gmail.com");}
 
 /* --- College name/code fields on register + apply --- */
 function addField(afterEl,id,label,ph){
@@ -4125,150 +4122,11 @@ function paginateAll(){
   if(lb){var rows=lb.querySelectorAll("tbody tr,.lb-row,.leader-row");if(rows.length>PAGE){rows.forEach(function(r,i){r.style.display=i<PAGE?"":"none";});}}
 }
 
-/* --- Admin scale box --- */
-function adminHost(){return document.getElementById("dashAdmin")||document.getElementById("adminContent");}
-function buildBox(){
-  var host=adminHost();if(!host||document.getElementById("crScaleBox"))return;
-  var box=document.createElement("div");box.id="crScaleBox";
-  box.style.cssText="border:2px solid #7c3aed;border-radius:16px;padding:14px;margin:14px 0;background:rgba(124,58,237,.06)";
-  box.innerHTML=
-   '<h4 style="margin:0 0 6px;font-size:17px">🏫 '+esc(T("Capacity: 5 colleges × 500 students/week","क्षमता: 5 कॉलेज × 500 छात्र/हफ़्ता"))+'</h4>'
-  +'<p style="margin:0 0 10px;font-size:13px;opacity:.85">'+esc(T("Target 2,500 students/week. Data is kept for 1 week, then weekly renewal: record PDF first, then clear old data with confirm. Nothing auto-deletes.","लक्ष्य 2,500 छात्र/हफ़्ता। डेटा 1 हफ़्ता रहता है, फिर साप्ताहिक नवीनीकरण: पहले रिकॉर्ड PDF, फिर पुष्टि करके पुराना डेटा साफ़। कुछ भी अपने आप नहीं हटता।"))+'</p>'
-  +'<div id="crCapacity" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px"></div>'
-  +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">'
-  +'<button type="button" id="crCapacityBtn" style="padding:9px 14px;border-radius:10px;font-weight:800;cursor:pointer">📊 '+esc(T("Load capacity & colleges","क्षमता और कॉलेज लोड करो"))+'</button>'
-  +'<label style="font-weight:800;font-size:13px">'+esc(T("College filter","कॉलेज फ़िल्टर"))+' <select id="crCollegeFilter" style="padding:8px;border-radius:8px"><option value="">'+esc(T("All colleges","सभी कॉलेज"))+'</option></select></label></div>'
-  +'<div id="crCollegeCounts" style="font-size:13px;margin-bottom:10px"></div>'
-  +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
-  +'<button type="button" id="crWeeklyPdfBtn" style="padding:9px 14px;border-radius:10px;font-weight:800;cursor:pointer">🗂️ '+esc(T("Weekly record PDF","साप्ताहिक रिकॉर्ड PDF"))+'</button>'
-  +'<button type="button" id="crWeeklyClearBtn" disabled style="padding:9px 14px;border-radius:10px;font-weight:800;cursor:pointer;opacity:.5">♻️ '+esc(T("Clear data older than 7 days","7 दिन से पुराना डेटा साफ़ करो"))+'</button></div>'
-  +'<p id="crScaleStatus" aria-live="polite" style="font-weight:800;font-size:13px"></p>';
-  host.insertBefore(box,host.children[1]||null);
-  document.getElementById("crCapacityBtn").onclick=loadCapacity;
-  document.getElementById("crWeeklyPdfBtn").onclick=weeklyPdf;
-  document.getElementById("crWeeklyClearBtn").onclick=weeklyClear;
-  document.getElementById("crCollegeFilter").onchange=applyCollegeFilter;
-  renderCapacity(null);
-}
-function status(msg){var el=document.getElementById("crScaleStatus");if(el)el.textContent=msg;}
-function approxMB(counts){
-  var kb=0;Object.keys(AVGKB).forEach(function(k){kb+=(counts[k]||0)*AVGKB[k];});
-  return kb/1024;
-}
-function targetMB(){
-  /* 2500 x (member+presence+application+2 coding+feedback) + ~500 teams */
-  return (TARGET*(AVGKB.members+AVGKB.presence+AVGKB.hackathon_applications+2*AVGKB.coding_submissions+AVGKB.feedback)+500*AVGKB.teams)/1024;
-}
-function renderCapacity(counts){
-  var el=document.getElementById("crCapacity");if(!el)return;
-  function card(v,l){return '<div style="border:1px solid rgba(0,0,0,.15);border-radius:12px;padding:10px;text-align:center"><b style="font-size:20px;display:block">'+esc(v)+'</b><span style="font-size:12px">'+esc(l)+'</span></div>';}
-  var users=counts?counts.members:null,teams=counts?counts.teams:null;
-  var records=counts?Object.keys(AVGKB).reduce(function(a,k){return a+(counts[k]||0);},0):null;
-  el.innerHTML=
-    card(TARGET.toLocaleString("en-IN"),T("Students/week target (5×500)","छात्र/हफ़्ता लक्ष्य (5×500)"))
-   +card(users==null?"—":users+" / "+TARGET,T("Current users","वर्तमान उपयोगकर्ता"))
-   +card(teams==null?"—":teams,T("Teams","टीमें"))
-   +card(records==null?"—":records.toLocaleString("en-IN"),T("Total records","कुल रिकॉर्ड"))
-   +card(counts?approxMB(counts).toFixed(2)+" MB":"—",T("Approx data now","अभी का अनुमानित डेटा"))
-   +card("~"+targetMB().toFixed(0)+" MB",T("Approx at full 2,500/week","पूरे 2,500/हफ़्ता पर अनुमान"));
-}
-function countColl(d,name){
-  var col=d.collection(name);
-  if(col.count){return col.count().get().then(function(s){return s.data().count;}).catch(function(){return fallback();});}
-  return fallback();
-  function fallback(){return col.limit(101).get().then(function(s){return s.size>100?"100+":s.size;}).catch(function(){return "—";});}
-}
-function loadCapacity(){
-  if(!isAdmin()){status(T("Admin login needed to load capacity.","क्षमता लोड करने के लिए एडमिन लॉगिन चाहिए।"));return;}
-  var d=db();if(!d){status(T("Database not connected.","डेटाबेस जुड़ा नहीं है।"));return;}
-  status(T("Loading…","लोड हो रहा है…"));
-  var names=Object.keys(AVGKB),counts={};
-  Promise.all(names.map(function(n){return countColl(d,n).then(function(c){counts[n]=typeof c==="number"?c:0;counts[n+"Label"]=c;});}))
-  .then(function(){
-    lastCounts=counts;renderCapacity(counts);
-    return d.collection("members").limit(500).get();
-  }).then(function(snap){
-    lastColleges={};
-    snap.forEach(function(doc){var m=doc.data()||{};var key=(m.collegeCode||m.college||"").trim();if(!key)key=T("No college","कॉलेज नहीं");lastColleges[key]=(lastColleges[key]||0)+1;});
-    var sel=document.getElementById("crCollegeFilter");
-    if(sel){var cur=sel.value;sel.innerHTML='<option value="">'+esc(T("All colleges","सभी कॉलेज"))+'</option>'+Object.keys(lastColleges).sort().map(function(k){return '<option value="'+esc(k)+'">'+esc(k)+' ('+lastColleges[k]+')</option>';}).join("");sel.value=cur;}
-    var cc=document.getElementById("crCollegeCounts");
-    if(cc){cc.innerHTML=Object.keys(lastColleges).sort(function(a,b){return lastColleges[b]-lastColleges[a];}).slice(0,10).map(function(k){
-      return '<div>🏫 <b>'+esc(k)+'</b>: '+lastColleges[k]+' / '+PER_COLLEGE+' '+esc(T("students","छात्र"))+'</div>';}).join("")
-      +'<div style="opacity:.75">'+esc(T("Per-college counts from first 500 member records (read-saving).","प्रति-कॉलेज गिनती पहले 500 सदस्य रिकॉर्ड से (रीड बचाने के लिए)।"))+'</div>';}
-    status(T("Capacity loaded.","क्षमता लोड हो गई।"));
-  }).catch(function(e){status(T("Could not load (database rules may deny): ","लोड नहीं हुआ (डेटाबेस नियम रोक सकते हैं): ")+((e&&e.code)||e));});
-}
-function applyCollegeFilter(){
-  var sel=document.getElementById("crCollegeFilter");var v=sel?sel.value.toLowerCase():"";
-  ["dashUsers","adminUsersList","adminTeams"].forEach(function(id){
-    var box=document.getElementById(id);if(!box)return;
-    [].slice.call(box.children).forEach(function(card){
-      if(card.classList.contains("cr-show-more"))return;
-      card.style.display=(!v||card.textContent.toLowerCase().indexOf(v)>=0)?"":"none";
-    });
-  });
-  status(v?T("Showing college: ","कॉलेज दिख रहा है: ")+sel.value:T("Showing all colleges.","सभी कॉलेज दिख रहे हैं।"));
-}
-
-/* --- Weekly renewal --- */
-function weeklyPdf(){
-  if(!isAdmin()){status(T("Admin login needed.","एडमिन लॉगिन चाहिए।"));return;}
-  var now=new Date(),cut=new Date(Date.now()-7*864e5);
-  var rows=lastCounts?Object.keys(AVGKB).map(function(k){return "<tr><td>"+esc(k)+"</td><td>"+esc(lastCounts[k+"Label"]!=null?lastCounts[k+"Label"]:lastCounts[k])+"</td></tr>";}).join(""):"<tr><td colspan=2>Load capacity first / पहले क्षमता लोड करो</td></tr>";
-  var colleges=Object.keys(lastColleges).map(function(k){return "<tr><td>"+esc(k)+"</td><td>"+lastColleges[k]+" / "+PER_COLLEGE+"</td></tr>";}).join("");
-  var html="<!doctype html><html><head><meta charset=utf-8><title>Campus Rivals Weekly Record</title><style>body{font-family:Arial;padding:24px}table{border-collapse:collapse;margin:10px 0}td,th{border:1px solid #999;padding:6px 10px}</style></head><body>"
-   +"<h1>Campus Rivals — Weekly Record / साप्ताहिक रिकॉर्ड</h1><p>"+esc(now.toLocaleString())+"</p>"
-   +"<p>Capacity target: 5 colleges × 500 = 2,500 students/week. Renewal clears competition/presence/coding/feedback older than "+esc(cut.toLocaleDateString())+". Complaints already expire after 7 days.</p>"
-   +"<h2>Records</h2><table><tr><th>Collection</th><th>Count</th></tr>"+rows+"</table>"
-   +"<p>Approx data: "+(lastCounts?approxMB(lastCounts).toFixed(2):"—")+" MB; full-week estimate ~"+targetMB().toFixed(0)+" MB.</p>"
-   +"<h2>Colleges</h2><table><tr><th>College</th><th>Students</th></tr>"+(colleges||"<tr><td colspan=2>—</td></tr>")+"</table>"
-   +"<script>window.onload=function(){window.print()}<\/script></body></html>";
-  window.__crWeeklyRecordHtml=html;
-  var w=null;try{w=window.open("","_blank");}catch(e){}
-  if(w&&w.document){w.document.open();w.document.write(html);w.document.close();}
-  else{var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));a.download="campus-rivals-weekly-record.html";document.body.appendChild(a);a.click();a.remove();}
-  weeklyPdfDone=true;
-  var btn=document.getElementById("crWeeklyClearBtn");if(btn){btn.disabled=false;btn.style.opacity="1";}
-  status(T("Weekly record opened — Save as PDF. Clear is now unlocked.","साप्ताहिक रिकॉर्ड खुल गया — Save as PDF करो। साफ़ करना अब खुल गया है।"));
-}
-function deleteOld(d,name,field,cutVal){
-  var total=0,batches=0;
-  function step(){
-    if(batches>=25)return Promise.resolve(total);
-    return d.collection(name).where(field,"<",cutVal).limit(100).get().then(function(snap){
-      if(snap.empty)return total;
-      batches++;var dels=[];
-      snap.forEach(function(doc){dels.push(doc.ref.delete().then(function(){total++;}).catch(function(){}));});
-      return Promise.all(dels).then(step);
-    });
-  }
-  return step();
-}
-function weeklyClear(){
-  if(!weeklyPdfDone){status(T("Download the weekly record PDF first.","पहले साप्ताहिक रिकॉर्ड PDF डाउनलोड करो।"));return;}
-  if(!isAdmin()){status(T("Admin login needed.","एडमिन लॉगिन चाहिए।"));return;}
-  if(!confirm(T("Clear competition, presence, coding and feedback data older than 7 days? Members, teams and complaints are NOT deleted here.","7 दिन से पुराना प्रतियोगिता, उपस्थिति, कोडिंग और फ़ीडबैक डेटा साफ़ करें? सदस्य, टीमें और शिकायतें यहाँ नहीं हटतीं।")))return;
-  if(!confirm(T("Final confirm: this cannot be undone. Continue?","अंतिम पुष्टि: यह वापस नहीं होगा। जारी रखें?")))return;
-  var d=db();if(!d)return;
-  var cutISO=new Date(Date.now()-7*864e5).toISOString(),cutMs=Date.now()-7*864e5;
-  status(T("Clearing old data…","पुराना डेटा साफ़ हो रहा है…"));
-  Promise.all([
-    deleteOld(d,"hackathon_applications","createdAtISO",cutISO),
-    deleteOld(d,"coding_submissions","createdAtISO",cutISO),
-    deleteOld(d,"feedback","createdAtISO",cutISO),
-    deleteOld(d,"presence","lastSeenMs",cutMs)
-  ]).then(function(res){
-    status(T("Weekly renewal done. Deleted — applications: ","साप्ताहिक नवीनीकरण हो गया। हटाया — आवेदन: ")+res[0]+", coding: "+res[1]+", feedback: "+res[2]+", presence: "+res[3]+".");
-    weeklyPdfDone=false;var btn=document.getElementById("crWeeklyClearBtn");if(btn){btn.disabled=true;btn.style.opacity=".5";}
-  }).catch(function(e){status(T("Clear failed (rules may deny delete): ","साफ़ नहीं हुआ (नियम डिलीट रोक सकते हैं): ")+((e&&e.code)||e));});
-}
-
-function init(){setupFields();buildBox();paginateAll();}
+function init(){setupFields();paginateAll();}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 var moTimer=null;
-try{new MutationObserver(function(){clearTimeout(moTimer);moTimer=setTimeout(function(){setupFields();buildBox();paginateAll();},400);}).observe(document.body,{childList:true,subtree:true});}catch(e){}
-window.__crScaleTest={targetMB:targetMB,approxMB:approxMB,paginate:paginate,TARGET:TARGET};
+try{new MutationObserver(function(){clearTimeout(moTimer);moTimer=setTimeout(function(){setupFields();paginateAll();},400);}).observe(document.body,{childList:true,subtree:true});}catch(e){}
+window.__crScaleTest={paginate:paginate,PAGE:PAGE};
 })();
 
 </script>
