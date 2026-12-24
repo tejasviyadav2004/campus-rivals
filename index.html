@@ -451,6 +451,17 @@ body.cr-app main{padding-top:8px}body:not(.cr-app) #coding .code-shell{display:n
 body.auth-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){#authCard.auth-modal{animation:none}}
 </style>
+<style id="cr-extra-css">
+.team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:10px 0}
+.team-card{border:1px solid var(--line,#ddd);border-radius:16px;padding:16px;background:rgba(127,127,127,.05);overflow-wrap:anywhere}
+.team-card h4{margin:0 0 8px;font-size:17px}.team-card p{margin:0;line-height:1.55}
+.team-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:12px 0}
+.team-actions label{font-weight:800;font-size:13.5px;display:block;margin-bottom:6px}
+.team-actions input{width:100%;box-sizing:border-box;padding:11px;border-radius:11px;border:1px solid var(--line,#ccc);margin-bottom:9px}
+.record-box{border:1px solid var(--line,#ddd);border-radius:14px;padding:14px;margin:16px 0}
+.record-box .btn{margin:4px 6px 4px 0}
+@media(max-width:640px){.team-grid,.team-actions{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 
@@ -910,12 +921,29 @@ body.auth-open{overflow:hidden}
             <div class="wide"><label for="hackPresTitle" id="hackPresTitleLabel">Presentation / pitch title (optional)</label><input id="hackPresTitle" maxlength="160" autocomplete="off" placeholder="e.g. CampusFix AI — Pitch Deck"></div>
             <div class="wide"><label for="hackPresLink" id="hackPresLinkLabel">Presentation link — PPT / PDF / Google Slides (optional)</label><input id="hackPresLink" type="url" maxlength="500" placeholder="https://"></div>
             <div class="wide"><label for="hackDemoLink" id="hackDemoLinkLabel">Demo link (optional)</label><input id="hackDemoLink" type="url" maxlength="500" placeholder="https://"></div>
+            <div><label for="hackTeamName" id="hackTeamNameLabel">Team name (optional)</label><input id="hackTeamName" maxlength="100" autocomplete="off"></div>
+            <div><label for="hackTeamCode" id="hackTeamCodeLabel">Team code (optional)</label><input id="hackTeamCode" maxlength="30" autocomplete="off" placeholder="CR-XXXXXX"></div>
             <div class="wide"><button class="btn btn-lime" type="submit" id="hackSubmit" style="width:100%">Apply now</button>
             <p id="hackStatus" aria-live="polite" style="font-weight:800;margin:10px 0 0"></p></div>
           </form>
           <h4 style="font-size:18px;font-weight:900;margin:20px 0 4px" id="hackMineTitle">My participation</h4>
           <div id="hackMine"></div>
           <p class="dash-note" id="hackNote"></p>
+        <div id="myTeamBox" style="margin-top:20px">
+          <h4 style="font-size:18px;font-weight:900;margin:0 0 4px" id="myTeamTitle">👥 My Team</h4>
+          <p class="dash-empty" id="teamLockedNote" style="display:none"></p>
+          <div class="team-actions">
+            <div id="teamCreateBox"><label for="teamCreateName" id="teamCreateNameLabel">Create team — team name</label>
+              <input id="teamCreateName" maxlength="100" autocomplete="off" placeholder="e.g. Code Rivals">
+              <button type="button" class="btn btn-lime btn-sm" id="teamCreateBtn">Create team</button></div>
+            <div id="teamJoinBox"><label for="teamJoinCode" id="teamJoinCodeLabel">Join team — team code</label>
+              <input id="teamJoinCode" maxlength="30" autocomplete="off" placeholder="CR-XXXXXX">
+              <button type="button" class="btn btn-ghost btn-sm" id="teamJoinBtn">Join team</button></div>
+          </div>
+          <p id="teamStatus" aria-live="polite" style="font-weight:800"></p>
+          <div id="myTeamView"></div>
+        </div>
+
         </div>
         <div class="card" id="leaderboard" style="padding:22px;margin-top:16px">
           <h3 style="font-size:22px;font-weight:900;margin:0 0 6px" id="lbTitle">🥇 Leaderboard</h3>
@@ -932,6 +960,17 @@ body.auth-open{overflow:hidden}
             <p style="margin:0 0 10px;color:var(--muted);font-weight:700" id="hackToggleState">Hackathon: OFF</p>
             <button type="button" class="btn btn-lime btn-sm" id="hackToggleBtn">Turn Hackathon ON</button>
             <p class="dash-note" id="hackToggleNote"></p>
+          </div>
+          <div class="dash-stats" id="adminTopSummary"></div>
+          <p class="dash-note" id="presenceNote"></p>
+          <h4 style="font-size:17px;font-weight:900;margin:16px 0 4px" id="adminTeamsTitle">👥 Teams</h4>
+          <div id="adminTeams"></div>
+          <div class="record-box" id="recordBox">
+            <h4 style="margin:0 0 6px;font-size:17px" id="recordTitle">🗂️ Hackathon record &amp; archive</h4>
+            <p class="dash-note" id="recordNote"></p>
+            <button type="button" class="btn btn-lime btn-sm" id="recordPdfBtn">End Hackathon &amp; Download Record PDF</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="archiveBtn" disabled>Archive &amp; clear hackathon data</button>
+            <p id="recordStatus" aria-live="polite" style="font-weight:800"></p>
           </div>
           <div class="dash-admin-tools">
             <div class="field" style="margin:0"><input id="dashAdminSearch" type="search" placeholder="Search name, email, college or work…" autocomplete="off"></div>
@@ -1548,6 +1587,619 @@ body.auth-open{overflow:hidden}
     });
     return out;
   }
+
+  /* ===== Presence, Teams, Admin-first summary, Hackathon record/archive ===== */
+  var crPresence={items:[],error:"",writeError:"",timer:null,user:null};
+  var crTeams={items:[],error:"",mine:[],mineError:""};
+  var crRecordPdfDone=false;
+  try{crRecordPdfDone=localStorage.getItem("cr-record-pdf-done")==="1";}catch(e){}
+  function crU(){return dashUser;}
+  function crDbX(){return crDb;}
+  function crAdminX(){return dashIsAdmin();}
+  function crEscX(v){return dashEsc(v);}
+  function crReloadX(){dashClearCache();dashLoad();}
+  function crMemberName(user){
+    var m=dashData&&dashData.members&&dashData.members.items.filter(function(x){return dashOwns(x,user);})[0];
+    return (m&&m.name)||(user&&user.displayName)||((user&&user.email||"").split("@")[0])||"Rival";
+  }
+  function crPresenceWrite(online,user){
+    user=user||crPresence.user||crU();
+    var dbx=crDbX();
+    if(!user||!user.uid||!dbx)return Promise.resolve(false);
+    var now=new Date();
+    var doc={uid:user.uid,email:String(user.email||"").toLowerCase(),name:crMemberName(user),
+      role:(user.email&&user.email.toLowerCase()==="karma143love@gmail.com")?"Admin":"Participant",
+      online:!!online,lastSeenISO:now.toISOString(),lastSeenMs:now.getTime()};
+    return dbx.collection("presence").doc(user.uid).set(doc,{merge:true}).then(function(){
+      crPresence.writeError="";return true;
+    }).catch(function(e){crPresence.writeError=(e&&e.code)||"denied";return false;});
+  }
+  function crPresenceStart(user){
+    if(crPresence.timer){clearInterval(crPresence.timer);crPresence.timer=null;}
+    if(!user||!user.uid){
+      if(crPresence.user)crPresenceWrite(false,crPresence.user);
+      crPresence.user=null;crPresence.items=[];crTeams={items:[],error:"",mine:[],mineError:""};
+      return;
+    }
+    if(!crPresence.user||crPresence.user.uid!==user.uid){
+      crTeams={items:[],error:"",mine:[],mineError:""};
+    }
+    crPresence.user={uid:user.uid,email:user.email||"",displayName:user.displayName||""};
+    crPresenceWrite(true,crPresence.user);
+    crPresence.timer=setInterval(function(){
+      if(crPresence.user&&!document.hidden)crPresenceWrite(true,crPresence.user);
+    },45000);
+  }
+  document.addEventListener("visibilitychange",function(){
+    if(crPresence.user)crPresenceWrite(!document.hidden,crPresence.user);
+  });
+  window.addEventListener("beforeunload",function(){
+    if(crPresence.user)crPresenceWrite(false,crPresence.user);
+  });
+  document.addEventListener("click",function(e){
+    var el=e.target&&e.target.closest?e.target.closest("#dashLogout,#appLogout,#cfAppLogout"):null;
+    var oc=e.target&&e.target.getAttribute?String(e.target.getAttribute("onclick")||""):"";
+    if(el||oc.indexOf("adminSignOut")>=0){
+      if(crPresence.user)crPresenceWrite(false,crPresence.user);
+    }
+  },true);
+  function crPresenceTime(p){
+    if(!p)return 0;
+    if(p.lastSeenMs)return Number(p.lastSeenMs)||0;
+    var d=dashDate(p.lastSeenISO||p.lastSeen);return d?d.getTime():0;
+  }
+  function crIsOnline(p){
+    return !!(p&&p.online&&(Date.now()-crPresenceTime(p)<120000));
+  }
+  function crPresenceFor(email,uid){
+    var e=String(email||"").toLowerCase();
+    return crPresence.items.filter(function(p){
+      return (uid&&p.uid&&String(p.uid)===String(uid))||(e&&p.email&&String(p.email).toLowerCase()===e);
+    })[0]||null;
+  }
+  function crPresenceLabel(email,uid){
+    var p=crPresenceFor(email,uid);
+    if(!p)return dashT("⚪ Offline · last seen not recorded","⚪ ऑफ़लाइन · आखिरी बार दर्ज नहीं");
+    return crIsOnline(p)
+      ?dashT("🟢 Online now","🟢 अभी ऑनलाइन")
+      :dashT("⚪ Offline · last seen ","⚪ ऑफ़लाइन · आखिरी बार ")+dashFmt(p.lastSeenISO||p.lastSeenMs);
+  }
+  function crLocalTeam(user){
+    var arr=dashReadLocal("team",user||crU());
+    return arr.length&&arr[0].team?arr[0].team:null;
+  }
+  function crMyTeam(){
+    if(crTeams.mine&&crTeams.mine.length)return crTeams.mine[0];
+    return crLocalTeam();
+  }
+  function crLoadExtra(){
+    var user=crU(),dbx=crDbX();
+    if(!user)return Promise.resolve();
+    var ownerUid=user.uid||"";
+    var jobs=[];
+    if(crAdminX()){
+      jobs.push(dashFetchAll("presence").then(function(r){crPresence.items=r.items;crPresence.error=r.error;}));
+      jobs.push(dashFetchAll("teams").then(function(r){
+        crTeams.items=r.items;crTeams.error=r.error;
+        crTeams.mine=r.items.filter(function(t){
+          return (t.memberUids||[]).indexOf(ownerUid)>=0||t.leaderUid===ownerUid;
+        });
+      }));
+    }else if(dbx&&ownerUid){
+      jobs.push(dbx.collection("teams").where("memberUids","array-contains",ownerUid).get().then(function(snap){
+        crTeams.mine=dashCollect(snap);crTeams.mineError="";
+      }).catch(function(e){
+        crTeams.mine=[];crTeams.mineError=(e&&e.code)||"denied";
+      }));
+    }
+    return Promise.all(jobs).then(function(){
+      if(!crU()||(crU().uid||"")!==ownerUid)return;
+      dashRender(); crRenderExtra();
+    }).catch(function(){});
+  }
+  function crTeamMembers(team){
+    var out=[],seen={};
+    function add(m){
+      if(!m)return;
+      var key=m.uid||String(m.email||"").toLowerCase()||m.name;
+      if(!key||seen[key])return;seen[key]=1;
+      out.push({uid:m.uid||"",email:m.email||"",name:m.name||m.applicantName||"",role:m.role||""});
+    }
+    (team.members||[]).forEach(add);
+    if(team.leaderUid||team.leaderEmail)add({uid:team.leaderUid,email:team.leaderEmail,name:team.leaderName,role:"Leader"});
+    (team.applications||[]).forEach(function(h){add({uid:h.uid,email:h.email,name:h.name||h.applicantName,role:h.role});});
+    return out;
+  }
+  function crCodingPointsFor(members){
+    if(!dashData||!dashData.coding)return 0;
+    var pts=0;
+    dashData.coding.items.forEach(function(c){
+      if(c.__local)return;
+      var hit=members.some(function(m){
+        return (m.uid&&c.uid&&String(m.uid)===String(c.uid))||
+          (m.email&&c.email&&String(m.email).toLowerCase()===String(c.email).toLowerCase());
+      });
+      if(hit)pts+=dashCodingPoints(c);
+    });
+    return pts;
+  }
+  function crAdminTeams(){
+    var map={},order=[];
+    function ensure(key,base){
+      if(!map[key]){map[key]=base;map[key].applications=[];order.push(key);}
+      return map[key];
+    }
+    (crTeams.items||[]).forEach(function(t){
+      var key=t.__id||t.code||t.name;
+      var team=ensure("team:"+key,Object.assign({},t));
+      team.__real=true;
+    });
+    var apps=(dashData&&dashData.hackathons&&dashData.hackathons.items)||[];
+    apps.forEach(function(h){
+      var team=null;
+      if(h.teamId&&map["team:"+h.teamId])team=map["team:"+h.teamId];
+      if(!team&&(h.teamCode||h.teamName)){
+        var found=order.map(function(k){return map[k];}).filter(function(t){
+          return (h.teamCode&&t.code===h.teamCode)||(h.teamName&&t.name===h.teamName);
+        })[0];
+        team=found||ensure("appteam:"+(h.teamCode||h.teamName),{
+          name:h.teamName||dashT("Team","टीम"),code:h.teamCode||"",leaderUid:h.uid||"",
+          leaderEmail:h.email||"",leaderName:h.name||h.applicantName||"",
+          members:[],memberUids:[],status:h.status||"Applied",createdAtISO:h.createdAtISO,
+          projectIdea:h.projectIdea||"",presentationTitle:h.presentationTitle||"",
+          presentationLink:h.presentationLink||"",demoLink:h.demoLink||"",__real:false
+        });
+      }
+      if(!team){
+        team=ensure("solo:"+(h.uid||h.email||h.__id),{
+          name:dashT("Solo / No team","सोलो / कोई टीम नहीं"),code:"",leaderUid:h.uid||"",
+          leaderEmail:h.email||"",leaderName:h.name||h.applicantName||"",
+          members:[],memberUids:[],status:h.status||"Applied",createdAtISO:h.createdAtISO,__solo:true,__real:false
+        });
+      }
+      team.applications.push(h);
+      if(!team.projectIdea&&h.projectIdea)team.projectIdea=h.projectIdea;
+      if(!team.presentationLink&&h.presentationLink){team.presentationLink=h.presentationLink;team.presentationTitle=h.presentationTitle||"";}
+      if(!team.demoLink&&h.demoLink)team.demoLink=h.demoLink;
+    });
+    return order.map(function(k){
+      var t=map[k];t.__members=crTeamMembers(t);t.__points=crCodingPointsFor(t.__members);
+      return t;
+    }).sort(function(a,b){
+      return ((a.__solo?1:0)-(b.__solo?1:0))||(b.__points-a.__points)||String(a.name).localeCompare(String(b.name));
+    });
+  }
+  function crParticipants(){
+    var map={};
+    function add(email,uid,name){
+      email=String(email||"").toLowerCase();
+      if(email==="karma143love@gmail.com")return;
+      var key=uid?"uid:"+uid:(email?"email:"+email:"");
+      if(!key)return;
+      if(!map[key])map[key]={email:email,uid:uid||"",name:name||""};
+      if(!map[key].email&&email)map[key].email=email;
+      if(!map[key].uid&&uid)map[key].uid=uid;
+      if(!map[key].name&&name)map[key].name=name;
+    }
+    if(dashData){
+      (dashData.members.items||[]).forEach(function(m){add(m.email,m.uid,m.name);});
+      (dashData.hackathons.items||[]).forEach(function(h){add(h.email,h.uid,h.name||h.applicantName);});
+      (dashData.coding.items||[]).forEach(function(c){if(!c.__local)add(c.email,c.uid,c.name);});
+      (dashData.feedback.items||[]).forEach(function(f){add(f.email,f.uid,f.name);});
+    }
+    crPresence.items.forEach(function(p){add(p.email,p.uid,p.name);});
+    return Object.keys(map).map(function(k){
+      var u=map[k];u.presence=crPresenceFor(u.email,u.uid);u.online=crIsOnline(u.presence);
+      return u;
+    });
+  }
+  function crTeamCardHtml(t){
+    var members=t.__members||crTeamMembers(t);
+    var apps=t.applications||[];
+    var pres=dashSafeLink(t.presentationLink),demo=dashSafeLink(t.demoLink);
+    return '<article class="team-card"><h4>'+crEscX(t.name||dashT("Team","टीम"))
+      +(t.code?' <span class="dash-pill">'+crEscX(t.code)+'</span>':"")
+      +'<span class="dash-pill">'+crEscX(t.status||"Active")+'</span></h4>'
+      +'<p><b>'+dashT("Leader","लीडर")+':</b> '+crEscX(t.leaderName||"—")
+      +(t.leaderEmail?" · "+crEscX(t.leaderEmail):"")
+      +'<br><b>'+dashT("Members","सदस्य")+' ('+members.length+'):</b> '
+      +(members.length?members.map(function(m){
+          return crEscX(m.name||m.email||"—")+(m.email?" ("+crEscX(m.email)+")":"")+(m.role?" · "+crEscX(m.role):"")
+            +" · "+crEscX(crPresenceLabel(m.email,m.uid));
+        }).join("<br>"):dashT("No members recorded","कोई सदस्य दर्ज नहीं"))
+      +'<br><b>'+dashT("Created","बनी")+':</b> '+crEscX(dashFmt(t.createdAtISO||t.createdAt))
+      +'<br><b>'+dashT("Coding / Quiz points","कोडिंग / क्विज़ अंक")+':</b> '+(t.__points||0)
+      +(t.projectIdea?'<br><b>'+dashT("Project idea / content","प्रोजेक्ट विचार / सामग्री")+':</b> '+crEscX(String(t.projectIdea).slice(0,500)):"")
+      +(pres?'<br>📊 <a href="'+crEscX(pres)+'" target="_blank" rel="noopener noreferrer">'+crEscX(t.presentationTitle||dashT("Presentation","प्रेज़ेंटेशन"))+"</a>":"")
+      +(demo?'<br>▶ <a href="'+crEscX(demo)+'" target="_blank" rel="noopener noreferrer">'+dashT("Demo","डेमो")+"</a>":"")
+      +(apps.length?'<br><b>'+dashT("Applications","आवेदन")+' ('+apps.length+'):</b> '+apps.map(function(h){
+          return crEscX((h.name||h.applicantName||h.email||"—")+" · "+(h.status||"Applied")+" · "+(h.role||"")+" · "+dashFmt(h.createdAtISO||h.createdAt));
+        }).join("<br>"):"")
+      +"</p></article>";
+  }
+  function crRenderExtra(){
+    var user=crU();
+    /* Admin nav first + Admin Control at top */
+    var adminNav=document.getElementById("appNavAdmin")||document.getElementById("cfAppAdmin");
+    if(adminNav&&adminNav.parentNode&&crAdminX()){
+      adminNav.parentNode.insertBefore(adminNav,adminNav.parentNode.firstChild);
+    }
+    var dashContent=document.getElementById("dashContent"),adminBox=document.getElementById("dashAdmin");
+    if(dashContent&&adminBox&&crAdminX()&&dashContent.firstChild!==adminBox){
+      dashContent.insertBefore(adminBox,dashContent.firstChild);
+    }
+    var toggleBox=document.getElementById("hackToggleBox");
+    var adminContent=document.getElementById("adminContent");
+    if(adminContent&&toggleBox&&crAdminX()){
+      var panel=toggleBox.closest?toggleBox.closest(".card"):null;
+      if(panel&&adminContent.firstChild!==panel)adminContent.insertBefore(panel,adminContent.firstChild);
+    }
+    /* Participant My Team */
+    var teamTitle=document.getElementById("myTeamTitle");
+    if(teamTitle){
+      teamTitle.textContent=dashT("👥 My Team","👥 मेरी टीम");
+      var live=dashHackathonLive(),mine=crMyTeam();
+      var createBox=document.getElementById("teamCreateBox"),joinBox=document.getElementById("teamJoinBox");
+      if(createBox)createBox.style.display=live&&!mine?"":"none";
+      if(joinBox)joinBox.style.display=live&&!mine?"":"none";
+      var locked=document.getElementById("teamLockedNote");
+      if(locked){
+        locked.style.display=live?"none":"";
+        locked.textContent=dashT("🔒 Team create/join opens when a hackathon is live. Your team, if any, is view-only below.",
+          "🔒 टीम बनाना/जुड़ना हैकाथॉन लाइव होने पर खुलेगा। तुम्हारी टीम, यदि है, नीचे सिर्फ़ देखने के लिए है।");
+      }
+      var view=document.getElementById("myTeamView");
+      if(view){
+        if(mine){
+          var t=Object.assign({},mine);
+          t.applications=((dashData&&dashData.hackathons&&dashData.hackathons.items)||[]).filter(function(h){
+            return dashOwns(h)&&((t.__id&&h.teamId===t.__id)||(t.code&&h.teamCode===t.code));
+          });
+          t.__members=crTeamMembers(t);t.__points=crCodingPointsFor(t.__members);
+          view.innerHTML=crTeamCardHtml(t)
+            +(crTeams.mineError?'<p class="dash-note">'+dashT("Team database could not be read right now; device-saved team is shown if available.","टीम डेटाबेस अभी नहीं पढ़ा जा सका; उपलब्ध होने पर डिवाइस-सेव टीम दिख रही है।")+"</p>":"");
+        }else{
+          view.innerHTML='<p class="dash-empty">'+dashT(
+            live?"You are not in a team yet. Create a team or join with a team code.":"Solo / No team yet.",
+            live?"तुम अभी किसी टीम में नहीं हो। टीम बनाओ या टीम कोड से जुड़ो।":"सोलो / अभी कोई टीम नहीं।")+"</p>";
+        }
+      }
+      var cn=document.getElementById("teamCreateNameLabel"),jc=document.getElementById("teamJoinCodeLabel");
+      if(cn)cn.textContent=dashT("Create team — team name","टीम बनाओ — टीम का नाम");
+      if(jc)jc.textContent=dashT("Join team — team code","टीम से जुड़ो — टीम कोड");
+      var cb=document.getElementById("teamCreateBtn"),jb=document.getElementById("teamJoinBtn");
+      if(cb)cb.textContent=dashT("Create team","टीम बनाओ");
+      if(jb)jb.textContent=dashT("Join team","टीम से जुड़ो");
+    }
+    if(!crAdminX())return;
+    /* Admin top summary */
+    var parts=crParticipants();
+    var online=parts.filter(function(u){return u.online;}).length;
+    var teams=crAdminTeams();
+    var realTeams=teams.filter(function(t){return !t.__solo;}).length;
+    var summary=document.getElementById("adminTopSummary");
+    if(summary){
+      summary.innerHTML=[
+        [parts.length,dashT("Total participants","कुल प्रतिभागी")],
+        [online,dashT("🟢 Online now","🟢 अभी ऑनलाइन")],
+        [parts.length-online,dashT("⚪ Offline","⚪ ऑफ़लाइन")],
+        [realTeams,dashT("Teams","टीमें")],
+        [dashHackathonLive()?dashT("ON","चालू"):dashT("OFF","बंद"),dashT("Hackathon status","हैकाथॉन स्थिति")]
+      ].map(function(st){
+        return '<div class="dash-stat"><b>'+crEscX(st[0])+'</b><span>'+crEscX(st[1])+'</span></div>';
+      }).join("");
+    }
+    var pNote=document.getElementById("presenceNote");
+    if(pNote){
+      pNote.textContent=(crPresence.error||crPresence.writeError)
+        ?dashT("Presence database could not be read/written right now (Firestore rules for presence/<uid> are needed), so online/offline may be incomplete.",
+               "उपस्थिति डेटाबेस अभी नहीं पढ़ा/लिखा जा सका (presence/<uid> के लिए Firestore नियम चाहिए), इसलिए ऑनलाइन/ऑफ़लाइन अधूरा हो सकता है।")
+        :dashT("Online = active in the last 2 minutes. Presence updates about every 45 seconds while logged in.",
+               "ऑनलाइन = पिछले 2 मिनट में सक्रिय। लॉगिन रहने पर उपस्थिति लगभग हर 45 सेकंड में अपडेट होती है।");
+    }
+    var teamsTitle=document.getElementById("adminTeamsTitle");
+    if(teamsTitle)teamsTitle.textContent=dashT("👥 Teams","👥 टीमें")+" ("+realTeams+")";
+    var teamsBox=document.getElementById("adminTeams");
+    if(teamsBox){
+      teamsBox.innerHTML=teams.length?'<div class="team-grid">'+teams.map(crTeamCardHtml).join("")+"</div>"
+        :'<p class="dash-empty">'+dashT("No teams or hackathon applications yet.","अभी कोई टीम या हैकाथॉन आवेदन नहीं है।")+"</p>";
+    }
+    var recTitle=document.getElementById("recordTitle");
+    if(recTitle)recTitle.textContent=dashT("🗂️ Hackathon record & archive","🗂️ हैकाथॉन रिकॉर्ड और संग्रह");
+    var recNote=document.getElementById("recordNote");
+    if(recNote)recNote.textContent=dashT(
+      "Hackathon data stays saved until the hackathon is complete. First download the short record PDF, then archive & clear. Nothing is deleted automatically.",
+      "हैकाथॉन डेटा हैकाथॉन पूरा होने तक सेव रहता है। पहले छोटा रिकॉर्ड PDF डाउनलोड करो, फिर संग्रह करके साफ़ करो। कुछ भी अपने आप नहीं हटता।");
+    var pdfBtn=document.getElementById("recordPdfBtn"),archBtn=document.getElementById("archiveBtn");
+    if(pdfBtn)pdfBtn.textContent=dashT("End Hackathon & Download Record PDF","हैकाथॉन समाप्त करो और रिकॉर्ड PDF डाउनलोड करो");
+    if(archBtn){
+      archBtn.textContent=dashT("Archive & clear hackathon data","संग्रह करो और हैकाथॉन डेटा साफ़ करो");
+      archBtn.disabled=!crRecordPdfDone;
+      archBtn.title=crRecordPdfDone?"":dashT("Download the record PDF first","पहले रिकॉर्ड PDF डाउनलोड करो");
+    }
+  }
+  function crTeamStatus(msg){
+    var el=document.getElementById("teamStatus");if(el)el.textContent=msg;
+  }
+  function crGenTeamCode(){
+    var chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",out="CR-";
+    for(var i=0;i<6;i++)out+=chars.charAt(Math.floor(Math.random()*chars.length));
+    return out;
+  }
+  function crCreateTeam(){
+    var user=crU();if(!user)return;
+    if(!dashHackathonLive()){crTeamStatus(dashT("🔒 Team create opens when a hackathon is live.","🔒 टीम बनाना हैकाथॉन लाइव होने पर खुलेगा।"));return;}
+    if(crMyTeam()){crTeamStatus(dashT("You are already in a team.","तुम पहले से एक टीम में हो।"));return;}
+    var nameEl=document.getElementById("teamCreateName");
+    var name=nameEl?nameEl.value.trim():"";
+    if(!name){crTeamStatus(dashT("Enter a team name first.","पहले टीम का नाम डालो।"));return;}
+    var code=crGenTeamCode(),now=new Date().toISOString();
+    var me={uid:user.uid,email:String(user.email||"").toLowerCase(),name:crMemberName(user),role:"Leader"};
+    var doc={name:name.slice(0,100),code:code,hackathonName:"Hackathon Sprints",status:"Active",
+      leaderUid:user.uid,leaderEmail:me.email,leaderName:me.name,
+      memberUids:[user.uid],members:[me],projectIdea:"",presentationTitle:"",
+      presentationLink:"",demoLink:"",createdAtISO:now,source:"campus-rivals"};
+    var dbx=crDbX(),btn=document.getElementById("teamCreateBtn");
+    if(btn)btn.disabled=true;
+    var save=dbx?dbx.collection("teams").add(doc):Promise.reject(new Error("offline"));
+    save.then(function(ref){
+      if(btn)btn.disabled=false;
+      doc.__id=ref&&ref.id;
+      crTeams.mine=[doc];
+      crTeamStatus(dashT("✅ Team created! Team code: ","✅ टीम बन गई! टीम कोड: ")+code);
+      crRenderExtra();crLoadExtra();
+    }).catch(function(){
+      if(btn)btn.disabled=false;
+      doc.__id="local-team-"+Date.now();doc.__local=true;
+      var ok=dashWriteLocal("team",[{uid:user.uid,email:me.email,team:doc}],user);
+      crTeamStatus(ok
+        ?dashT("Team saved on this device only — database did not accept it yet. Team code: ","टीम सिर्फ़ इस डिवाइस पर सेव हुई — डेटाबेस ने अभी स्वीकार नहीं किया। टीम कोड: ")+code
+        :dashT("Team could not be saved. Please try again.","टीम सेव नहीं हुई। कृपया फिर प्रयास करो।"));
+      crRenderExtra();
+    });
+  }
+  function crJoinTeam(){
+    var user=crU();if(!user)return;
+    if(!dashHackathonLive()){crTeamStatus(dashT("🔒 Team join opens when a hackathon is live.","🔒 टीम से जुड़ना हैकाथॉन लाइव होने पर खुलेगा।"));return;}
+    if(crMyTeam()){crTeamStatus(dashT("You are already in a team.","तुम पहले से एक टीम में हो।"));return;}
+    var codeEl=document.getElementById("teamJoinCode");
+    var code=codeEl?codeEl.value.trim().toUpperCase():"";
+    if(!code){crTeamStatus(dashT("Enter a team code first.","पहले टीम कोड डालो।"));return;}
+    var dbx=crDbX();
+    if(!dbx){crTeamStatus(dashT("Database is not connected right now.","डेटाबेस अभी जुड़ा नहीं है।"));return;}
+    var btn=document.getElementById("teamJoinBtn");if(btn)btn.disabled=true;
+    dbx.collection("teams").where("code","==",code).get().then(function(snap){
+      var found=dashCollect(snap)[0];
+      if(!found)throw new Error("not-found");
+      var me={uid:user.uid,email:String(user.email||"").toLowerCase(),name:crMemberName(user),role:"Member"};
+      var fv=(window.firebase&&firebase.firestore&&firebase.firestore.FieldValue)||null;
+      var update=fv
+        ?{memberUids:fv.arrayUnion(user.uid),members:fv.arrayUnion(me)}
+        :{memberUids:(found.memberUids||[]).concat([user.uid]),members:(found.members||[]).concat([me])};
+      return dbx.collection("teams").doc(found.__id).update(update).then(function(){return found;});
+    }).then(function(found){
+      if(btn)btn.disabled=false;
+      crTeamStatus(dashT("✅ Joined team: ","✅ टीम से जुड़ गए: ")+(found.name||code));
+      crLoadExtra();
+    }).catch(function(e){
+      if(btn)btn.disabled=false;
+      crTeamStatus(e&&e.message==="not-found"
+        ?dashT("Team code not found. Check the code and try again.","टीम कोड नहीं मिला। कोड जाँचकर फिर प्रयास करो।")
+        :dashT("Could not join — database rules may not allow team join yet.","जुड़ नहीं पाए — डेटाबेस नियम अभी टीम जॉइन की अनुमति नहीं दे रहे होंगे।"));
+    });
+  }
+  function crTeamForApplication(){
+    var t=crMyTeam();
+    var nameEl=document.getElementById("hackTeamName"),codeEl=document.getElementById("hackTeamCode");
+    return {
+      teamId:(t&&t.__id&&!t.__local)?t.__id:"",
+      teamName:((nameEl&&nameEl.value.trim())||(t&&t.name)||"").slice(0,100),
+      teamCode:((codeEl&&codeEl.value.trim().toUpperCase())||(t&&t.code)||"").slice(0,30)
+    };
+  }
+  function crSyncTeamContent(doc){
+    var dbx=crDbX();
+    if(!dbx||!doc||!doc.teamId)return;
+    dbx.collection("teams").doc(doc.teamId).set({
+      projectIdea:doc.projectIdea||"",presentationTitle:doc.presentationTitle||"",
+      presentationLink:doc.presentationLink||"",demoLink:doc.demoLink||"",
+      status:doc.status||"Applied",updatedAtISO:new Date().toISOString()
+    },{merge:true}).catch(function(){});
+  }
+  function crRecordSummary(){
+    var parts=crParticipants();
+    var online=parts.filter(function(u){return u.online;});
+    var teams=crAdminTeams();
+    var apps=((dashData&&dashData.hackathons&&dashData.hackathons.items)||[]).slice();
+    var dates=apps.map(function(h){return dashDate(h.createdAtISO||h.createdAt);}).filter(Boolean)
+      .sort(function(a,b){return a-b;});
+    var board=[];
+    try{board=dashLeaderboardRows("overall");}catch(e){}
+    var hackBoard=apps.map(function(h){
+      return {name:h.name||h.applicantName||h.email||"—",points:dashHackPoints(h),status:h.status||"Applied"};
+    }).sort(function(a,b){return b.points-a.points;});
+    return {generatedAt:new Date(),parts:parts,online:online,teams:teams,apps:apps,
+      start:dates[0]||null,end:dates[dates.length-1]||null,board:board,hackBoard:hackBoard,
+      live:dashHackathonLive()};
+  }
+  function crRecordHtml(s){
+    function li(x){return "<li>"+x+"</li>";}
+    var teamHtml=s.teams.map(function(t){
+      var members=t.__members||crTeamMembers(t);
+      return "<h3>"+crEscX(t.name)+(t.code?" ("+crEscX(t.code)+")":"")+" — "+crEscX(t.status||"Active")+"</h3>"
+        +"<p>Leader: "+crEscX(t.leaderName||"—")+(t.leaderEmail?" · "+crEscX(t.leaderEmail):"")
+        +"<br>Members ("+members.length+"): "+members.map(function(m){
+            return crEscX((m.name||"—")+(m.email?" <"+m.email+">":""));
+          }).join(", ")
+        +"<br>Created: "+crEscX(dashFmt(t.createdAtISO||t.createdAt))
+        +"<br>Coding/Quiz points: "+(t.__points||0)
+        +(t.projectIdea?"<br>Project: "+crEscX(t.projectIdea):"")
+        +(dashSafeLink(t.presentationLink)?"<br>Presentation: "+crEscX(t.presentationTitle||"")+" "+crEscX(t.presentationLink):"")
+        +(dashSafeLink(t.demoLink)?"<br>Demo: "+crEscX(t.demoLink):"")+"</p>";
+    }).join("");
+    return "<!doctype html><html><head><meta charset='utf-8'><title>Campus Rivals Hackathon Record</title>"
+      +"<style>body{font-family:Arial,sans-serif;color:#111827;max-width:820px;margin:32px auto;padding:0 20px;line-height:1.5}"
+      +"h1{margin-bottom:4px}h2{margin-top:26px;border-bottom:2px solid #6d28d9;padding-bottom:4px}li{margin:4px 0}"
+      +"@media print{button{display:none}}</style></head><body>"
+      +"<h1>Campus Rivals — Hackathon Record</h1>"
+      +"<p>Generated: "+crEscX(dashFmt(s.generatedAt))+"<br>Hackathon status at record time: "+(s.live?"ON":"OFF")
+      +"<br>Application period: "+(s.start?crEscX(dashFmt(s.start)):"—")+" to "+(s.end?crEscX(dashFmt(s.end)):"—")+"</p>"
+      +"<h2>Counts</h2><ul>"
+      +li("Total participants: "+s.parts.length)
+      +li("Online at snapshot: "+s.online.length)
+      +li("Offline at snapshot: "+(s.parts.length-s.online.length))
+      +li("Teams (incl. solo entries): "+s.teams.length)
+      +li("Hackathon applications: "+s.apps.length)+"</ul>"
+      +"<h2>Participants snapshot</h2><ul>"
+      +(s.parts.length?s.parts.map(function(u){
+          return li(crEscX((u.name||"—")+(u.email?" <"+u.email+">":"")+" — "+(u.online?"Online":"Offline")
+            +(u.presence?" · last seen "+dashFmt(u.presence.lastSeenISO||u.presence.lastSeenMs):"")));
+        }).join(""):li("No participants recorded."))+"</ul>"
+      +"<h2>Teams</h2>"+(teamHtml||"<p>No teams recorded.</p>")
+      +"<h2>Applications, presentations & demos</h2><ul>"
+      +(s.apps.length?s.apps.map(function(h){
+          return li(crEscX((h.name||h.applicantName||"—")+" · "+(h.email||"")+" · "+(h.teamName||"Solo/No team")
+            +" · "+(h.status||"Applied")+" · "+dashFmt(h.createdAtISO||h.createdAt)
+            +(h.projectIdea?" · Project: "+h.projectIdea:"")
+            +(h.presentationLink?" · Presentation: "+(h.presentationTitle||"")+" "+h.presentationLink:"")
+            +(h.demoLink?" · Demo: "+h.demoLink:"")));
+        }).join(""):li("No applications recorded."))+"</ul>"
+      +"<h2>Leaderboard — Overall</h2><ol>"
+      +(s.board.length?s.board.map(function(u){
+          return li("#"+u.rank+" "+crEscX(u.name)+" — "+u.points+" points");
+        }).join(""):"<li>No overall points recorded.</li>")+"</ol>"
+      +"<h2>Hackathon ranking</h2><ol>"
+      +(s.hackBoard.length?s.hackBoard.map(function(u,i){
+          return li("#"+(i+1)+" "+crEscX(u.name)+" — "+u.points+" points · "+crEscX(u.status));
+        }).join(""):"<li>No hackathon points recorded.</li>")+"</ol>"
+      +"<p><i>Short memory record for Campus Rivals. Keep this PDF for record.</i></p>"
+      +"<script>window.onload=function(){setTimeout(function(){window.print();},350);};</"+"script>"
+      +"</body></html>";
+  }
+  function crRecordStatus(msg){
+    var el=document.getElementById("recordStatus");if(el)el.textContent=msg;
+  }
+  function crDownloadRecordPdf(){
+    if(!crAdminX())return;
+    var s=crRecordSummary(),html=crRecordHtml(s);
+    window.__crLastRecordHtml=html;
+    var w=null;
+    try{w=window.open("","_blank");}catch(e){}
+    if(w&&w.document){
+      w.document.open();w.document.write(html);w.document.close();
+      crRecordStatus(dashT("Record opened — choose “Save as PDF” in the print window. Archive is now unlocked.",
+        "रिकॉर्ड खुल गया — प्रिंट विंडो में “Save as PDF” चुनो। संग्रह अब खुल गया है।"));
+    }else{
+      var blob=new Blob([html],{type:"text/html"});
+      var a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);
+      a.download="campus-rivals-hackathon-record.html";
+      document.body.appendChild(a);a.click();a.remove();
+      crRecordStatus(dashT("Popup was blocked, so the record file downloaded instead — open it and print/save as PDF. Archive is now unlocked.",
+        "पॉपअप ब्लॉक हुआ, इसलिए रिकॉर्ड फ़ाइल डाउनलोड हुई — उसे खोलकर प्रिंट/Save as PDF करो। संग्रह अब खुल गया है।"));
+    }
+    crRecordPdfDone=true;
+    try{localStorage.setItem("cr-record-pdf-done","1");}catch(e){}
+    var dbx=crDbX();
+    if(dbx)dbx.collection("settings").doc("competitions").set(
+      {lastRecordPdfAtISO:new Date().toISOString()},{merge:true}).catch(function(){});
+    crRenderExtra();
+  }
+  function crDeleteCollection(coll){
+    var dbx=crDbX();
+    if(!dbx)return Promise.resolve({ok:0,fail:0,error:"offline"});
+    return dashFetchAll(coll).then(function(r){
+      if(r.error)return {ok:0,fail:r.items.length,error:r.error};
+      var ok=0,fail=0;
+      return Promise.all(r.items.map(function(d){
+        return dbx.collection(coll).doc(d.__id).delete().then(function(){ok++;})
+          .catch(function(){fail++;});
+      })).then(function(){return {ok:ok,fail:fail,error:""};});
+    });
+  }
+  function crArchiveHackathon(){
+    if(!crAdminX())return;
+    if(!crRecordPdfDone){
+      crRecordStatus(dashT("Download the record PDF first, then archive.","पहले रिकॉर्ड PDF डाउनलोड करो, फिर संग्रह करो।"));
+      return;
+    }
+    if(!window.confirm(dashT(
+      "Archive summary and clear hackathon applications, teams and presence data? This cannot be undone. Make sure the record PDF is saved.",
+      "सारांश संग्रह करके हैकाथॉन आवेदन, टीमें और उपस्थिति डेटा साफ़ करें? यह वापस नहीं होगा। सुनिश्चित करो कि रिकॉर्ड PDF सेव है।")))return;
+    var btn=document.getElementById("archiveBtn");if(btn)btn.disabled=true;
+    crRecordStatus(dashT("Archiving…","संग्रह हो रहा है…"));
+    var s=crRecordSummary(),dbx=crDbX();
+    var summary={
+      generatedAtISO:s.generatedAt.toISOString(),
+      applicationStartISO:s.start?s.start.toISOString():"",
+      applicationEndISO:s.end?s.end.toISOString():"",
+      totalParticipants:s.parts.length,onlineAtSnapshot:s.online.length,
+      offlineAtSnapshot:s.parts.length-s.online.length,
+      teams:s.teams.map(function(t){
+        return {name:t.name||"",code:t.code||"",leaderName:t.leaderName||"",
+          leaderEmail:t.leaderEmail||"",status:t.status||"",
+          members:(t.__members||[]).map(function(m){return {name:m.name||"",email:m.email||"",role:m.role||""};}),
+          projectIdea:String(t.projectIdea||"").slice(0,1000),
+          presentationTitle:t.presentationTitle||"",presentationLink:t.presentationLink||"",
+          demoLink:t.demoLink||"",codingQuizPoints:t.__points||0};
+      }),
+      applications:s.apps.map(function(h){
+        return {name:h.name||h.applicantName||"",email:h.email||"",teamName:h.teamName||"",
+          teamCode:h.teamCode||"",status:h.status||"Applied",role:h.role||"",
+          projectIdea:String(h.projectIdea||"").slice(0,1000),
+          presentationTitle:h.presentationTitle||"",presentationLink:h.presentationLink||"",
+          demoLink:h.demoLink||"",createdAtISO:h.createdAtISO||""};
+      }),
+      leaderboard:s.board.map(function(u){return {rank:u.rank,name:u.name,points:u.points};}),
+      createdBy:"karma143love@gmail.com",createdAtISO:new Date().toISOString()
+    };
+    var archiveJob=dbx?dbx.collection("hackathon_archives").add(summary)
+      .then(function(){return "saved";}).catch(function(e){return "failed:" + ((e&&e.code)||"denied");})
+      :Promise.resolve("failed:offline");
+    archiveJob.then(function(archiveResult){
+      return Promise.all([
+        crDeleteCollection("hackathon_applications"),
+        crDeleteCollection("teams"),
+        crDeleteCollection("presence")
+      ]).then(function(results){
+        var offJob=dbx?dbx.collection("settings").doc("competitions").set(
+          {hackathonLive:false,updatedBy:"karma143love@gmail.com",updatedAtISO:new Date().toISOString()},
+          {merge:true}).then(function(){return "firestore";}).catch(function(){return "local";})
+          :Promise.resolve("local");
+        return offJob.then(function(offSource){
+          try{
+            localStorage.setItem("cr-hackathon-live","0");
+            localStorage.removeItem("cr-record-pdf-done");
+          }catch(e){}
+          crRecordPdfDone=false;
+          if(typeof hackathonLive!=="undefined")hackathonLive=false;
+          if(btn)btn.disabled=true;
+          crRecordStatus(dashT("Archive summary: ","संग्रह सारांश: ")+archiveResult
+            +" · "+dashT("Applications deleted ","आवेदन हटाए ")+results[0].ok+"/"+(results[0].ok+results[0].fail)
+            +" · "+dashT("Teams deleted ","टीमें हटाईं ")+results[1].ok+"/"+(results[1].ok+results[1].fail)
+            +" · "+dashT("Presence deleted ","उपस्थिति हटाई ")+results[2].ok+"/"+(results[2].ok+results[2].fail)
+            +" · "+dashT("Hackathon OFF (","हैकाथॉन बंद (")+offSource+"). "
+            +dashT("Any failures are usually Firestore rules — data that failed is still saved, not lost.",
+                   "कोई विफलता आमतौर पर Firestore नियमों से होती है — जो डेटा विफल हुआ वह अभी भी सेव है, खोया नहीं।"));
+          crPresence.items=[];crTeams={items:[],error:"",mine:[],mineError:""};
+          crReloadX();
+        });
+      });
+    }).catch(function(){
+      if(btn)btn.disabled=false;
+      crRecordStatus(dashT("Archive could not finish. Nothing was auto-deleted; check Firestore rules and try again.",
+        "संग्रह पूरा नहीं हुआ। कुछ भी अपने आप नहीं हटा; Firestore नियम जाँचकर फिर प्रयास करो।"));
+    });
+  }
+  (function crBindExtra(){
+    var cb=document.getElementById("teamCreateBtn"),jb=document.getElementById("teamJoinBtn");
+    if(cb)cb.addEventListener("click",crCreateTeam);
+    if(jb)jb.addEventListener("click",crJoinTeam);
+    var pdf=document.getElementById("recordPdfBtn"),arch=document.getElementById("archiveBtn");
+    if(pdf)pdf.addEventListener("click",crDownloadRecordPdf);
+    if(arch)arch.addEventListener("click",crArchiveHackathon);
+  })();
+
   function dashLoad(){
     if (!dashUser || dashLoading) return;
     dashLoading = true;
@@ -1578,6 +2230,7 @@ body.auth-open{overflow:hidden}
         var b = all[1];
         dashBoard = {members:b[0], coding:b[1], feedback:b[2], hackathons:b[3]};
       }
+      crLoadExtra();
       dashRender();
     }).catch(function(){ if (dashUser && (dashUser.uid || "") === ownerUid) dashLoading = false; });
   }
@@ -1884,11 +2537,13 @@ function dashMyHackApps(){
       uid:user.uid || "", email:String(user.email || "").toLowerCase(),
       status:"Applied", source:"campus-rivals-website", createdAtISO:new Date().toISOString()
     };
+    var crTeam = crTeamForApplication(); doc.teamId = crTeam.teamId; doc.teamName = crTeam.teamName; doc.teamCode = crTeam.teamCode;
     var btn = document.getElementById("hackSubmit");
     btn.disabled = true;
     status.textContent = dashT("Applying…", "आवेदन भेजा जा रहा है…");
     var save = crDb ? crDb.collection("hackathon_applications").add(doc) : Promise.reject(new Error("offline"));
     save.then(function(){
+      crSyncTeamContent(doc);
       btn.disabled = false;
       if (!dashUser || dashUser.uid !== user.uid) return;
       status.textContent = dashT("✅ Applied! Your participation is saved to your account.", "✅ आवेदन हो गया! तुम्हारी भागीदारी तुम्हारे अकाउंट में सेव है।");
@@ -2078,6 +2733,7 @@ function dashMyHackApps(){
     if (u.interests && u.interests.length) meta.push(dashT("Interests", "रुचियाँ") + ": " + u.interests.join(", "));
     meta.push(dashT("Joined", "जुड़े") + ": " + (u.joined ? dashFmt(u.joined) : dashT("not recorded", "दर्ज नहीं")));
     meta.push(dashT("Last activity", "आखिरी गतिविधि") + ": " + (u.lastActivity ? dashFmt(u.lastActivity) : dashT("none yet", "अभी कोई नहीं")));
+    meta.push(crPresenceLabel(u.email, u.uid));
     if (u.codingScore != null) meta.push(dashT("Coding score average", "कोडिंग स्कोर औसत") + ": " + u.codingScore + "%");
     if (u.avgRating != null) meta.push(dashT("Feedback rating average", "प्रतिक्रिया रेटिंग औसत") + ": " + u.avgRating + "★");
     var counts = [
@@ -2163,7 +2819,7 @@ function dashMyHackApps(){
     document.getElementById("dashRefresh").textContent = "↻ " + dashT("Refresh", "रिफ्रेश");
     document.getElementById("dashLogout").textContent = dashT("Logout", "लॉगआउट");
     document.getElementById("dashTimelineTitle").textContent = dashT("Activity history — what you did, and when", "गतिविधि इतिहास — क्या किया, कब किया");
-    dashRenderHack(); dashRenderLeaderboard();
+    dashRenderHack(); dashRenderLeaderboard(); crRenderExtra();
     if (!dashData) return;
     var mine = {
       complaints:{items:[]},
@@ -2263,8 +2919,10 @@ function dashMyHackApps(){
       if (dashData[k].error) aNotes.push(k + ": " + dashT("database rules did not allow reading this right now.", "डेटाबेस नियमों ने अभी इसे पढ़ने नहीं दिया।"));
     });
     document.getElementById("dashAdminNote").textContent = aNotes.join(" ");
+    crRenderExtra();
   }
   function dashOnAuth(user){
+    crPresenceStart(user||null);
     var prevUid = dashOwnerUid;
     dashUser = user || null;
     dashOwnerUid = (dashUser && dashUser.uid) || "";
@@ -2284,9 +2942,9 @@ function dashMyHackApps(){
     var publicHashes = ["", "#top", "#about", "#events", "#campusfix", "#founder", "#join", "#register", "#contact"];
     if (window.__crJustLoggedIn || publicHashes.indexOf(location.hash) >= 0) {
       window.__crJustLoggedIn = false;
-      try { history.replaceState({}, document.title, location.pathname + location.search + "#dashboard"); } catch(e){}
+      try { history.replaceState({}, document.title, location.pathname + location.search + (dashIsAdmin() ? "#dashAdmin" : "#dashboard")); } catch(e){}
       setTimeout(function(){
-        var el = document.getElementById("dashboard");
+        var el = document.getElementById(dashIsAdmin() ? "dashAdmin" : "dashboard");
         if (el && el.scrollIntoView) el.scrollIntoView({behavior:"smooth", block:"start"});
       }, 350);
     }
