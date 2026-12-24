@@ -608,7 +608,7 @@ body.auth-open{overflow:hidden}
       <div class="sec-head reveal">
         <p class="sec-tag">Events &amp; hackathons</p>
         <h2>Pick your battle.</h2>
-        <p>Two competitions are ON for now — Hackathon Sprints and Quiz &amp; Coding Arenas. Login to unlock them; other formats are locked and coming soon.</p>
+        <p>Only Quiz &amp; Coding Arenas is ON for now — login to unlock it. Hackathon Sprints opens only when a hackathon is live; other formats are locked and coming soon.</p>
       </div>
       <div class="events">
         <article class="event wide reveal">
@@ -618,7 +618,7 @@ body.auth-open{overflow:hidden}
           </div>
           <h3>Hackathon Sprints</h3>
           <p>24–48 hours, one problem statement, teams of builders, designers and presenters. Mentors on call, demos at the end, and a leaderboard that keeps everyone honest. This is the heart of Campus Rivals.</p>
-          <div class="ev-tags"><span class="tag">24–48 hrs</span><span class="tag">Teams</span><span class="tag">Live demo</span><span class="tag">All branches</span></div><p class="comp-status">● ON after login</p><a class="btn btn-ghost btn-sm" href="#join">Login to unlock</a>
+          <div class="ev-tags"><span class="tag">24–48 hrs</span><span class="tag">Teams</span><span class="tag">Live demo</span><span class="tag">All branches</span></div><p class="comp-status" id="publicHackStatus">🔒 No hackathon live right now — opens when a hackathon starts</p><button type="button" class="btn btn-ghost btn-sm" id="publicHackBtn" disabled aria-disabled="true">Locked</button>
         </article>
         <article class="event reveal locked">
           <div class="ev-top">
@@ -870,7 +870,7 @@ body.auth-open{overflow:hidden}
       <div class="sec-head reveal">
         <p class="sec-tag">My Dashboard</p>
         <h2>Your activity, in one place.</h2>
-        <p id="dashSub">After login, your hackathons, coding submissions, feedback and joining show here, with dates.</p>
+        <p id="dashSub">After login, Quiz & Coding Arenas is open. Your coding submissions, feedback and joining show here, with dates.</p>
       </div>
       <div class="card reveal" id="dashGate" style="padding:26px">
         <h3 style="font-size:22px;font-weight:900;margin:0 0 8px" id="dashGateTitle">Pehle login karo</h3>
@@ -898,6 +898,7 @@ body.auth-open{overflow:hidden}
           <h3 style="font-size:22px;font-weight:900;margin:0 0 6px" id="hackTitle">🏆 Hackathon Participation</h3>
           <p style="color:var(--muted);margin:0" id="hackSub">Choose an opportunity and apply. Your applications are private to your account.</p>
           <div class="hack-grid" id="hackOpps"></div>
+          <p class="dash-empty" id="hackLockedNotice" style="display:none"></p>
           <h4 style="font-size:18px;font-weight:900;margin:18px 0 0" id="hackApplyTitle">Hackathon Apply</h4>
           <form class="hack-form" id="hackForm">
             <div><label for="hackName" id="hackNameLabel">Hackathon name *</label><select id="hackName" required><option value="Hackathon Sprints">Hackathon Sprints</option></select></div>
@@ -926,6 +927,12 @@ body.auth-open{overflow:hidden}
         <div class="card" id="dashAdmin" style="padding:22px;margin-top:16px;display:none">
           <h3 style="font-size:22px;font-weight:900;margin:0 0 6px" id="dashAdminTitle">Admin control — all users &amp; activity</h3>
           <p style="color:var(--muted);margin:0 0 14px" id="dashAdminSub">Sab users, complaints, coding submissions aur feedback — yahin se control karo.</p>
+          <div id="hackToggleBox" style="display:none;border:1px solid var(--line,#ddd);border-radius:14px;padding:14px;margin:0 0 16px">
+            <h4 style="margin:0 0 4px;font-size:17px" id="hackToggleTitle">Hackathon control</h4>
+            <p style="margin:0 0 10px;color:var(--muted);font-weight:700" id="hackToggleState">Hackathon: OFF</p>
+            <button type="button" class="btn btn-lime btn-sm" id="hackToggleBtn">Turn Hackathon ON</button>
+            <p class="dash-note" id="hackToggleNote"></p>
+          </div>
           <div class="dash-admin-tools">
             <div class="field" style="margin:0"><input id="dashAdminSearch" type="search" placeholder="Search name, email, college or work…" autocomplete="off"></div>
             <label style="font-weight:800;font-size:13px"><span id="dashSortLabel">Sort users</span>
@@ -1368,6 +1375,68 @@ body.auth-open{overflow:hidden}
     {name:"Demo Days",active:false, hi:"डेमो डे", desc:"Showcase what you built — side projects, hackathon prototypes and experiments.", descHi:"जो बनाया है उसे दिखाओ — साइड प्रोजेक्ट, हैकाथॉन प्रोटोटाइप और प्रयोग।", tag:"Monthly · Showcase"}
   ];
   function dashT(en, hi){ return window.CR_LANG === "hi" ? hi : en; }
+  var hackathonLive=false, hackathonSettingSource="default", hackathonSettingError="";
+  function dashHackathonLive(){ return hackathonLive===true; }
+  function dashLocalHackathonSetting(){
+    try{ var v=localStorage.getItem("cr-hackathon-live"); return v==="1"?true:(v==="0"?false:null); }catch(e){ return null; }
+  }
+  function dashFetchHackathonSetting(){
+    var local=dashLocalHackathonSetting();
+    if(!crDb){ hackathonLive=(local===true); hackathonSettingSource=local===null?"default":"local"; return Promise.resolve(hackathonLive); }
+    return crDb.collection("settings").doc("competitions").get().then(function(doc){
+      var d=doc&&doc.exists?doc.data():null;
+      if(d&&typeof d.hackathonLive==="boolean"){ hackathonLive=d.hackathonLive; hackathonSettingSource="firestore"; hackathonSettingError=""; }
+      else { hackathonLive=(local===true); hackathonSettingSource=local===null?"default":"local"; }
+      return hackathonLive;
+    }).catch(function(e){
+      hackathonLive=(local===true); hackathonSettingSource=local===null?"default":"local";
+      hackathonSettingError=(e&&e.code)||"denied"; return hackathonLive;
+    });
+  }
+  function dashRenderHackathonToggle(){
+    var box=document.getElementById("hackToggleBox"); if(!box) return;
+    var admin=dashIsAdmin();
+    box.style.display=admin?"":"none"; if(!admin) return;
+    document.getElementById("hackToggleTitle").textContent=dashT("Hackathon control (admin only)","हैकाथॉन नियंत्रण (सिर्फ़ एडमिन)");
+    document.getElementById("hackToggleState").textContent=dashHackathonLive()
+      ?dashT("Hackathon: ON — Apply, Participation and Presentation are open.","हैकाथॉन: ON — आवेदन, भागीदारी और प्रेज़ेंटेशन खुले हैं।")
+      :dashT("Hackathon: OFF — No hackathon live right now. Only Quiz & Coding Arenas is open.","हैकाथॉन: OFF — अभी कोई हैकाथॉन लाइव नहीं है। सिर्फ़ क्विज़ और कोडिंग एरीना खुला है।");
+    var btn=document.getElementById("hackToggleBtn");
+    btn.textContent=dashHackathonLive()?dashT("Turn Hackathon OFF","हैकाथॉन OFF करो"):dashT("Turn Hackathon ON","हैकाथॉन ON करो");
+    document.getElementById("hackToggleNote").textContent=
+      hackathonSettingSource==="firestore"
+      ?dashT("Setting saved in Firestore (settings/competitions) — it applies to everyone.","सेटिंग Firestore (settings/competitions) में सेव है — यह सबके लिए लागू है।")
+      :hackathonSettingSource==="local"
+      ?dashT("Device-only fallback: Firestore did not accept/read this setting yet, so this ON/OFF applies only on this device. Firestore rules must allow signed-in read and admin-only write on settings/competitions.","सिर्फ़ डिवाइस वाला विकल्प: Firestore ने अभी यह सेटिंग स्वीकार/पढ़ी नहीं, इसलिए यह ON/OFF सिर्फ़ इस डिवाइस पर लागू है। Firestore नियमों में settings/competitions पर लॉगिन उपयोगकर्ता को पढ़ने और सिर्फ़ एडमिन को लिखने की अनुमति चाहिए।")
+      :dashT("Default is OFF until you turn a hackathon ON. Saving uses Firestore settings/competitions (signed-in read, admin-only write in rules).","जब तक तुम हैकाथॉन ON नहीं करते, डिफ़ॉल्ट OFF है। सेव Firestore settings/competitions में होता है (नियमों में लॉगिन उपयोगकर्ता को पढ़ने, सिर्फ़ एडमिन को लिखने की अनुमति चाहिए)।");
+  }
+  function dashToggleHackathon(){
+    if(!(dashIsAdmin())) return;
+    var next=!dashHackathonLive(), btn=document.getElementById("hackToggleBtn");
+    if(btn) btn.disabled=true;
+    var done=function(source,err){
+      hackathonLive=next; hackathonSettingSource=source; hackathonSettingError=err||"";
+      if(btn) btn.disabled=false;
+      if(typeof lbFilter!=="undefined"&&!next&&lbFilter.indexOf("hack:")===0) lbFilter="overall";
+      dashRenderPublicHackathon(); dashRender();
+    };
+    if(!crDb){ try{localStorage.setItem("cr-hackathon-live",next?"1":"0");}catch(e){} done("local","offline"); return; }
+    crDb.collection("settings").doc("competitions").set({
+      hackathonLive:next, updatedBy:"karma143love@gmail.com", updatedAtISO:new Date().toISOString()
+    },{merge:true}).then(function(){
+      try{localStorage.removeItem("cr-hackathon-live");}catch(e){} done("firestore","");
+    }).catch(function(e){
+      try{localStorage.setItem("cr-hackathon-live",next?"1":"0");}catch(err){}
+      done("local",(e&&e.code)||"denied");
+    });
+  }
+
+  function dashRenderPublicHackathon(){
+    var st=document.getElementById("publicHackStatus"), btn=document.getElementById("publicHackBtn");
+    if(st) st.textContent=dashHackathonLive()?dashT("● Hackathon live — login to apply","● हैकाथॉन लाइव है — आवेदन के लिए लॉगिन करो"):dashT("🔒 No hackathon live right now — opens when a hackathon starts","🔒 अभी कोई हैकाथॉन लाइव नहीं है — हैकाथॉन शुरू होने पर खुलेगा");
+    if(btn){ btn.disabled=!dashHackathonLive(); btn.textContent=dashHackathonLive()?dashT("Login to apply","आवेदन के लिए लॉगिन करो"):dashT("Locked","लॉक है"); }
+  }
+
   function dashEsc(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function dashDate(v){
     if (!v) return null;
@@ -1413,13 +1482,7 @@ body.auth-open{overflow:hidden}
      "dashAdminStats","dashUsers","dashAllActivity","dashAdminNote"].forEach(function(id){
       var el = document.getElementById(id); if (el) el.innerHTML = "";
     });
-    var form = document.getElementById("lbTabs").addEventListener("click", function(e){
-    var btn = e.target.closest ? e.target.closest("[data-lb-filter]") : null;
-    if (!btn) return;
-    lbFilter = btn.getAttribute("data-lb-filter");
-    dashRenderLeaderboard();
-  });
-  document.getElementById("hackForm"); if (form) form.reset();
+    var form=document.getElementById("hackForm"); if(form) form.reset();
     var st = document.getElementById("hackStatus"); if (st) st.textContent = "";
     var nameEl = document.getElementById("dashName"); if (nameEl) nameEl.textContent = "—";
     var metaEl = document.getElementById("dashMeta"); if (metaEl) metaEl.textContent = "—";
@@ -1500,7 +1563,7 @@ body.auth-open{overflow:hidden}
       dashFetchAll("members"), dashFetchAll("coding_submissions"),
       dashFetchAll("feedback"), dashFetchAll("hackathon_applications")
     ]);
-    Promise.all([own, board]).then(function(all){
+    Promise.all([own, board, dashFetchHackathonSetting()]).then(function(all){ dashRenderPublicHackathon();
       if (!dashUser || (dashUser.uid || "") !== ownerUid) return; /* user switched: discard stale data */
       dashLoading = false;
       var r = all[0];
@@ -1545,7 +1608,7 @@ body.auth-open{overflow:hidden}
   }
   function dashCompetitions(){
     return [{key:"overall", label:dashT("Overall", "कुल")},
-            {key:"hack:hackathon sprints", label:dashT("Hackathon Sprints", "हैकाथॉन स्प्रिंट"), name:"Hackathon Sprints"},
+            {key:"hack:hackathon sprints", label:(dashHackathonLive()?"":"🔒 ")+dashT("Hackathon Sprints", "हैकाथॉन स्प्रिंट"), name:"Hackathon Sprints", locked:!dashHackathonLive()},
             {key:"coding-arena", label:dashT("Quiz & Coding Arenas", "क्विज़ और कोडिंग एरीना")}];
   }
   function dashIsActiveHack(h){
@@ -1576,8 +1639,7 @@ body.auth-open{overflow:hidden}
     var feedback = dashBoardSrc(dashBoard && dashBoard.feedback, dashData.feedback);
     var hack = dashBoardSrc(dashBoard && dashBoard.hackathons, dashData.hackathons).filter(dashIsActiveHack);
     if (filter === "overall") {
-      members.forEach(function(m){ var u = ensure(m, m.name); if (u) u.points += 10; });
-      feedback.forEach(function(f){ var u = ensure(f, f.name); if (u) { u.feedback++; u.points += 5; } });
+      feedback.forEach(function(f){ var u = ensure(f, f.name); if (u) u.feedback++; });
     }
     if (filter === "overall" || filter === "coding-arena") {
       coding.forEach(function(c){
@@ -1585,7 +1647,7 @@ body.auth-open{overflow:hidden}
         var u = ensure(c, c.name); if (u) { u.coding++; u.points += dashCodingPoints(c); }
       });
     }
-    if (filter === "overall" || filter.indexOf("hack:") === 0) {
+    if (dashHackathonLive() && (filter === "overall" || filter.indexOf("hack:") === 0)) {
       var want = filter.indexOf("hack:") === 0 ? filter.slice(5) : "";
       hack.forEach(function(h){
         if (h.__local && !dashOwns(h)) return;
@@ -1601,7 +1663,7 @@ body.auth-open{overflow:hidden}
         var k = c.uid ? "uid:" + c.uid : (c.email ? "email:" + String(c.email).toLowerCase() : "");
         if (k) ctxCoding[k] = (ctxCoding[k] || 0) + 1;
       });
-      hack.forEach(function(h){
+      (dashHackathonLive()?hack:[]).forEach(function(h){
         var k = h.uid ? "uid:" + h.uid : (h.email ? "email:" + String(h.email).toLowerCase() : "");
         if (k) ctxHack[k] = (ctxHack[k] || 0) + 1;
       });
@@ -1612,7 +1674,7 @@ body.auth-open{overflow:hidden}
     }
     if (dashUser && !Object.keys(byKey).some(function(k){ return byKey[k].me; })) {
       var mineCoding = dashData.coding.items.filter(function(c){ return dashOwns(c); });
-      var mineHack = dashData.hackathons.items.filter(function(h){ return dashOwns(h) && dashIsActiveHack(h); });
+      var mineHack = dashHackathonLive()?dashData.hackathons.items.filter(function(h){ return dashOwns(h) && dashIsActiveHack(h); }):[];
       var mineFeedback = dashData.feedback.items.filter(function(f){ return dashOwns(f); });
       var relevant = filter === "overall"
         ? (mineCoding.length || mineHack.length || mineFeedback.length)
@@ -1629,7 +1691,7 @@ body.auth-open{overflow:hidden}
           mineHack.forEach(function(h){
             if ("hack:" + dashCompKey(h.hackathonName) === filter) me.points += dashHackPoints(h);
           });
-        if (filter === "overall") me.points += mineFeedback.length * 5;
+        
         byKey.me = me;
       }
     }
@@ -1657,7 +1719,7 @@ body.auth-open{overflow:hidden}
     var tabs = document.getElementById("lbTabs");
     if (tabs) tabs.innerHTML = comps.map(function(c){
       return '<button type="button" role="tab" aria-selected="' + (c.key === lbFilter) + '" class="lb-tab'
-        + (c.key === lbFilter ? " on" : "") + '" data-lb-filter="' + dashEsc(c.key) + '">'
+        + (c.key === lbFilter ? " on" : "") + '"' + (c.locked ? ' disabled aria-disabled="true" title="' + dashT("No hackathon live right now","अभी कोई हैकाथॉन लाइव नहीं है") + '"' : '') + ' data-lb-filter="' + dashEsc(c.key) + '">'
         + dashEsc(c.label) + "</button>";
     }).join("");
     var rows = dashLeaderboardRows(lbFilter);
@@ -1671,7 +1733,7 @@ body.auth-open{overflow:hidden}
         + " · " + dashT("Feedback", "प्रतिक्रिया") + ": " + u.feedback + "</p></div>"
         + '<div class="lb-points"><b>' + u.points + "</b><span>" + dashT("points", "अंक") + "</span></div></div>";
     }).join("") : '<p class="dash-empty">' + dashT(
-      "No points in this competition yet. Apply or submit code to appear in this ranking.",
+      (!dashHackathonLive()&&lbFilter.indexOf("hack:")===0)?"🔒 No hackathon live right now — hackathon ranking opens when a hackathon starts.":"No points in this competition yet. Submit code in Quiz & Coding Arenas to appear in this ranking.",
       "इस प्रतियोगिता में अभी अंक नहीं हैं। इस रैंकिंग में आने के लिए आवेदन करो या कोड सबमिट करो।") + "</p>";
     var myRow = rows.filter(function(u){ return u.me; })[0];
     var boardDenied = dashBoard && ["members","coding","feedback","hackathons"].some(function(k){
@@ -1680,8 +1742,8 @@ body.auth-open{overflow:hidden}
     document.getElementById("lbNote").textContent =
       (myRow ? dashT("Your rank in this competition: #", "इस प्रतियोगिता में तुम्हारी रैंक: #") + myRow.rank + ". " : "")
       + dashT(
-        "Competition points: hackathon Applied 50, Shortlisted 75, Selected/Participated 100, Winner 150, presentation submitted +25; Quiz & Coding Arenas submission 10 + up to 20 for score. Overall also adds feedback 5 and joining 10. Equal points share the same rank.",
-        "प्रतियोगिता अंक: हैकाथॉन आवेदन 50, शॉर्टलिस्ट 75, चयनित/भाग लिया 100, विजेता 150, प्रेज़ेंटेशन जमा करने पर +25; क्विज़ व कोडिंग एरीना सबमिशन 10 + स्कोर के लिए 20 तक। कुल में प्रतिक्रिया 5 और जुड़ने के 10 भी जुड़ते हैं। बराबर अंक पर एक ही रैंक मिलती है।")
+        dashHackathonLive()?"Competition points: Quiz & Coding Arenas submission 10 + up to 20 for score; hackathon Applied 50, Shortlisted 75, Selected/Participated 100, Winner 150, presentation submitted +25. Overall = Quiz & Coding + Hackathon. Equal points share the same rank.":"Overall is based on Quiz & Coding Arenas for now: submission 10 + up to 20 for score. Hackathon ranking is locked until a hackathon is live. Equal points share the same rank.",
+        dashHackathonLive()?"प्रतियोगिता अंक: क्विज़ व कोडिंग एरीना सबमिशन 10 + स्कोर के लिए 20 तक; हैकाथॉन आवेदन 50, शॉर्टलिस्ट 75, चयनित/भाग लिया 100, विजेता 150, प्रेज़ेंटेशन जमा करने पर +25। कुल = क्विज़ व कोडिंग + हैकाथॉन। बराबर अंक पर एक ही रैंक मिलती है।":"कुल रैंकिंग अभी क्विज़ और कोडिंग एरीना पर आधारित है: सबमिशन 10 + स्कोर के लिए 20 तक। हैकाथॉन रैंकिंग हैकाथॉन लाइव होने तक लॉक है। बराबर अंक पर एक ही रैंक मिलती है।")
       + (boardDenied && !dashIsAdmin() ? " " + dashT(
         "Some rankings could not be read from the database right now, so this list may be incomplete.",
         "कुछ रैंकिंग अभी डेटाबेस से नहीं पढ़ी जा सकीं, इसलिए यह सूची अधूरी हो सकती है.") : "");
@@ -1698,9 +1760,16 @@ function dashMyHackApps(){
     var opps = document.getElementById("hackOpps");
     if (!opps) return;
     document.getElementById("hackTitle").textContent = dashT("🏆 Hackathon Participation", "🏆 हैकाथॉन भागीदारी");
+    dashRenderHackathonToggle();
+    var hackLive=dashHackathonLive();
+    var lockedNotice=document.getElementById("hackLockedNotice");
+    if(lockedNotice){ lockedNotice.style.display=hackLive?"none":""; lockedNotice.textContent=dashT("🔒 No hackathon live right now — opens when a hackathon starts. Only Quiz & Coding Arenas is ON.","🔒 अभी कोई हैकाथॉन लाइव नहीं है — हैकाथॉन शुरू होने पर खुलेगा। सिर्फ़ क्विज़ और कोडिंग एरीना चालू है।"); }
+    var applyTitleEl=document.getElementById("hackApplyTitle"), applyFormEl=document.getElementById("hackForm");
+    if(applyTitleEl) applyTitleEl.style.display=hackLive?"":"none";
+    if(applyFormEl) applyFormEl.style.display=hackLive?"":"none";
     document.getElementById("hackSub").textContent = dashT(
-      "Only Hackathon Sprints and Quiz & Coding Arenas are ON for now. Other formats are locked. Your applications are private to your account.",
-      "अभी सिर्फ़ हैकाथॉन स्प्रिंट और क्विज़ व कोडिंग एरीना चालू हैं। बाकी प्रारूप लॉक हैं। तुम्हारे आवेदन सिर्फ़ तुम्हारे अकाउंट के लिए निजी हैं।");
+      dashHackathonLive()?"Hackathon is live — Apply, Participation and Presentation are open. Quiz & Coding Arenas is also ON. Your applications are private to your account.":"Only Quiz & Coding Arenas is ON for now. Hackathon Sprints is locked until a hackathon is live. Your past participation, if any, is view-only below.",
+      dashHackathonLive()?"हैकाथॉन लाइव है — आवेदन, भागीदारी और प्रेज़ेंटेशन खुले हैं। क्विज़ और कोडिंग एरीना भी चालू है। तुम्हारे आवेदन सिर्फ़ तुम्हारे अकाउंट के लिए निजी हैं।":"अभी सिर्फ़ क्विज़ और कोडिंग एरीना चालू है। हैकाथॉन स्प्रिंट हैकाथॉन लाइव होने तक लॉक है। तुम्हारी पिछली भागीदारी, यदि है, नीचे सिर्फ़ देखने के लिए है।");
     document.getElementById("hackApplyTitle").textContent = dashT("Hackathon Apply", "हैकाथॉन आवेदन");
     document.getElementById("hackNameLabel").textContent = dashT("Hackathon name *", "हैकाथॉन का नाम *");
     document.getElementById("hackModeLabel").textContent = dashT("Team or solo *", "टीम या सोलो *");
@@ -1720,17 +1789,19 @@ function dashMyHackApps(){
     }
     opps.innerHTML = HACK_OPPS.map(function(o){
       var name = dashT(o.name, o.hi);
-      var action = !o.active
+      var action = (o.kind === "hackathon" && !dashHackathonLive())
+        ? '<span class="comp-lock">🔒 ' + dashT("No hackathon live right now — opens when a hackathon starts", "अभी कोई हैकाथॉन लाइव नहीं है — हैकाथॉन शुरू होने पर खुलेगा") + '</span><button type="button" class="btn btn-ghost btn-sm" disabled aria-disabled="true">' + dashT("Locked", "लॉक है") + "</button>"
+        : !o.active
         ? '<span class="comp-lock">🔒 ' + dashT("Locked · Coming Soon", "लॉक है · जल्द आ रहा है") + '</span><button type="button" class="btn btn-ghost btn-sm" disabled aria-disabled="true">' + dashT("Coming Soon", "जल्द आ रहा है") + "</button>"
         : o.kind === "arena"
         ? '<span class="comp-on">● ' + dashT("ON · Open for you", "चालू है · तुम्हारे लिए खुला है") + '</span><button type="button" class="btn btn-ghost btn-sm" data-arena-open="1">' + dashT("Open Quiz & Coding Arena", "क्विज़ और कोडिंग एरीना खोलो") + "</button>"
         : '<span class="comp-on">● ' + dashT("ON · Open for you", "चालू है · तुम्हारे लिए खुला है") + '</span><button type="button" class="btn btn-ghost btn-sm" data-hack-apply="' + dashEsc(o.name) + '">' + dashT("Apply for this", "इसके लिए आवेदन करो") + "</button>";
-      return '<article class="hack-card' + (o.active ? "" : " locked") + '"><h4>' + dashEsc(name) + "</h4><p>" + dashEsc(dashT(o.desc, o.descHi)) + "</p>"
+      return '<article class="hack-card' + (((o.kind==='arena')||(o.kind==='hackathon'&&dashHackathonLive())) ? "" : " locked") + '"><h4>' + dashEsc(name) + "</h4><p>" + dashEsc(dashT(o.desc, o.descHi)) + "</p>"
         + '<span class="dash-pill" style="margin:0;align-self:flex-start">' + dashEsc(o.tag) + "</span>" + action + "</article>";
     }).join("");
     var mine = dashMyHackApps();
     document.getElementById("hackMine").innerHTML = mine.length ? mine.map(function(h){
-      var del = h.__local
+      var del = !dashHackathonLive() ? "" : h.__local
         ? '<div class="dash-ctl"><button type="button" class="dash-del" data-hack-local-del="' + dashEsc(h.__id) + '">' + dashT("Delete", "हटाओ") + "</button></div>"
         : '<div class="dash-ctl"><button type="button" class="dash-del" data-dash-del="hackathon_applications|' + dashEsc(h.__id) + '">' + dashT("Delete", "हटाओ") + "</button></div>";
       return '<div class="dash-item"><span class="dash-ic">🏆</span><div style="flex:1;min-width:0"><h4>'
@@ -1743,7 +1814,7 @@ function dashMyHackApps(){
         + (h.__local ? "<br>" + dashT("Saved on this device only — database did not accept it yet.", "सिर्फ़ इस डिवाइस पर सेव है — डेटाबेस ने अभी स्वीकार नहीं किया।") : "")
         + "</p>" + del + '</div><span class="dash-when">' + dashEsc(dashFmt(h.createdAtISO || h.createdAt)) + "</span></div>";
     }).join("") : '<p class="dash-empty">' + dashT(
-      "No hackathon applications yet. Apply above and your participation will show here with its status and date.",
+      dashHackathonLive()?"No hackathon applications yet. Apply above and your participation will show here with its status and date.":"No hackathon live right now, and no past participation on this account.",
       "अभी कोई हैकाथॉन आवेदन नहीं है। ऊपर आवेदन करो, तुम्हारी भागीदारी स्थिति और तारीख के साथ यहाँ दिखेगी।") + "</p>";
     document.getElementById("hackNote").textContent = (dashData && dashData.hackathons.error)
       ? dashT("Database could not be read for hackathon applications right now; device-saved applications for your account are shown.",
@@ -1754,6 +1825,11 @@ function dashMyHackApps(){
     var member = dashData && dashData.members.items.filter(function(m){ return dashOwns(m); })[0];
     return dashSafeName((member && member.name) || (dashUser && dashUser.displayName));
   }
+  document.getElementById("lbTabs").addEventListener("click", function(e){
+    var btn=e.target.closest?e.target.closest("[data-lb-filter]"):null;
+    if(!btn||btn.disabled) return;
+    lbFilter=btn.getAttribute("data-lb-filter"); dashRenderLeaderboard();
+  });
   document.getElementById("hackOpps").addEventListener("click", function(e){
     var arenaBtn = e.target.closest ? e.target.closest("[data-arena-open]") : null;
     if (arenaBtn) { location.hash = "#coding"; var c=document.getElementById("coding"); if(c) c.scrollIntoView({behavior:"smooth"}); return; }
@@ -1763,10 +1839,12 @@ function dashMyHackApps(){
     document.getElementById("hackForm").scrollIntoView({behavior:"smooth", block:"center"});
     setTimeout(function(){ document.getElementById("hackRole").focus(); }, 350);
   });
+  document.getElementById("hackToggleBtn").addEventListener("click", dashToggleHackathon);
   document.getElementById("hackForm").addEventListener("submit", function(e){
     e.preventDefault();
     var status = document.getElementById("hackStatus");
     if (!dashUser) { status.textContent = dashT("Login first to apply.", "आवेदन के लिए पहले लॉगिन करो।"); return; }
+    if (!dashHackathonLive()) { status.textContent = dashT("🔒 No hackathon live right now — opens when a hackathon starts.", "🔒 अभी कोई हैकाथॉन लाइव नहीं है — हैकाथॉन शुरू होने पर खुलेगा।"); return; }
     var name = "Hackathon Sprints";
     var link = document.getElementById("hackLink").value.trim();
     var presTitle = document.getElementById("hackPresTitle").value.trim();
@@ -2066,7 +2144,7 @@ function dashMyHackApps(){
     if (!gate || !content) return;
     appShellRender();
     document.getElementById("dashSub").textContent = dashT(
-      "After login, your hackathons, coding submissions, feedback and joining show here, with dates.",
+      "After login, Quiz & Coding Arenas is open. Your coding submissions, feedback and joining show here, with dates.",
       "लॉगिन के बाद यहाँ तुम्हारे हैकाथॉन, कोडिंग सबमिशन, प्रतिक्रिया और जुड़ने की जानकारी तारीख के साथ दिखेगी।");
     document.getElementById("dashGateTitle").textContent = dashT("Login first", "पहले लॉगिन करो");
     document.getElementById("dashGateText").textContent = dashT(
@@ -2263,7 +2341,8 @@ function dashMyHackApps(){
     });
   });
   window.addEventListener("cr-activity", function(){ if (dashUser) { dashClearCache(); dashLoad(); } });
-  document.addEventListener("cr-language-change", dashRender);
+  document.addEventListener("cr-language-change", function(){ dashRender(); dashRenderPublicHackathon(); });
+  dashFetchHackathonSetting().then(function(){ dashRenderPublicHackathon(); if(dashUser) dashRender(); });
   dashRender();
 })();
 </script>
@@ -2728,7 +2807,7 @@ var PAIRS=[
 ["Learn","सीखो"],["AI/ML, DSA, web development and cybersecurity — peer-led sessions where seniors and juniors learn side by side.","AI/ML, DSA, वेब डेवलपमेंट और साइबर सुरक्षा — साथियों द्वारा संचालित सत्र, जहाँ सीनियर और जूनियर साथ-साथ सीखते हैं।"],
 ["Ship","लॉन्च करो"],["Open-source contributions, public demos and projects like CampusFix AI that solve problems on our own campus.","ओपन-सोर्स योगदान, सार्वजनिक डेमो और CampusFix AI जैसे प्रोजेक्ट, जो हमारे अपने कैंपस की समस्याएँ हल करते हैं।"],
 ["Events & hackathons","कार्यक्रम और हैकाथॉन"],["Pick your battle.","अपना मुकाबला चुनो।"],
-["Two competitions are ON for now — Hackathon Sprints and Quiz &amp; Coding Arenas. Login to unlock them; other formats are locked and coming soon.","छह प्रारूप, एक नियम: जिज्ञासा लेकर आओ, कुछ बनाकर जाओ। सीज़न की तारीखें पहले सदस्यों को बताई जाती हैं — जल्दी शामिल होने के लिए नीचे जुड़ो।"],
+["Only Quiz &amp; Coding Arenas is ON for now — login to unlock it. Hackathon Sprints opens only when a hackathon is live; other formats are locked and coming soon.","अभी सिर्फ़ क्विज़ और कोडिंग एरीना चालू है — खोलने के लिए लॉगिन करो। हैकाथॉन स्प्रिंट सिर्फ़ हैकाथॉन लाइव होने पर खुलेगा; बाकी प्रारूप लॉक हैं और जल्द आ रहे हैं।"],
 ["Flagship","प्रमुख"],["24–48 hours, one problem statement, teams of builders, designers and presenters. Mentors on call, demos at the end, and a leaderboard that keeps everyone honest. This is the heart of Campus Rivals.","24–48 घंटे, एक समस्या, बिल्डर, डिज़ाइनर और प्रस्तुतकर्ताओं की टीमें। मेंटर उपलब्ध रहेंगे, अंत में डेमो होगा और लीडरबोर्ड सबको सक्रिय रखेगा। यही Campus Rivals का दिल है।"],
 ["24–48 hrs","24–48 घंटे"],["Teams","टीमें"],["Live demo","लाइव डेमो"],["All branches","सभी ब्रांच"],
 ["AI Build Days","AI बिल्ड डे"],["Hands-on Generative AI and ML sessions — prompts to prototypes in a single day, ending with a working mini-project.","प्रैक्टिकल जनरेटिव AI और ML सत्र — एक ही दिन में प्रॉम्प्ट से प्रोटोटाइप तक, अंत में चलता हुआ छोटा प्रोजेक्ट।"],
