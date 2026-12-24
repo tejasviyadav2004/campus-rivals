@@ -378,6 +378,25 @@ section,.band,main[id],div[id]{scroll-margin-top:136px}
 .dash-del{border:0;border-radius:10px;padding:8px 13px;font-weight:800;background:#fdecec;color:#b4232a;cursor:pointer}
 .dash-head{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .dash-avatar{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;background:var(--lime);color:#141a05;flex:none}
+.dash-admin-tools{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:6px}
+@media(min-width:700px){.dash-admin-tools{grid-template-columns:minmax(0,1fr) 230px}}
+.dash-admin-tools select{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 12px;font:inherit;font-weight:800}
+.dash-user{border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;background:var(--surface)}
+.dash-user-top{display:flex;gap:12px;align-items:flex-start}
+.dash-user-avatar{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--violet);color:#fff;font-weight:900;font-size:18px;flex:none}
+.dash-user h5{font-size:17px;margin:0 0 3px;overflow-wrap:anywhere}
+.dash-user-meta{color:var(--muted);font-size:13.5px;font-weight:650;line-height:1.55;margin:0;overflow-wrap:anywhere}
+.dash-user-counts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:14px 0 10px}
+@media(min-width:700px){.dash-user-counts{grid-template-columns:repeat(5,1fr)}}
+.dash-count{background:var(--surface-2);border-radius:13px;padding:10px;text-align:center}
+.dash-count b{display:block;font-size:21px;line-height:1.1}
+.dash-count span{color:var(--muted);font-size:11.5px;font-weight:800}
+.dash-user details{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.dash-user summary{cursor:pointer;font-weight:900;color:var(--violet)}
+.dash-work{margin:10px 0 0;padding:0;list-style:none}
+.dash-work li{display:flex;gap:9px;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.dash-work li:last-child{border-bottom:0}
+.dash-work small{color:var(--muted);font-weight:700;flex:none;text-align:right}
 
 @media(max-width:480px){.lang-label{font-size:10.5px}.lang-toggle button{padding:4px 10px}}
 
@@ -841,8 +860,22 @@ body.cr-app main{padding-top:8px}
         <div class="card" id="dashAdmin" style="padding:22px;margin-top:16px;display:none">
           <h3 style="font-size:22px;font-weight:900;margin:0 0 6px" id="dashAdminTitle">Admin control — all users &amp; activity</h3>
           <p style="color:var(--muted);margin:0 0 14px" id="dashAdminSub">Sab users, complaints, coding submissions aur feedback — yahin se control karo.</p>
-          <div class="field"><input id="dashAdminSearch" type="search" placeholder="Search name, email, title…" autocomplete="off"></div>
-          <h4 style="font-size:17px;font-weight:900;margin:16px 0 4px" id="dashUsersTitle">Members</h4>
+          <div class="dash-admin-tools">
+            <div class="field" style="margin:0"><input id="dashAdminSearch" type="search" placeholder="Search name, email, college or work…" autocomplete="off"></div>
+            <label style="font-weight:800;font-size:13px"><span id="dashSortLabel">Sort users</span>
+              <select id="dashAdminSort" aria-label="Sort users">
+                <option value="work">Most work first</option>
+                <option value="recent">Recently active</option>
+                <option value="joined">Newest joined</option>
+                <option value="complaints">Most complaints</option>
+                <option value="coding">Most coding</option>
+                <option value="feedback">Most feedback</option>
+                <option value="name">Name A–Z</option>
+              </select>
+            </label>
+          </div>
+          <div class="dash-stats" id="dashAdminStats"></div>
+          <h4 style="font-size:17px;font-weight:900;margin:16px 0 4px" id="dashUsersTitle">Users &amp; their work</h4>
           <div id="dashUsers"></div>
           <h4 style="font-size:17px;font-weight:900;margin:20px 0 4px" id="dashAllTitle">All activity</h4>
           <div id="dashAllActivity"></div>
@@ -1348,6 +1381,131 @@ body.cr-app main{padding-top:8px}
       + '<span class="dash-when">' + dashEsc(dashFmt(it.when)) + "</span></div>";
   }
 
+  function dashAdminUsers(data){
+    var byKey = {};
+    function keyFor(email, uid, fallback){
+      var e = String(email || "").trim().toLowerCase();
+      if (e) return "email:" + e;
+      if (uid) return "uid:" + uid;
+      return fallback || "unknown";
+    }
+    function ensure(email, uid, fallback){
+      var key = keyFor(email, uid, fallback);
+      if (!byKey[key]) byKey[key] = {
+        key:key, name:"", email:String(email || "").trim(), uid:uid || "", college:"", skills:"",
+        interests:[], member:null, joined:null, lastActivity:null,
+        complaints:[], coding:[], feedback:[], work:[]
+      };
+      var u = byKey[key];
+      if (!u.email && email) u.email = String(email).trim();
+      if (!u.uid && uid) u.uid = uid;
+      return u;
+    }
+    function touch(u, when){
+      var d = dashDate(when);
+      if (d && (!u.lastActivity || d > u.lastActivity)) u.lastActivity = d;
+    }
+    (data.members.items || []).forEach(function(m){
+      var u = ensure(m.email, m.uid, "member:" + (m.__id || ""));
+      u.member = m;
+      if (m.name) u.name = m.name;
+      if (m.college) u.college = m.college;
+      if (m.skills) u.skills = m.skills;
+      if (m.interests && m.interests.length) u.interests = m.interests;
+      var joined = dashDate(m.createdAtISO || m.createdAt);
+      if (joined && (!u.joined || joined < u.joined)) u.joined = joined;
+      touch(u, joined);
+    });
+    (data.complaints.items || []).forEach(function(c){
+      var u = ensure(c.email, c.uid, "unknown");
+      if (!u.name && c.name) u.name = c.name;
+      if (!u.college && c.branch) u.college = c.branch;
+      u.complaints.push(c);
+      u.work.push({type:"complaint", icon:"🛠️", when:c.dateISO || c.createdAtISO || c.date,
+        title:c.title || c.id || dashT("Complaint", "शिकायत"),
+        detail:(c.id || "") + " · " + (c.status || "Pending") + ((c.building || c.location) ? " · " + [c.building, c.location].filter(Boolean).join(", ") : "")});
+      touch(u, c.dateISO || c.createdAtISO || c.date);
+    });
+    (data.coding.items || []).forEach(function(c){
+      if (c.__local) return; /* admin totals use database records, not this device's local copies */
+      var u = ensure(c.email, c.uid, "unknown");
+      if (!u.name && c.name) u.name = c.name;
+      u.coding.push(c);
+      u.work.push({type:"coding", icon:"💻", when:c.createdAtISO,
+        title:(c.problem || dashT("Coding submission", "कोडिंग सबमिशन")) + (c.language ? " (" + c.language + ")" : ""),
+        detail:dashT("Score", "स्कोर") + ": " + (c.score == null ? "—" : c.score) + "/" + (c.total == null ? "—" : c.total)});
+      touch(u, c.createdAtISO);
+    });
+    (data.feedback.items || []).forEach(function(f){
+      var u = ensure(f.email, f.uid, "unknown");
+      if (!u.name && f.name) u.name = f.name;
+      u.feedback.push(f);
+      u.work.push({type:"feedback", icon:"💬", when:f.createdAtISO,
+        title:(f.type || dashT("Feedback", "प्रतिक्रिया")) + " · " + (f.rating == null ? "—" : f.rating) + "★",
+        detail:String(f.message || "").slice(0, 160)});
+      touch(u, f.createdAtISO);
+    });
+    return Object.keys(byKey).map(function(k){
+      var u = byKey[k];
+      u.totalWork = u.complaints.length + u.coding.length + u.feedback.length;
+      u.openComplaints = u.complaints.filter(function(c){
+        return ["Resolved", "Closed", "Expired"].indexOf(c.status || "Pending") < 0;
+      }).length;
+      u.resolvedComplaints = u.complaints.filter(function(c){ return c.status === "Resolved"; }).length;
+      var scored = u.coding.filter(function(c){ return c.total > 0 && c.score != null; });
+      u.codingScore = scored.length ? Math.round(scored.reduce(function(sum, c){ return sum + (Number(c.score) / Number(c.total)); }, 0) / scored.length * 100) : null;
+      var rated = u.feedback.filter(function(f){ return f.rating != null && !isNaN(Number(f.rating)); });
+      u.avgRating = rated.length ? (rated.reduce(function(sum, f){ return sum + Number(f.rating); }, 0) / rated.length).toFixed(1) : null;
+      if (!u.name) u.name = u.email ? u.email.split("@")[0] : dashT("Unknown user (no email recorded)", "अज्ञात उपयोगकर्ता (ईमेल दर्ज नहीं)");
+      u.work.sort(function(a, b){
+        var da = dashDate(a.when), db = dashDate(b.when);
+        return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
+      });
+      u.searchText = [u.name, u.email, u.college, u.skills, (u.interests || []).join(" ")]
+        .concat(u.work.map(function(w){ return w.title + " " + w.detail; })).join(" ").toLowerCase();
+      return u;
+    });
+  }
+  function dashUserCard(u){
+    var role = u.email && u.email.toLowerCase() === ADMIN_EMAIL
+      ? dashT("Admin", "एडमिन")
+      : (u.member ? dashT("Participant", "प्रतिभागी") : dashT("Activity only — no member record", "सिर्फ़ गतिविधि — सदस्य रिकॉर्ड नहीं"));
+    var meta = [];
+    meta.push(u.email || dashT("Email not recorded", "ईमेल दर्ज नहीं"));
+    if (u.college) meta.push(u.college);
+    if (u.skills) meta.push(dashT("Skills", "कौशल") + ": " + u.skills);
+    if (u.interests && u.interests.length) meta.push(dashT("Interests", "रुचियाँ") + ": " + u.interests.join(", "));
+    meta.push(dashT("Joined", "जुड़े") + ": " + (u.joined ? dashFmt(u.joined) : dashT("not recorded", "दर्ज नहीं")));
+    meta.push(dashT("Last activity", "आखिरी गतिविधि") + ": " + (u.lastActivity ? dashFmt(u.lastActivity) : dashT("none yet", "अभी कोई नहीं")));
+    if (u.codingScore != null) meta.push(dashT("Coding score average", "कोडिंग स्कोर औसत") + ": " + u.codingScore + "%");
+    if (u.avgRating != null) meta.push(dashT("Feedback rating average", "प्रतिक्रिया रेटिंग औसत") + ": " + u.avgRating + "★");
+    var counts = [
+      [u.totalWork, dashT("Total work", "कुल काम")],
+      [u.complaints.length, dashT("Complaints", "शिकायतें")],
+      [u.coding.length, dashT("Coding", "कोडिंग")],
+      [u.feedback.length, dashT("Feedback", "प्रतिक्रिया")],
+      [u.openComplaints + " / " + u.resolvedComplaints, dashT("Open / resolved", "खुली / हल")]
+    ];
+    var work = u.work.length ? '<details><summary>' + dashT("View this user's work", "इस उपयोगकर्ता का काम देखें")
+      + " (" + u.work.length + ')</summary><ul class="dash-work">'
+      + u.work.map(function(w){
+          return "<li><span>" + w.icon + " <b>" + dashEsc(w.title) + "</b>"
+            + (w.detail ? "<br><span style=\"color:var(--muted)\">" + dashEsc(w.detail) + "</span>" : "")
+            + "</span><small>" + dashEsc(dashFmt(w.when)) + "</small></li>";
+        }).join("") + "</ul></details>"
+      : '<p class="dash-note">' + dashT("No complaints, coding submissions or feedback from this user yet.", "इस उपयोगकर्ता की अभी कोई शिकायत, कोडिंग सबमिशन या प्रतिक्रिया नहीं है।") + "</p>";
+    var remove = u.member
+      ? '<div class="dash-ctl"><button type="button" class="dash-del" data-dash-del="members|' + dashEsc(u.member.__id) + '">'
+        + dashT("Remove member", "सदस्य हटाओ") + "</button></div>"
+      : "";
+    return '<article class="dash-user"><div class="dash-user-top"><span class="dash-user-avatar">'
+      + dashEsc(String(u.name || "?").slice(0, 1).toUpperCase()) + '</span><div style="flex:1;min-width:0"><h5>'
+      + dashEsc(u.name) + '<span class="dash-pill">' + dashEsc(role) + '</span></h5><p class="dash-user-meta">'
+      + dashEsc(meta.join(" · ")) + '</p></div></div><div class="dash-user-counts">'
+      + counts.map(function(c){ return '<div class="dash-count"><b>' + dashEsc(c[0]) + "</b><span>" + dashEsc(c[1]) + "</span></div>"; }).join("")
+      + "</div>" + work + remove + "</article>";
+  }
+
   var appWasLoggedIn = false;
   function appShellRender(){
     var shell = document.getElementById("appShell");
@@ -1444,24 +1602,52 @@ body.cr-app main{padding-top:8px}
     document.getElementById("dashAdminSub").textContent = dashT(
       "Every member, complaint, coding submission and feedback — control it all from here.",
       "हर सदस्य, शिकायत, कोडिंग सबमिशन और प्रतिक्रिया — सब यहीं से नियंत्रित करो।");
-    document.getElementById("dashUsersTitle").textContent = dashT("Members", "सदस्य") + " (" + dashData.members.items.length + ")";
+    var allUsers = dashAdminUsers(dashData);
+    var totalWork = allUsers.reduce(function(sum, u){ return sum + u.totalWork; }, 0);
+    document.getElementById("dashAdminStats").innerHTML = [
+      [allUsers.length, dashT("Users found", "मिले उपयोगकर्ता")],
+      [dashData.members.items.length, dashT("Members", "सदस्य")],
+      [totalWork, dashT("Total work records", "कुल काम रिकॉर्ड")],
+      [allUsers.filter(function(u){ return u.totalWork > 0; }).length, dashT("Active users", "सक्रिय उपयोगकर्ता")]
+    ].map(function(st){
+      return '<div class="dash-stat"><b>' + dashEsc(st[0]) + "</b><span>" + dashEsc(st[1]) + "</span></div>";
+    }).join("");
+    document.getElementById("dashSortLabel").textContent = dashT("Sort users", "उपयोगकर्ता क्रम");
+    var sortEl = document.getElementById("dashAdminSort");
+    var sortLabels = {
+      work:dashT("Most work first", "सबसे ज़्यादा काम पहले"),
+      recent:dashT("Recently active", "हाल में सक्रिय"),
+      joined:dashT("Newest joined", "नए जुड़े पहले"),
+      complaints:dashT("Most complaints", "सबसे ज़्यादा शिकायतें"),
+      coding:dashT("Most coding", "सबसे ज़्यादा कोडिंग"),
+      feedback:dashT("Most feedback", "सबसे ज़्यादा प्रतिक्रिया"),
+      name:dashT("Name A–Z", "नाम A–Z")
+    };
+    Array.prototype.forEach.call(sortEl.options, function(opt){ opt.textContent = sortLabels[opt.value] || opt.textContent; });
+    document.getElementById("dashAdminSearch").placeholder = dashT(
+      "Search name, email, college or work…", "नाम, ईमेल, कॉलेज या काम खोजो…");
     document.getElementById("dashAllTitle").textContent = dashT("All activity", "सारी गतिविधि");
-    var q = (document.getElementById("dashAdminSearch").value || "").toLowerCase();
+    var q = (document.getElementById("dashAdminSearch").value || "").trim().toLowerCase();
     function matches(text){ return !q || String(text || "").toLowerCase().indexOf(q) >= 0; }
-    var users = dashData.members.items.filter(function(m){
-      return matches((m.name || "") + " " + (m.email || "") + " " + (m.college || ""));
-    }).sort(function(a, b){
-      var da = dashDate(a.createdAtISO || a.createdAt), db = dashDate(b.createdAtISO || b.createdAt);
-      return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
+    var users = allUsers.filter(function(u){ return matches(u.searchText); });
+    var sortBy = sortEl.value || "work";
+    users.sort(function(a, b){
+      if (sortBy === "name") return String(a.name).localeCompare(String(b.name));
+      if (sortBy === "joined") return (b.joined ? b.joined.getTime() : 0) - (a.joined ? a.joined.getTime() : 0);
+      if (sortBy === "recent") return (b.lastActivity ? b.lastActivity.getTime() : 0) - (a.lastActivity ? a.lastActivity.getTime() : 0);
+      var av = sortBy === "complaints" ? a.complaints.length
+        : sortBy === "coding" ? a.coding.length
+        : sortBy === "feedback" ? a.feedback.length : a.totalWork;
+      var bv = sortBy === "complaints" ? b.complaints.length
+        : sortBy === "coding" ? b.coding.length
+        : sortBy === "feedback" ? b.feedback.length : b.totalWork;
+      return (bv - av) || ((b.lastActivity ? b.lastActivity.getTime() : 0) - (a.lastActivity ? a.lastActivity.getTime() : 0))
+        || String(a.name).localeCompare(String(b.name));
     });
-    document.getElementById("dashUsers").innerHTML = users.length ? users.map(function(m){
-      return '<div class="dash-item"><span class="dash-ic">👤</span><div style="flex:1;min-width:0"><h4>'
-        + dashEsc(m.name || "—") + '</h4><p>' + dashEsc(m.email || "") + (m.college ? " · " + dashEsc(m.college) : "")
-        + ((m.interests && m.interests.length) ? " · " + dashEsc(m.interests.join(", ")) : "") + "</p>"
-        + '<div class="dash-ctl"><button type="button" class="dash-del" data-dash-del="members|' + dashEsc(m.__id) + '">'
-        + dashT("Remove member", "सदस्य हटाओ") + '</button></div></div>'
-        + '<span class="dash-when">' + dashEsc(dashFmt(m.createdAtISO || m.createdAt)) + "</span></div>";
-    }).join("") : '<p class="dash-empty">' + dashT("No members found.", "कोई सदस्य नहीं मिला।") + "</p>";
+    document.getElementById("dashUsersTitle").textContent = dashT("Users & their work", "उपयोगकर्ता और उनका काम")
+      + " (" + users.length + (q ? " / " + allUsers.length : "") + ")";
+    document.getElementById("dashUsers").innerHTML = users.length ? users.map(dashUserCard).join("")
+      : '<p class="dash-empty">' + dashT("No users found for this search.", "इस खोज के लिए कोई उपयोगकर्ता नहीं मिला।") + "</p>";
     var all = dashActivityItems(dashData, true).filter(function(it){
       return matches(it.title + " " + it.detail);
     });
@@ -1506,6 +1692,7 @@ body.cr-app main{padding-top:8px}
     if (crAuth) crAuth.signOut().then(function(){ joinMsg(true, dashT("Logged out.", "लॉगआउट हो गया।")); });
   });
   document.getElementById("dashAdminSearch").addEventListener("input", dashRender);
+  document.getElementById("dashAdminSort").addEventListener("change", dashRender);
   document.getElementById("dashboard").addEventListener("change", function(e){
     var sel = e.target.closest ? e.target.closest("[data-dash-status]") : null;
     if (!sel || !dashIsAdmin() || !crDb) return;
