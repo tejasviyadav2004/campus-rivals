@@ -280,6 +280,12 @@ section{padding:64px 0}
   padding:10px 16px;font-weight:700;font-size:14px;min-height:44px;
 }
 .interest.on{background:var(--lime);border-color:var(--lime);color:#141a05}
+.auth-tabs{display:flex;gap:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:5px;margin-bottom:24px}
+.auth-tab{flex:1;min-height:46px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-weight:800}
+.auth-tab.on{background:var(--lime);color:#141a05}
+.auth-panel{display:none}.auth-panel.on{display:block}
+.auth-switch{margin-top:16px;color:var(--muted);font-size:14.5px;text-align:center}
+.auth-switch button{border:0;background:none;color:var(--violet);font-weight:800;padding:4px}
 .msg-preview{
   background:var(--surface-2);border:1.5px dashed var(--line);border-radius:16px;
   padding:16px 18px;font-size:15px;color:var(--muted);white-space:pre-wrap;margin-bottom:18px;min-height:74px;
@@ -331,7 +337,7 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
         <a href="#campusfix">CampusFix AI</a>
         <a href="#founder">Founder</a>
       </div>
-      <a class="btn btn-lime btn-sm nav-cta" href="#join">Join us</a>
+      <a class="btn btn-lime btn-sm nav-cta" href="#join">Login / Register</a>
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
@@ -341,7 +347,7 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
       <a href="#events">Events</a>
       <a href="#campusfix">CampusFix AI</a>
       <a href="#founder">Founder</a>
-      <a href="#join">Join us</a>
+      <a href="#join">Login / Register</a>
     </div>
   </div>
 </header>
@@ -620,45 +626,63 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
         <p style="color:var(--muted);font-size:17.5px;margin:0">Tell us who you are and what you want to build. We will match you with a team before the next sprint — no experience needed, just intent.</p>
         <ol class="join-steps">
           <li><span class="s-num">1</span><div><b>Fill the card</b><p>Your name, college and interests — takes 20 seconds.</p></div></li>
-          <li><span class="s-num">2</span><div><b>Register online</b><p>Tap Register — your details save straight to our database.</p></div></li>
+          <li><span class="s-num">2</span><div><b>Register / Login</b><p>Register tab se account banao, phir kabhi bhi Login tab se andar aao.</p></div></li>
           <li><span class="s-num">3</span><div><b>You are in</b><p>We will reach out before the next sprint. That is it — you are in the arena.</p></div></li>
         </ol>
       </div>
-      <div class="join-card reveal">
-        <div class="field">
-          <label for="joinName">Your name</label>
-          <input id="joinName" type="text" placeholder="e.g. Aarav Singh" autocomplete="name">
+      <div class="join-card reveal" id="authCard">
+        <div class="auth-tabs" role="tablist" aria-label="Login or Register">
+          <button class="auth-tab on" id="tabLogin" type="button" role="tab" aria-selected="true">Login</button>
+          <button class="auth-tab" id="tabRegister" type="button" role="tab" aria-selected="false">Register</button>
         </div>
-        <div class="field">
-          <label for="joinEmail">Email</label>
-          <input id="joinEmail" type="email" placeholder="e.g. aarav@gmail.com" autocomplete="email">
+
+        <div class="auth-panel on" id="panelLogin">
+          <div class="field">
+            <label for="loginEmail">Email</label>
+            <input id="loginEmail" type="email" placeholder="e.g. aarav@gmail.com" autocomplete="email">
+          </div>
+          <div class="field">
+            <label for="loginPassword">Password</label>
+            <input id="loginPassword" type="password" placeholder="Your password" autocomplete="current-password">
+          </div>
+          <div class="join-actions">
+            <button class="btn btn-lime" id="loginBtn" type="button" style="flex:1">Login karo</button>
+            <button class="btn btn-ghost" id="logoutBtn" type="button" style="display:none">Logout</button>
+          </div>
+          <p class="auth-switch">Account nahi hai? <button type="button" data-auth-switch="register">Register karo</button></p>
         </div>
-        <div class="field">
-          <label for="joinCollege">College &amp; branch</label>
-          <input id="joinCollege" type="text" placeholder="e.g. Goel Institute, B.Tech CSE 1st year">
-        </div>
-        <div class="field">
-          <label for="joinSkills">Skills (optional)</label>
-          <input id="joinSkills" type="text" placeholder="e.g. Python, HTML/CSS, Figma">
-        </div>
-        <div class="field">
-          <label id="interestLabel">I want to…</label>
-          <div class="interests" id="interestRow" role="group" aria-labelledby="interestLabel"></div>
-        </div>
-        <div class="msg-preview" id="msgPreview" aria-live="polite"></div>
-        <div class="join-actions">
-          <button class="btn btn-lime" id="joinSubmitBtn" type="button">Register / Join karo</button>
-          <button class="btn btn-ghost" id="copyBtn" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            Copy join message
-          </button>
-          <a class="btn btn-ghost" href="https://www.linkedin.com/in/tejasvi-yadav-a28521437" target="_blank" rel="noopener">Message on LinkedIn</a>
+
+        <div class="auth-panel" id="panelRegister">
+          <div class="field">
+            <label for="joinName">Your name</label>
+            <input id="joinName" type="text" placeholder="e.g. Aarav Singh" autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="joinEmail">Email</label>
+            <input id="joinEmail" type="email" placeholder="e.g. aarav@gmail.com" autocomplete="email">
+          </div>
+          <div class="field">
+            <label for="joinPassword">Password</label>
+            <input id="joinPassword" type="password" placeholder="Kam se kam 6 characters" autocomplete="new-password">
+          </div>
+          <div class="field">
+            <label for="joinCollege">College &amp; branch</label>
+            <input id="joinCollege" type="text" placeholder="e.g. Goel Institute, B.Tech CSE 1st year">
+          </div>
+          <div class="field">
+            <label for="joinSkills">Skills (optional)</label>
+            <input id="joinSkills" type="text" placeholder="e.g. Python, HTML/CSS, Figma">
+          </div>
+          <div class="field">
+            <label id="interestLabel">I want to…</label>
+            <div class="interests" id="interestRow" role="group" aria-labelledby="interestLabel"></div>
+          </div>
+          <div class="join-actions">
+            <button class="btn btn-lime" id="joinSubmitBtn" type="button" style="flex:1">Register karo</button>
+          </div>
+          <p class="auth-switch">Pehle se account hai? <button type="button" data-auth-switch="login">Login karo</button></p>
         </div>
         <p id="joinStatus" aria-live="polite" style="display:none;font-weight:700;margin-top:14px"></p>
-        <p class="copy-ok" id="copyOk">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-          Copied — now paste it into your message to us.
-        </p>
       </div>
     </div>
   </section>
@@ -698,6 +722,7 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
 (function(){
   "use strict";
@@ -770,24 +795,11 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
   var interestRow = document.getElementById("interestRow");
   var nameInput = document.getElementById("joinName");
   var collegeInput = document.getElementById("joinCollege");
-  var preview = document.getElementById("msgPreview");
   var emailInput = document.getElementById("joinEmail");
   var skillsInput = document.getElementById("joinSkills");
   var joinBtn = document.getElementById("joinSubmitBtn");
   var joinStatus = document.getElementById("joinStatus");
-  var copyBtn = document.getElementById("copyBtn");
-  var copyOk = document.getElementById("copyOk");
 
-  function buildMessage(){
-    var name = nameInput.value.trim() || "[your name]";
-    var college = collegeInput.value.trim();
-    var picks = interests.filter(function(i){ return chosen[i]; });
-    var lines = ["Hi Tejasvi! I am " + name + (college ? " from " + college : "") + "."];
-    lines.push("I want to join Campus Rivals" + (picks.length ? " — interested in " + picks.join(", ") + "." : "."));
-    lines.push("Please add me to the community and match me with a team for the next sprint.");
-    return lines.join("\n");
-  }
-  function refreshPreview(){ preview.textContent = buildMessage(); }
 
   interests.forEach(function(name){
     var b = document.createElement("button");
@@ -799,13 +811,9 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
       chosen[name] = !chosen[name];
       b.classList.toggle("on", !!chosen[name]);
       b.setAttribute("aria-pressed", chosen[name] ? "true" : "false");
-      refreshPreview();
     });
     interestRow.appendChild(b);
   });
-  nameInput.addEventListener("input", refreshPreview);
-  collegeInput.addEventListener("input", refreshPreview);
-  refreshPreview();
 
 
   /* member registration -> Firestore 'members' collection */
@@ -817,27 +825,72 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
     joinStatus.style.color = ok ? "var(--lime-ink)" : "#c0392b";
     joinStatus.textContent = text;
   }
+
+  /* Login / Register tabs */
+  var tabLogin=document.getElementById("tabLogin"), tabRegister=document.getElementById("tabRegister");
+  var panelLogin=document.getElementById("panelLogin"), panelRegister=document.getElementById("panelRegister");
+  function showAuth(which){
+    var login = which !== "register";
+    tabLogin.classList.toggle("on", login); tabRegister.classList.toggle("on", !login);
+    tabLogin.setAttribute("aria-selected", login?"true":"false");
+    tabRegister.setAttribute("aria-selected", !login?"true":"false");
+    panelLogin.classList.toggle("on", login); panelRegister.classList.toggle("on", !login);
+  }
+  tabLogin.addEventListener("click", function(){ showAuth("login"); });
+  tabRegister.addEventListener("click", function(){ showAuth("register"); });
+  document.querySelectorAll("[data-auth-switch]").forEach(function(b){
+    b.addEventListener("click", function(){ showAuth(b.getAttribute("data-auth-switch")); });
+  });
+  if (location.hash === "#register") showAuth("register");
+
+  var crAuth = null;
+  try { if (window.firebase && firebase.auth) crAuth = firebase.auth(); } catch(e) { crAuth = null; }
+  var loginBtn=document.getElementById("loginBtn"), logoutBtn=document.getElementById("logoutBtn");
+  if (crAuth) crAuth.onAuthStateChanged(function(user){
+    logoutBtn.style.display = user ? "" : "none";
+    if (user) joinMsg(true, "Login ho gaya: " + (user.email || "") + " — Welcome to Campus Rivals!");
+  });
+  loginBtn.addEventListener("click", function(){
+    var email=document.getElementById("loginEmail").value.trim();
+    var pass=document.getElementById("loginPassword").value;
+    if (!email || !pass) { joinMsg(false, "Email aur password bharo / Please fill email and password."); return; }
+    if (!crAuth) { joinMsg(false, "Login abhi connect nahi ho paya. Thodi der baad try karo."); return; }
+    loginBtn.disabled=true; joinMsg(true, "Login ho raha hai…");
+    crAuth.signInWithEmailAndPassword(email, pass).then(function(){
+      loginBtn.disabled=false;
+    }).catch(function(e){
+      loginBtn.disabled=false; console.warn("Login failed", e);
+      joinMsg(false, "Login nahi hua — email/password check karo, ya pehle Register karo.");
+    });
+  });
+  logoutBtn.addEventListener("click", function(){
+    if (crAuth) crAuth.signOut().then(function(){ joinMsg(true, "Logout ho gaya."); });
+  });
+
   joinBtn.addEventListener("click", function(){
     var name = nameInput.value.trim();
     var email = emailInput.value.trim();
     var college = collegeInput.value.trim();
     var skills = skillsInput.value.trim();
     var picks = interests.filter(function(i){ return chosen[i]; });
-    if (!name || !email || !college) {
-      joinMsg(false, "Naam, email aur college bharo / Please fill name, email and college.");
+    var password = document.getElementById("joinPassword").value;
+    if (!name || !email || !college || !password) {
+      joinMsg(false, "Naam, email, password aur college bharo / Please fill name, email, password and college.");
       return;
     }
+    if (password.length < 6) { joinMsg(false, "Password kam se kam 6 characters ka rakho."); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       joinMsg(false, "Sahi email daalo / Please enter a valid email.");
       return;
     }
     if (!crDb) {
-      joinMsg(false, "Database abhi connect nahi ho paya. Neeche wala message copy karke bhej do / Database could not connect — please copy the message below and send it to us.");
+      joinMsg(false, "Database abhi connect nahi ho paya. Thodi der baad try karo.");
       return;
     }
     joinBtn.disabled = true;
-    joinMsg(true, "Save ho raha hai… / Saving…");
-    crDb.collection("members").add({
+    joinMsg(true, "Account ban raha hai… / Creating your account…");
+    var authStep = crAuth ? crAuth.createUserWithEmailAndPassword(email, password) : Promise.resolve(null);
+    authStep.then(function(){ return crDb.collection("members").add({
       name: name.slice(0,100),
       email: email.slice(0,150),
       college: college.slice(0,200),
@@ -846,38 +899,17 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
       source: "campus-rivals-website",
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       createdAtISO: new Date().toISOString()
-    }).then(function(){
+    }); }).then(function(){
       joinBtn.disabled = false;
-      joinMsg(true, "Badhaai ho " + name + "! Tum Campus Rivals ke member ban gaye. / Welcome to Campus Rivals — you are registered!");
+      joinMsg(true, "Badhaai ho " + name + "! Account ban gaya aur tum Campus Rivals ke member ban gaye. / Welcome to Campus Rivals!");
       nameInput.value = ""; emailInput.value = ""; collegeInput.value = ""; skillsInput.value = "";
-      refreshPreview();
     }).catch(function(e){
       joinBtn.disabled = false;
       console.warn("Member registration failed", e);
-      joinMsg(false, "Registration abhi save nahi ho paya (database rules setup pending ho sakta hai). Neeche wala message copy karke bhej do / Registration could not be saved yet — please copy the message below and send it to us.");
+      joinMsg(false, "Registration nahi ho paya — email pehle se registered ho sakta hai, to Login try karo.");
     });
   });
 
-  copyBtn.addEventListener("click", function(){
-    var msg = buildMessage();
-    function done(){
-      copyOk.classList.add("show");
-      setTimeout(function(){ copyOk.classList.remove("show"); }, 4000);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(msg).then(done).catch(function(){ fallback(); });
-    } else { fallback(); }
-    function fallback(){
-      var ta = document.createElement("textarea");
-      ta.value = msg;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand("copy"); done(); } catch(e) { /* preview stays selectable */ }
-      document.body.removeChild(ta);
-    }
-  });
 })();
 </script>
 
