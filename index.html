@@ -1754,7 +1754,7 @@ body.auth-open{overflow:hidden}
     crPresenceWrite(true,crPresence.user);
     crPresence.timer=setInterval(function(){
       if(crPresence.user&&!document.hidden)crPresenceWrite(true,crPresence.user);
-    },45000);
+    },120000);
   }
   document.addEventListener("visibilitychange",function(){
     if(crPresence.user)crPresenceWrite(!document.hidden,crPresence.user);
@@ -1775,7 +1775,7 @@ body.auth-open{overflow:hidden}
     var d=dashDate(p.lastSeenISO||p.lastSeen);return d?d.getTime():0;
   }
   function crIsOnline(p){
-    return !!(p&&p.online&&(Date.now()-crPresenceTime(p)<120000));
+    return !!(p&&p.online&&(Date.now()-crPresenceTime(p)<180000));
   }
   function crPresenceFor(email,uid){
     var e=String(email||"").toLowerCase();
@@ -1836,6 +1836,18 @@ body.auth-open{overflow:hidden}
     (team.applications||[]).forEach(function(h){add({uid:h.uid,email:h.email,name:h.name||h.applicantName,role:h.role});});
     return out;
   }
+  function crTeamPresence(t){
+    var members=(t&&t.__members)||crTeamMembers(t||{});
+    var present=members.filter(function(m){return crIsOnline(crPresenceFor(m.email,m.uid));}).length;
+    return {present:present,total:members.length,isPresent:present>0};
+  }
+  function crTeamPresenceBadge(t){
+    if(t&&t.__solo)return '<span class="dash-pill">'+dashT("Solo — not counted in Teams","सोलो — टीमों में गिना नहीं")+'</span>';
+    var p=crTeamPresence(t);
+    return '<span class="dash-pill">'+(p.isPresent
+      ?dashT("🟢 Present","🟢 उपस्थित"):dashT("⚪ Absent","⚪ अनुपस्थित"))
+      +" · "+p.present+"/"+p.total+" "+dashT("members present","सदस्य उपस्थित")+'</span>';
+  }
   function crCodingPointsFor(members){
     if(!dashData||!dashData.coding)return 0;
     var pts=0;
@@ -1890,6 +1902,7 @@ body.auth-open{overflow:hidden}
     });
     return order.map(function(k){
       var t=map[k];t.__members=crTeamMembers(t);t.__points=crCodingPointsFor(t.__members);
+      var tp=crTeamPresence(t);t.__presentCount=tp.present;t.__memberTotal=tp.total;t.__isPresent=tp.isPresent;
       return t;
     }).sort(function(a,b){
       return ((a.__solo?1:0)-(b.__solo?1:0))||(b.__points-a.__points)||String(a.name).localeCompare(String(b.name));
@@ -1925,7 +1938,8 @@ body.auth-open{overflow:hidden}
     var pres=dashSafeLink(t.presentationLink),demo=dashSafeLink(t.demoLink);
     return '<article class="team-card"><h4>'+crEscX(t.name||dashT("Team","टीम"))
       +(t.code?' <span class="dash-pill">'+crEscX(t.code)+'</span>':"")
-      +'<span class="dash-pill">'+crEscX(t.status||"Active")+'</span></h4>'
+      +'<span class="dash-pill">'+crEscX(t.status||"Active")+'</span>'
+      +(crAdminX()?crTeamPresenceBadge(t):"")+'</h4>'
       +'<p><b>'+dashT("Leader","लीडर")+':</b> '+crEscX(t.leaderName||"—")
       +(t.leaderEmail?" · "+crEscX(t.leaderEmail):"")
       +'<br><b>'+dashT("Members","सदस्य")+' ('+members.length+'):</b> '
@@ -2002,14 +2016,19 @@ body.auth-open{overflow:hidden}
     var parts=crParticipants();
     var online=parts.filter(function(u){return u.online;}).length;
     var teams=crAdminTeams();
-    var realTeams=teams.filter(function(t){return !t.__solo;}).length;
+    var realTeamList=teams.filter(function(t){return !t.__solo;});
+    var realTeams=realTeamList.length;
+    var teamsPresent=realTeamList.filter(function(t){return t.__isPresent;}).length;
+    var teamsAbsent=realTeams-teamsPresent;
     var summary=document.getElementById("adminTopSummary");
     if(summary){
       summary.innerHTML=[
         [parts.length,dashT("Total participants","कुल प्रतिभागी")],
         [online,dashT("🟢 Online now","🟢 अभी ऑनलाइन")],
         [parts.length-online,dashT("⚪ Offline","⚪ ऑफ़लाइन")],
-        [realTeams,dashT("Teams","टीमें")],
+        [realTeams,dashT("Total Teams","कुल टीमें")],
+        [teamsPresent,dashT("🟢 Teams Present","🟢 टीमें उपस्थित")],
+        [teamsAbsent,dashT("⚪ Teams Absent","⚪ टीमें अनुपस्थित")],
         [dashHackathonLive()?dashT("ON","चालू"):dashT("OFF","बंद"),dashT("Hackathon status","हैकाथॉन स्थिति")]
       ].map(function(st){
         return '<div class="dash-stat"><b>'+crEscX(st[0])+'</b><span>'+crEscX(st[1])+'</span></div>';
@@ -2020,11 +2039,12 @@ body.auth-open{overflow:hidden}
       pNote.textContent=(crPresence.error||crPresence.writeError)
         ?dashT("Presence database could not be read/written right now (Firestore rules for presence/<uid> are needed), so online/offline may be incomplete.",
                "उपस्थिति डेटाबेस अभी नहीं पढ़ा/लिखा जा सका (presence/<uid> के लिए Firestore नियम चाहिए), इसलिए ऑनलाइन/ऑफ़लाइन अधूरा हो सकता है।")
-        :dashT("Online = active in the last 2 minutes. Presence updates about every 45 seconds while logged in.",
-               "ऑनलाइन = पिछले 2 मिनट में सक्रिय। लॉगिन रहने पर उपस्थिति लगभग हर 45 सेकंड में अपडेट होती है।");
+        :dashT("Online = active in the last 3 minutes (presence updates every 2 minutes while the tab is visible, to save free quota). Team Present = at least 1 member online; Absent = no member online. Solo entries are not counted as teams.",
+               "ऑनलाइन = पिछले 3 मिनट में सक्रिय (मुफ़्त कोटा बचाने के लिए उपस्थिति हर 2 मिनट में, सिर्फ़ टैब दिखने पर, अपडेट होती है)। टीम उपस्थित = कम से कम 1 सदस्य ऑनलाइन; अनुपस्थित = कोई सदस्य ऑनलाइन नहीं। सोलो एंट्री टीमें नहीं गिनी जातीं।");
     }
     var teamsTitle=document.getElementById("adminTeamsTitle");
-    if(teamsTitle)teamsTitle.textContent=dashT("👥 Teams","👥 टीमें")+" ("+realTeams+")";
+    if(teamsTitle)teamsTitle.textContent=dashT("👥 Teams","👥 टीमें")+" ("+realTeams+") · "
+      +dashT("Present ","उपस्थित ")+teamsPresent+" · "+dashT("Absent ","अनुपस्थित ")+teamsAbsent;
     var teamsBox=document.getElementById("adminTeams");
     if(teamsBox){
       teamsBox.innerHTML=teams.length?'<div class="team-grid">'+teams.map(crTeamCardHtml).join("")+"</div>"
@@ -2144,7 +2164,12 @@ body.auth-open{overflow:hidden}
     var hackBoard=apps.map(function(h){
       return {name:h.name||h.applicantName||h.email||"—",points:dashHackPoints(h),status:h.status||"Applied"};
     }).sort(function(a,b){return b.points-a.points;});
+    var realTeamList=teams.filter(function(t){return !t.__solo;});
+    var teamsPresent=realTeamList.filter(function(t){return t.__isPresent;}).length;
     return {generatedAt:new Date(),parts:parts,online:online,teams:teams,apps:apps,
+      totalTeams:realTeamList.length,teamsPresent:teamsPresent,
+      teamsAbsent:realTeamList.length-teamsPresent,
+      soloEntries:teams.length-realTeamList.length,
       start:dates[0]||null,end:dates[dates.length-1]||null,board:board,hackBoard:hackBoard,
       live:dashHackathonLive()};
   }
@@ -2152,10 +2177,12 @@ body.auth-open{overflow:hidden}
     function li(x){return "<li>"+x+"</li>";}
     var teamHtml=s.teams.map(function(t){
       var members=t.__members||crTeamMembers(t);
-      return "<h3>"+crEscX(t.name)+(t.code?" ("+crEscX(t.code)+")":"")+" — "+crEscX(t.status||"Active")+"</h3>"
+      var tp=crTeamPresence(t);
+      return "<h3>"+crEscX(t.name)+(t.code?" ("+crEscX(t.code)+")":"")+" — "+crEscX(t.status||"Active")
+        +(t.__solo?" — Solo (not counted in Teams)":" — "+(tp.isPresent?"Present":"Absent")+" · "+tp.present+"/"+tp.total+" members present")+"</h3>"
         +"<p>Leader: "+crEscX(t.leaderName||"—")+(t.leaderEmail?" · "+crEscX(t.leaderEmail):"")
         +"<br>Members ("+members.length+"): "+members.map(function(m){
-            return crEscX((m.name||"—")+(m.email?" <"+m.email+">":""));
+            return crEscX((m.name||"—")+(m.email?" <"+m.email+">":"")+" ("+(crIsOnline(crPresenceFor(m.email,m.uid))?"Online/Present":"Offline/Absent")+")");
           }).join(", ")
         +"<br>Created: "+crEscX(dashFmt(t.createdAtISO||t.createdAt))
         +"<br>Coding/Quiz points: "+(t.__points||0)
@@ -2174,7 +2201,10 @@ body.auth-open{overflow:hidden}
       +li("Total participants: "+s.parts.length)
       +li("Online at snapshot: "+s.online.length)
       +li("Offline at snapshot: "+(s.parts.length-s.online.length))
-      +li("Teams (incl. solo entries): "+s.teams.length)
+      +li("Total Teams: "+s.totalTeams)
+      +li("Teams Present (at least 1 member online): "+s.teamsPresent)
+      +li("Teams Absent (no member online): "+s.teamsAbsent)
+      +li("Solo entries (not counted as teams): "+s.soloEntries)
       +li("Hackathon applications: "+s.apps.length)+"</ul>"
       +"<h2>Participants snapshot</h2><ul>"
       +(s.parts.length?s.parts.map(function(u){
@@ -2260,10 +2290,12 @@ body.auth-open{overflow:hidden}
       applicationStartISO:s.start?s.start.toISOString():"",
       applicationEndISO:s.end?s.end.toISOString():"",
       totalParticipants:s.parts.length,onlineAtSnapshot:s.online.length,
+      totalTeams:s.totalTeams,teamsPresent:s.teamsPresent,teamsAbsent:s.teamsAbsent,soloEntries:s.soloEntries,
       offlineAtSnapshot:s.parts.length-s.online.length,
       teams:s.teams.map(function(t){
         return {name:t.name||"",code:t.code||"",leaderName:t.leaderName||"",
-          leaderEmail:t.leaderEmail||"",status:t.status||"",
+                    leaderEmail:t.leaderEmail||"",status:t.status||"",solo:!!t.__solo,
+          present:!t.__solo&&!!t.__isPresent,presentMembers:t.__presentCount||0,memberTotal:t.__memberTotal||0,
           members:(t.__members||[]).map(function(m){return {name:m.name||"",email:m.email||"",role:m.role||""};}),
           projectIdea:String(t.projectIdea||"").slice(0,1000),
           presentationTitle:t.presentationTitle||"",presentationLink:t.presentationLink||"",
