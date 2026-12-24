@@ -318,6 +318,31 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
 /* content is always visible — no scroll-triggered hiding */
 .reveal{opacity:1;transform:none}
 :focus-visible{outline:3px solid var(--violet);outline-offset:2px;border-radius:6px}
+/* coding / feedback / contact */
+.code-shell{background:#0d1020;color:#eef1f8;border-radius:26px;padding:22px;border:2px solid var(--ink);box-shadow:8px 8px 0 var(--lime)}
+.code-bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.code-bar select,.code-bar input{background:#161b31;color:#fff;border:1px solid #333b5e;border-radius:12px;min-height:46px;padding:10px 14px}
+#codeEditor{width:100%;min-height:300px;background:#070912;color:#c6f24e;border:1px solid #333b5e;border-radius:16px;padding:16px;font-family:"IBM Plex Mono",monospace;font-size:14.5px;line-height:1.6;tab-size:4}
+#codeStdin{width:100%;min-height:74px;background:#161b31;color:#fff;border:1px solid #333b5e;border-radius:14px;padding:12px 14px;font-family:"IBM Plex Mono",monospace}
+#codeOutput{white-space:pre-wrap;word-break:break-word;background:#070912;border:1px solid #333b5e;border-radius:16px;padding:16px;min-height:110px;font-family:"IBM Plex Mono",monospace;font-size:14px;color:#eef1f8}
+.code-actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.test-row{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #333b5e;border-radius:12px;margin-top:8px;background:#161b31}
+.pass{color:#c6f24e;font-weight:800}.fail{color:#ff8a8a;font-weight:800}
+.two-col{display:grid;gap:20px}@media(min-width:900px){.two-col{grid-template-columns:1fr 1fr}}
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:26px;padding:28px;box-shadow:var(--shadow)}
+.card textarea,.card select{width:100%;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:12px 16px;min-height:52px}
+.card textarea{min-height:130px}
+.primary-mail{display:block;background:var(--lime);color:#141a05;border-radius:18px;padding:20px;text-decoration:none;font-weight:900;font-size:clamp(17px,4vw,24px);word-break:break-all;margin:16px 0}
+.day-pop{position:fixed;inset:0;z-index:10000;display:none;place-items:center;background:rgba(7,9,18,.62);padding:18px}
+.day-pop.open{display:grid}
+.day-card{max-width:520px;width:100%;background:#fff;color:#10131f;border-radius:28px;padding:34px 28px;text-align:center;position:relative;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.35);animation:popIn .45s ease}
+@keyframes popIn{from{transform:scale(.85) translateY(20px);opacity:0}to{transform:none;opacity:1}}
+.day-card .big-emoji{font-size:58px;line-height:1}
+.day-card h2{font-size:30px;margin:14px 0 8px}
+.day-card p{color:#565d72}
+.confetti{position:absolute;top:-10px;font-size:22px;animation:fall 2.8s ease-in forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(560px) rotate(540deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.confetti{display:none}.day-card{animation:none}}
 </style>
 </head>
 <body>
@@ -335,6 +360,9 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
         <a href="#about">About</a>
         <a href="#events">Events</a>
         <a href="#campusfix">CampusFix AI</a>
+        <a href="#coding">Coding</a>
+        <a href="#feedback">Feedback</a>
+        <a href="#contact">Contact</a>
         <a href="#founder">Founder</a>
       </div>
       <a class="btn btn-lime btn-sm nav-cta" href="#join">Login / Register</a>
@@ -346,6 +374,9 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
       <a href="#about">About</a>
       <a href="#events">Events</a>
       <a href="#campusfix">CampusFix AI</a>
+      <a href="#coding">Coding</a>
+      <a href="#feedback">Feedback</a>
+      <a href="#contact">Contact</a>
       <a href="#founder">Founder</a>
       <a href="#join">Login / Register</a>
     </div>
@@ -686,6 +717,85 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
       </div>
     </div>
   </section>
+  <!-- CODING ARENA -->
+  <section id="coding" style="padding-top:8px">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="sec-tag">Coding Arena</p>
+        <h2>Run. Test. Submit.</h2>
+        <p>Daily practice yahin karo — Python (Pyodide, browser me chalta hai) aur JavaScript dono supported hain. Pehle <b>Run</b> karke output dekho, phir <b>Test</b> se hidden-style test cases check karo, sahi ho to <b>Submit</b> kar do.</p>
+      </div>
+      <div class="code-shell reveal">
+        <div class="code-bar">
+          <select id="codeProblem" aria-label="Problem chuno">
+            <option value="sum">Problem 1: Sum of Two Numbers</option>
+            <option value="evenodd">Problem 2: Even or Odd</option>
+            <option value="reverse">Problem 3: Reverse a String</option>
+            <option value="free">Free Practice (apna code)</option>
+          </select>
+          <select id="codeLang" aria-label="Language chuno">
+            <option value="python">Python</option>
+            <option value="javascript">JavaScript</option>
+          </select>
+        </div>
+        <p id="problemText" style="color:#a7aec4;margin:0 0 14px"></p>
+        <label for="codeEditor" style="font-weight:800;display:block;margin-bottom:8px">Your Code</label>
+        <textarea id="codeEditor" spellcheck="false" aria-label="Code editor"></textarea>
+        <label for="codeStdin" style="font-weight:800;display:block;margin:16px 0 8px">Input (har line me ek input)</label>
+        <textarea id="codeStdin" spellcheck="false" placeholder="5&#10;7"></textarea>
+        <div class="code-actions">
+          <button class="btn btn-lime" id="runBtn" type="button">▶ Run</button>
+          <button class="btn btn-ghost" id="testBtn" type="button" style="color:#fff;border-color:#333b5e">✓ Test Cases</button>
+          <button class="btn btn-ink" id="submitCodeBtn" type="button" style="background:#6c3df4;color:#fff">Submit</button>
+          <span id="codeScore" style="align-self:center;font-weight:800;color:#c6f24e"></span>
+        </div>
+        <label style="font-weight:800;display:block;margin-bottom:8px">Output</label>
+        <pre id="codeOutput">Output yahan dikhega…</pre>
+        <div id="testResults"></div>
+        <p id="submitStatus" aria-live="polite" style="font-weight:700;color:#c6f24e"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEEDBACK + CONTACT -->
+  <section id="feedback" style="padding-top:8px">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="sec-tag">Feedback &amp; Contact</p>
+        <h2>Baatein karo, sudhaar lao.</h2>
+        <p>Website, CampusFix AI ya events — jo bhi mann me hai batao. Tumhara feedback hi Campus Rivals ko better banayega.</p>
+      </div>
+      <div class="two-col">
+        <div class="card reveal">
+          <h3 style="font-size:24px;font-weight:900;margin-bottom:18px">💬 Feedback bhejo</h3>
+          <div class="field"><label for="fbName">Naam</label><input id="fbName" type="text" placeholder="Tumhara naam" autocomplete="name"></div>
+          <div class="field"><label for="fbEmail">Email</label><input id="fbEmail" type="email" placeholder="tumhara@email.com" autocomplete="email"></div>
+          <div class="field"><label for="fbType">Feedback type</label>
+            <select id="fbType"><option>Website</option><option>CampusFix AI</option><option>Coding Arena</option><option>Events</option><option>Bug / Problem</option><option>Suggestion</option><option>Other</option></select></div>
+          <div class="field"><label for="fbRating">Rating</label>
+            <select id="fbRating"><option value="5">★★★★★ Bahut badhiya</option><option value="4">★★★★ Achha</option><option value="3">★★★ Theek hai</option><option value="2">★★ Sudhaar chahiye</option><option value="1">★ Bahut sudhaar chahiye</option></select></div>
+          <div class="field"><label for="fbMsg">Message</label><textarea id="fbMsg" placeholder="Apna feedback likho…"></textarea></div>
+          <button class="btn btn-lime" id="fbSubmit" type="button" style="width:100%">Feedback Submit Karo</button>
+          <p id="fbStatus" aria-live="polite" style="font-weight:700;margin-top:14px"></p>
+        </div>
+        <div class="card reveal" id="contact">
+          <h3 style="font-size:24px;font-weight:900">📩 Contact — Campus Rivals</h3>
+          <p style="color:var(--muted)">Sabse pehle aur primary email yahi hai — koi bhi sawaal, partnership, college pilot ya event ke liye yahin mail karo:</p>
+          <a class="primary-mail" href="mailto:karma143love@gmail.com?subject=Campus%20Rivals%20-%20Hello">✉️ karma143love@gmail.com</a>
+          <p style="color:var(--muted);margin:0 0 8px"><b style="color:var(--ink)">Primary Email:</b> karma143love@gmail.com</p>
+          <p style="color:var(--muted);margin:0 0 8px"><b style="color:var(--ink)">Founder:</b> Tejasvi Yadav — Campus Rivals</p>
+          <p style="color:var(--muted);margin:0 0 8px"><b style="color:var(--ink)">Location:</b> Lucknow, Uttar Pradesh, India</p>
+          <p style="color:var(--muted);margin:0 0 20px"><b style="color:var(--ink)">Instagram:</b> @campusrivals.official</p>
+          <div style="display:flex;flex-wrap:wrap;gap:11px">
+            <a class="btn btn-ink btn-sm" href="mailto:karma143love@gmail.com?subject=Campus%20Rivals%20Enquiry">Email Karo</a>
+            <a class="btn btn-ghost btn-sm" href="https://www.instagram.com/campusrivals.official/" target="_blank" rel="noopener">Instagram</a>
+            <a class="btn btn-ghost btn-sm" href="#join">Join / Register</a>
+          </div>
+          <p id="todayDay" style="margin-top:22px;font-weight:700;color:var(--violet)"></p>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer>
@@ -701,12 +811,16 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
           <li><a href="#about">About</a></li>
           <li><a href="#events">Events &amp; hackathons</a></li>
           <li><a href="#campusfix">CampusFix AI</a></li>
+          <li><a href="#coding">Coding Arena</a></li>
+          <li><a href="#feedback">Feedback</a></li>
+          <li><a href="#contact">Contact</a></li>
           <li><a href="#join">Join us</a></li>
         </ul>
       </div>
       <div>
         <h4>Connect</h4>
         <ul>
+          <li><a href="mailto:karma143love@gmail.com">karma143love@gmail.com</a></li>
           <li><a href="https://github.com/tejasviyadav2004" target="_blank" rel="noopener">GitHub</a></li>
           <li><a href="https://www.linkedin.com/in/tejasvi-yadav-a28521437" target="_blank" rel="noopener">LinkedIn</a></li>
           <li><a href="assets/campusfix-ai.html" target="_blank" rel="noopener">CampusFix AI app</a></li>
@@ -1007,5 +1121,291 @@ form.onsubmit=function(e){e.preventDefault();ask(input.value);};
 </script>
 <!-- /Campus Rivals AI Assistant -->
 
+<script>
+(function(){
+"use strict";
+var PRIMARY_EMAIL="karma143love@gmail.com";
+/* ---------- Coding Arena ---------- */
+var PROBLEMS={
+ sum:{title:"Sum of Two Numbers",text:"Do numbers input lo aur unka sum print karo. Example Input: 5, 7 → Output: 12",
+  python:"# Do numbers ka sum\na = int(input())\nb = int(input())\nprint(a + b)",
+  javascript:"// Do numbers ka sum\nlet a = Number(input());\nlet b = Number(input());\nconsole.log(a + b);",
+  stdin:"5\n7",tests:[{stdin:"5\n7",expected:"12"},{stdin:"10\n20",expected:"30"},{stdin:"-3\n3",expected:"0"}]},
+ evenodd:{title:"Even or Odd",text:"Ek number input lo. Even ho to 'Even', odd ho to 'Odd' print karo. Example: 4 → Even",
+  python:"n = int(input())\nif n % 2 == 0:\n    print('Even')\nelse:\n    print('Odd')",
+  javascript:"let n = Number(input());\nconsole.log(n % 2 === 0 ? 'Even' : 'Odd');",
+  stdin:"4",tests:[{stdin:"4",expected:"Even"},{stdin:"7",expected:"Odd"},{stdin:"0",expected:"Even"}]},
+ reverse:{title:"Reverse a String",text:"Ek string input lo aur use ulta karke print karo. Example: campus → supmac",
+  python:"s = input()\nprint(s[::-1])",
+  javascript:"let s = input();\nconsole.log(s.split('').reverse().join(''));",
+  stdin:"campus",tests:[{stdin:"campus",expected:"supmac"},{stdin:"abc",expected:"cba"},{stdin:"Rivals",expected:"slaviR"}]},
+ free:{title:"Free Practice",text:"Apna koi bhi code likho, Run karke output dekho. Test cases sirf upar wale problems ke liye hain.",
+  python:"print('Hello Campus Rivals!')",
+  javascript:"console.log('Hello Campus Rivals!');",
+  stdin:"",tests:[]}
+};
+var probSel=document.getElementById("codeProblem"),langSel=document.getElementById("codeLang"),
+editor=document.getElementById("codeEditor"),stdinEl=document.getElementById("codeStdin"),
+outEl=document.getElementById("codeOutput"),scoreEl=document.getElementById("codeScore"),
+resultsEl=document.getElementById("testResults"),submitStatus=document.getElementById("submitStatus");
+function setProblem(){
+ var p=PROBLEMS[probSel.value];
+ document.getElementById("problemText").textContent=p.text;
+ editor.value=p[langSel.value]; stdinEl.value=p.stdin;
+ resultsEl.innerHTML=""; scoreEl.textContent=""; submitStatus.textContent="";
+ outEl.textContent="Output yahan dikhega…";
+}
+probSel.addEventListener("change",setProblem);
+langSel.addEventListener("change",setProblem);
+editor.addEventListener("keydown",function(e){
+ if(e.key==="Tab"){e.preventDefault();var s=editor.selectionStart;
+  editor.value=editor.value.slice(0,s)+"    "+editor.value.slice(editor.selectionEnd);
+  editor.selectionStart=editor.selectionEnd=s+4;}
+});
+function runJS(code,stdinText){
+ var lines=stdinText.split("\n"),idx=0,out=[];
+ var fakeConsole={log:function(){out.push(Array.prototype.map.call(arguments,function(x){return typeof x==="object"?JSON.stringify(x):String(x);}).join(" "));}};
+ fakeConsole.error=fakeConsole.log; fakeConsole.warn=fakeConsole.log;
+ var inputFn=function(){return idx<lines.length?lines[idx++]:"";};
+ try{ new Function("console","input","print","prompt",code)(fakeConsole,inputFn,fakeConsole.log,inputFn); }
+ catch(e){ out.push("Error: "+e.message); }
+ return Promise.resolve(out.join("\n"));
+}
+var pyodideReady=null;
+function loadPyodideOnce(){
+ if(pyodideReady)return pyodideReady;
+ outEl.textContent="Python load ho raha hai (pehli baar thoda time lagega)…";
+ pyodideReady=new Promise(function(resolve,reject){
+  var s=document.createElement("script");
+  s.src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js";
+  s.onload=function(){ window.loadPyodide({indexURL:"https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"}).then(resolve,reject); };
+  s.onerror=function(){reject(new Error("Python load nahi ho paya — internet check karo."));};
+  document.head.appendChild(s);
+ });
+ return pyodideReady;
+}
+function runPython(code,stdinText){
+ return loadPyodideOnce().then(function(py){
+  var out=[];
+  py.setStdout({batched:function(s){out.push(s);}});
+  py.setStderr({batched:function(s){out.push(s);}});
+  py.globals.set("__stdin_lines",py.toPy(stdinText.length?stdinText.split("\n"):[]));
+  var wrapper="import builtins\n_lines=iter(__stdin_lines)\nbuiltins.input=lambda prompt='': next(_lines,'')\n";
+  return py.runPythonAsync(wrapper+code).then(function(){return out.join("\n");})
+   .catch(function(e){return out.join("\n")+(out.length?"\n":"")+"Error: "+String(e.message||e).split("\n").slice(-3).join("\n");});
+ });
+}
+function runCode(stdinText){
+ var code=editor.value;
+ return langSel.value==="python"?runPython(code,stdinText):runJS(code,stdinText);
+}
+document.getElementById("runBtn").addEventListener("click",function(){
+ outEl.textContent="Chal raha hai…";
+ runCode(stdinEl.value).then(function(o){outEl.textContent=o||"(koi output nahi)";})
+  .catch(function(e){outEl.textContent="Error: "+e.message;});
+});
+function runTests(){
+ var p=PROBLEMS[probSel.value];
+ if(!p.tests.length){resultsEl.innerHTML='<div class="test-row"><span>Free Practice me test cases nahi hain — upar se problem chuno.</span></div>';return Promise.resolve({passed:0,total:0});}
+ resultsEl.innerHTML=""; var passed=0,chain=Promise.resolve();
+ p.tests.forEach(function(t,i){
+  chain=chain.then(function(){return runCode(t.stdin).then(function(o){
+   var ok=o.trim()===t.expected.trim(); if(ok)passed++;
+   var row=document.createElement("div");row.className="test-row";
+   row.innerHTML="<span>Test "+(i+1)+": Input ["+t.stdin.replace(/\n/g,", ")+"] → Expected: "+t.expected+" | Tumhara: "+(o.trim()||"(khali)")+"</span><span class='"+(ok?"pass":"fail")+"'>"+(ok?"PASS ✓":"FAIL ✗")+"</span>";
+   resultsEl.appendChild(row);
+  });});
+ });
+ return chain.then(function(){
+  scoreEl.textContent="Score: "+passed+"/"+p.tests.length;
+  outEl.textContent=passed===p.tests.length?"🎉 Saare test cases pass! Ab Submit kar do.":"Kuch test fail hue — code theek karke phir Test karo.";
+  return {passed:passed,total:p.tests.length};
+ });
+}
+document.getElementById("testBtn").addEventListener("click",function(){outEl.textContent="Test cases chal rahe hain…";runTests();});
+function saveToFirestore(collection,data){
+ try{
+  if(window.firebase&&firebase.firestore&&firebase.apps&&firebase.apps.length)
+   return firebase.firestore().collection(collection).add(data).then(function(){return true;}).catch(function(){return false;});
+ }catch(e){}
+ return Promise.resolve(false);
+}
+document.getElementById("submitCodeBtn").addEventListener("click",function(){
+ submitStatus.textContent="Submit ho raha hai…";
+ runTests().then(function(r){
+  var email="";
+  try{ if(window.firebase&&firebase.auth&&firebase.auth().currentUser)email=firebase.auth().currentUser.email||""; }catch(e){}
+  var sub={problem:PROBLEMS[probSel.value].title,language:langSel.value,code:editor.value.slice(0,8000),
+   score:r.passed,total:r.total,email:email,source:"campus-rivals-coding-arena",createdAtISO:new Date().toISOString()};
+  try{var all=JSON.parse(localStorage.getItem("cr-submissions")||"[]");all.push(sub);localStorage.setItem("cr-submissions",JSON.stringify(all));}catch(e){}
+  return saveToFirestore("coding_submissions",sub).then(function(saved){
+   submitStatus.textContent=saved?
+    "✅ Submit ho gaya! Score: "+r.passed+"/"+r.total+" — Badhaai ho Rival! 🎉":
+    "✅ Submit save ho gaya is device par. Score: "+r.passed+"/"+r.total+". Review ke liye code "+PRIMARY_EMAIL+" par bhi bhej sakte ho.";
+  });
+ });
+});
+setProblem();
+
+/* ---------- Feedback ---------- */
+document.getElementById("fbSubmit").addEventListener("click",function(){
+ var name=document.getElementById("fbName").value.trim(),
+     email=document.getElementById("fbEmail").value.trim(),
+     type=document.getElementById("fbType").value,
+     rating=document.getElementById("fbRating").value,
+     msg=document.getElementById("fbMsg").value.trim(),
+     status=document.getElementById("fbStatus");
+ if(!msg){status.style.color="#c0392b";status.textContent="Pehle apna feedback message likho.";return;}
+ status.style.color="var(--muted)";status.textContent="Bhej raha hai…";
+ var data={name:name.slice(0,100),email:email.slice(0,150),type:type,rating:Number(rating),
+  message:msg.slice(0,2000),source:"campus-rivals-website",createdAtISO:new Date().toISOString()};
+ saveToFirestore("feedback",data).then(function(saved){
+  if(saved){status.style.color="var(--lime-ink)";status.textContent="✅ Dhanyavaad! Tumhara feedback mil gaya. 🎉";
+   document.getElementById("fbMsg").value="";}
+  else{
+   var body=encodeURIComponent("Naam: "+name+"\nEmail: "+email+"\nType: "+type+"\nRating: "+rating+"/5\n\n"+msg);
+   status.style.color="var(--ink)";
+   status.innerHTML='Feedback taiyaar hai — <a href="mailto:'+PRIMARY_EMAIL+'?subject='+encodeURIComponent("Campus Rivals Feedback - "+type)+'&body='+body+'" style="color:var(--violet);font-weight:900">yahan tap karke '+PRIMARY_EMAIL+' par bhej do</a> ✉️';
+  }
+ });
+});
+
+/* ---------- Daily National / International Day + Festival Blessings Popup ---------- */
+var DAYS={
+"01-01":["🎉 Naya Saal / New Year","Naye saal ki dher saari shubhkamnayein! Ye saal tumhare sapno, coding aur kamyabi ka saal ho."],
+"01-12":["🇮🇳 National Youth Day (Swami Vivekananda Jayanti)","Yuva shakti hi desh ki taakat hai. Utho, jago aur lakshya tak ruko mat!"],
+"01-15":["🇮🇳 Army Day","Hamare veer jawanon ko salaam. Unke sahas se hum surakshit hain. Jai Hind!"],
+"01-23":["🇮🇳 Netaji Subhas Chandra Bose Jayanti","'Tum mujhe khoon do, main tumhe aazadi dunga.' Netaji ke sahas ko naman."],
+"01-24":["🇮🇳 National Girl Child Day","Har beti ek sapna, har beti ek shakti. Betiyon ko padhao, aage badhao."],
+"01-25":["🇮🇳 National Voters' Day","Vote tumhara adhikar, vote tumhari taakat. Loktantra ko majboot banao."],
+"01-26":["🇮🇳 Republic Day / Gantantra Diwas","Gantantra Diwas ki shubhkamnayein! Samvidhan ka samman, desh ka abhimaan. Jai Hind!"],
+"01-30":["🇮🇳 Martyrs' Day / Shaheed Diwas","Shaheedon ko shat-shat naman. Unki kurbani hamesha yaad rahegi."],
+"02-04":["🌍 World Cancer Day","Himmat aur ilaaj se cancer ko haraya ja sakta hai. Jagrukta hi bachav hai."],
+"02-13":["🌍 World Radio Day","Radio ki awaaz, har dil tak. Sangeet aur khabar ka saathi."],
+"02-14":["❤️ Valentine's Day","Pyaar aur dosti ka din. Apno ko batao ki wo kitne khaas hain."],
+"02-21":["🌍 International Mother Language Day","Maa ki bhasha, dil ki bhasha. Apni bhasha par garv karo."],
+"02-28":["🇮🇳 National Science Day","Vigyaan se vikas! Sir C.V. Raman ko naman. Sawal puchho, khoj karo."],
+"03-08":["🌍 International Women's Day","Nari shakti ko naman! Har mahila ke sapno ko salaam."],
+"03-14":["🌍 Pi Day","3.14159… Maths ka jadoo! Aaj pi ke naam ek problem solve karo."],
+"03-15":["🌍 World Consumer Rights Day","Upbhokta ke adhikar, sabki suraksha. Jagruk graahak, majboot bazaar."],
+"03-20":["🌍 International Day of Happiness","Khushi baantne se badhti hai. Aaj kisi ko muskurahat do! 😊"],
+"03-21":["🌍 World Poetry Day","Shabdon ka jadoo, dil ki awaaz. Aaj ek kavita zaroor padho."],
+"03-22":["🌍 World Water Day","Paani hai to kal hai. Har boond bachao, jeevan bachao. 💧"],
+"03-23":["🇮🇳 Shaheed Diwas (Bhagat Singh, Rajguru, Sukhdev)","In veeron ki kurbani ko naman. Inquilab Zindabad!"],
+"04-05":["🇮🇳 National Maritime Day","Samundar ki lehren, desh ki shaan. Nausena ko salaam."],
+"04-07":["🌍 World Health Day","Sehat hi sabse badi daulat hai. Apna aur apno ka dhyaan rakho."],
+"04-14":["🇮🇳 Dr. B.R. Ambedkar Jayanti","Samvidhan nirmata ko naman. Shikshit bano, sangathit raho, sangharsh karo."],
+"04-22":["🌍 Earth Day","Dharti maa ka din. Ped lagao, prakriti bachao. 🌍"],
+"04-23":["🌍 World Book Day","Kitaabein sabse achhi dost hain. Aaj ek nayi kitaab shuru karo. 📚"],
+"05-01":["🌍 International Labour Day","Mehnat ka samman, mazdoor ka abhimaan. Har haath ko salaam."],
+"05-03":["🌍 World Press Freedom Day","Sach ki awaaz buland rahe. Patrakarita ki aazadi ko salaam."],
+"05-11":["🇮🇳 National Technology Day","Technology se tarakki! Pokhran ke vaigyanikon ko naman."],
+"05-15":["🌍 International Day of Families","Parivaar hi sabse badi taakat hai. Apno ke saath samay bitao."],
+"05-21":["🇮🇳 Anti-Terrorism Day","Shanti aur ekta hi hamari pehchan hai."],
+"06-05":["🌍 World Environment Day","Paryavaran bachao, bhavishya bachao. Aaj ek ped zaroor lagao. 🌱"],
+"06-08":["🌍 World Oceans Day","Samundar jeevan ka aadhar hai. Use saaf rakho. 🌊"],
+"06-14":["🌍 World Blood Donor Day","Rakt daan, mahaan daan. Tumhara khoon kisi ki zindagi bacha sakta hai."],
+"06-21":["🧘 International Yoga Day","Yoga karo, swasth raho. Mann aur shareer dono ko shanti mile."],
+"06-23":["🌍 International Olympic Day","Khel bhavna, jeet ka jazba. Khelo aur aage badho!"],
+"07-01":["🇮🇳 National Doctors' Day","Doctors ko dhanyavaad — aap zindagiyan bachate hain."],
+"07-11":["🌍 World Population Day","Santulit parivaar, sukhi bhavishya."],
+"07-18":["🌍 Nelson Mandela Day","Shanti aur nyay ke pratik ko naman."],
+"07-26":["🇮🇳 Kargil Vijay Diwas","Kargil ke veeron ko salaam. Jai Hind!"],
+"07-28":["🌍 World Nature Conservation Day","Prakriti ki raksha, hamari raksha."],
+"08-07":["🇮🇳 National Handloom Day","Haath ke bane kapde, Bharat ki pehchan. Bunkaron ko salaam."],
+"08-12":["🌍 International Youth Day","Yuvaon ke sapne, desh ka bhavishya. Aage badho Rivals!"],
+"08-15":["🇮🇳 Independence Day / Swatantrata Diwas","Swatantrata Diwas ki shubhkamnayein! Aazadi ka jashn, veeron ko naman. Jai Hind! 🇮🇳"],
+"08-19":["🌍 World Photography Day","Har tasveer ek kahani. Aaj ek khoobsurat pal capture karo. 📸"],
+"08-29":["🇮🇳 National Sports Day","Major Dhyan Chand ko naman. Khelo, jeeto, chamko!"],
+"09-05":["🇮🇳 Teachers' Day","Guru ka aashirwad, jeevan ka prakash. Sabhi teachers ko dhanyavaad! 🙏"],
+"09-08":["🌍 International Literacy Day","Padhai hi pragati hai. Har koi padhe, har koi badhe."],
+"09-14":["🇮🇳 Hindi Diwas","Hindi hamari pehchan hai. Hindi Diwas ki shubhkamnayein!"],
+"09-15":["🇮🇳 Engineers' Day","Sir M. Visvesvaraya ko naman. Engineers duniya banate hain!"],
+"09-21":["🌍 International Day of Peace","Shanti hi sabse badi jeet hai. 🕊️"],
+"09-27":["🌍 World Tourism Day","Ghoomo, dekho, seekho — duniya bahut khoobsurat hai."],
+"10-01":["🌍 International Day of Older Persons","Buzurgon ka aashirwad, ghar ki shaan. Unka samman karo."],
+"10-02":["🇮🇳 Gandhi Jayanti","Ahinsa aur satya ke pujari Mahatma Gandhi ko naman."],
+"10-04":["🌍 World Animal Day","Janwaron se pyaar karo, ve bhi is dharti ke hain. 🐾"],
+"10-08":["🇮🇳 Indian Air Force Day","Aakash ke rakshakon ko salaam. Jai Hind!"],
+"10-10":["🌍 World Mental Health Day","Mann ki sehat bhi sehat hai. Baat karo, madad lo, muskurayo."],
+"10-15":["🇮🇳 Dr. A.P.J. Abdul Kalam Jayanti","Sapne wo nahi jo neend me aayein, sapne wo hain jo neend na aane dein. Kalam sir ko naman."],
+"10-16":["🌍 World Food Day","Ann ka samman karo, barbaadi roko."],
+"10-24":["🌍 United Nations Day","Vishwa shanti aur sahyog ka din."],
+"10-31":["🇮🇳 National Unity Day (Sardar Patel Jayanti)","Ekta hi taakat hai. Sardar Patel ko naman."],
+"11-07":["🇮🇳 National Cancer Awareness Day","Jagrukta aur samay par jaanch hi bachav hai."],
+"11-11":["🇮🇳 National Education Day","Shiksha se hi bhavishya banta hai. Maulana Azad ko naman."],
+"11-14":["🇮🇳 Children's Day / Bal Diwas","Bachche desh ka bhavishya hain. Bal Diwas ki shubhkamnayein! 🎈"],
+"11-19":["🌍 International Men's Day","Har us insaan ko salaam jo parivaar ke liye khada hai."],
+"11-26":["🇮🇳 Constitution Day / Samvidhan Diwas","Samvidhan hamari shaan hai. Uska samman karo."],
+"12-01":["🌍 World AIDS Day","Jagrukta hi bachav hai. Bhedbhaav nahi, sahyog karo."],
+"12-03":["🌍 International Day of Persons with Disabilities","Har insaan khaas hai. Samavesh aur samman sabka adhikar hai."],
+"12-04":["🇮🇳 Indian Navy Day","Samundar ke rakshakon ko salaam. Jai Hind!"],
+"12-07":["🇮🇳 Armed Forces Flag Day","Sainikon ke parivaaron ke saath khade ho. Jai Hind!"],
+"12-10":["🌍 Human Rights Day","Har insaan ke adhikar, har insaan ka samman."],
+"12-14":["🇮🇳 National Energy Conservation Day","Urja bachao, bhavishya bachao."],
+"12-22":["🇮🇳 National Mathematics Day","Srinivasa Ramanujan ko naman. Maths ka jadoo har jagah hai!"],
+"12-23":["🇮🇳 Kisan Diwas / Farmers' Day","Kisan hi annadata hai. Unki mehnat ko salaam. 🌾"],
+"12-24":["🇮🇳 National Consumer Rights Day","Jagruk upbhokta, surakshit upbhokta. Apne adhikar jaano."],
+"12-25":["🎄 Christmas & Good Governance Day","Merry Christmas! 🎄 Shanti, pyaar aur khushiyon se bhara din ho. Aaj Good Governance Day bhi hai — achha shasan, sabka vikas."],
+"12-31":["🎉 Saal ka Aakhiri Din","Purane saal ko dhanyavaad, naye saal ka swagat! Kal se nayi shuruaat, naye sapne."]
+};
+/* Festivals with changing dates (2026-2027) + fixed-date festivals */
+var FESTIVALS={
+"2026-01-14":["🪁 Makar Sankranti / Pongal","Makar Sankranti ki shubhkamnayein! Patang udao, til-gud khao, meetha bolo."],
+"2026-03-03":["🎨 Holi","Holi hai! Rangon ka tyohar mubarak ho. Zindagi me khushiyon ke rang bhar jayein!"],
+"2026-03-20":["🌙 Eid-ul-Fitr","Eid Mubarak! Allah aapki zindagi me sukh, shanti aur barkat de."],
+"2026-03-26":["🙏 Ram Navami","Ram Navami ki shubhkamnayein! Bhagwan Ram ka aashirwad sada bana rahe."],
+"2026-05-27":["🌙 Eid-ul-Adha (Bakrid)","Bakrid Mubarak! Kurbaani aur daya ka tyohar aapke liye khushiyan laaye."],
+"2026-08-28":["🧵 Raksha Bandhan","Raksha Bandhan ki shubhkamnayein! Bhai-behen ka pyaar sada bana rahe."],
+"2026-09-04":["🦚 Janmashtami","Janmashtami ki shubhkamnayein! Nand ke aanand bhayo, Jai Kanhaiya Lal ki!"],
+"2026-09-14":["🐘 Ganesh Chaturthi","Ganpati Bappa Morya! Vighnaharta aapke saare vighn door karein."],
+"2026-10-20":["🏹 Dussehra / Vijayadashami","Dussehra ki shubhkamnayein! Burai par achhai ki jeet hamesha ho."],
+"2026-11-08":["🪔 Diwali / Deepavali","Diwali ki dher saari shubhkamnayein! 🪔 Roshni, khushi aur samriddhi aapke ghar aaye."],
+"2026-11-09":["🪔 Govardhan Puja","Govardhan Puja ki shubhkamnayein! Krishna ji ka aashirwad bana rahe."],
+"2026-11-10":["🪔 Bhai Dooj","Bhai Dooj ki shubhkamnayein! Bhai-behen ka rishta sada majboot rahe."],
+"2026-11-24":["🙏 Guru Nanak Jayanti","Guru Nanak Dev ji ke prakash parv ki lakh-lakh badhaiyan!"],
+"2027-01-14":["🪁 Makar Sankranti / Pongal","Makar Sankranti ki shubhkamnayein! Patang udao, meetha bolo."],
+"2027-03-10":["🌙 Eid-ul-Fitr","Eid Mubarak! Sukh, shanti aur barkat aapke saath ho."],
+"2027-03-22":["🎨 Holi","Holi hai! Rangon se bhari zindagi ki shubhkamnayein!"],
+"2027-05-17":["🌙 Eid-ul-Adha (Bakrid)","Bakrid Mubarak! Khushiyan aur barkat aapke ghar aaye."],
+"2027-08-17":["🧵 Raksha Bandhan","Raksha Bandhan ki shubhkamnayein! Bhai-behen ka pyaar bana rahe."],
+"2027-10-09":["🏹 Dussehra / Vijayadashami","Dussehra ki shubhkamnayein! Achhai ki jeet ho."],
+"2027-10-28":["🪔 Diwali / Deepavali","Diwali ki shubhkamnayein! 🪔 Roshni aur khushiyan aapke jeevan me aayein."],
+"12-25":["🎄 Christmas","Merry Christmas! 🎄 Shanti, pyaar aur khushiyan aapke saath hon."],
+"01-01":["🎉 New Year","Naye saal ki shubhkamnayein! Naye sapne, nayi jeet."],
+"02-14":["❤️ Valentine's Day","Pyaar aur dosti ka din mubarak ho!"],
+"04-13":["🌾 Baisakhi","Baisakhi diyan lakh-lakh vadhaiyan! Fasal aur khushhali ka tyohar."],
+"04-14":["🌾 Baisakhi / Vishu / Puthandu","Naye fasal saal ki shubhkamnayein! Khushhali aapke ghar aaye."],
+"08-16":["🎉 Parsi New Year / Navroz","Navroz Mubarak! Naya saal khushiyon se bhara ho."],
+"08-26":["🌸 Onam","Onam ki shubhkamnayein! Phoolon aur khushiyon ka tyohar."],
+"10-31":["🎃 Halloween","Happy Halloween! Thoda dar, bahut masti!"]
+};
+function pad(n){return (n<10?"0":"")+n;}
+var now=new Date();
+var ymd=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
+var md=pad(now.getMonth()+1)+"-"+pad(now.getDate());
+var todayInfo=FESTIVALS[ymd]||FESTIVALS[md]||DAYS[md]||["🌟 Aaj Ka Din Khaas Hai!","Har din ek naya mauka hai seekhne ka, badhne ka aur jeetne ka. Campus Rivals ki taraf se aapko dher saari shubhkamnayein — Build. Compete. Rise Together! 🎉"];
+var todayEl=document.getElementById("todayDay");
+if(todayEl)todayEl.textContent="Aaj: "+todayInfo[0];
+var seenKey="cr-day-"+ymd,already=false;
+try{already=localStorage.getItem(seenKey)==="1";}catch(e){}
+if(!already){
+ var pop=document.createElement("div");
+ pop.className="day-pop open";pop.setAttribute("role","dialog");pop.setAttribute("aria-label",todayInfo[0]);
+ var confetti="";
+ var emojis=["🎉","🎊","✨","🌟","🎈","💐"];
+ for(var i=0;i<24;i++){confetti+='<span class="confetti" style="left:'+(Math.random()*96)+'%;animation-delay:'+(Math.random()*1.2)+'s">'+emojis[i%emojis.length]+'</span>';}
+ pop.innerHTML='<div class="day-card">'+confetti+
+  '<div class="big-emoji">🎉</div><h2>'+todayInfo[0]+'</h2><p>'+todayInfo[1]+'</p>'+
+  '<p style="font-weight:700;color:#6c3df4">— Campus Rivals parivaar ki taraf se 🙏</p>'+
+  '<button class="btn btn-lime" id="dayPopClose" type="button" style="margin-top:10px">Dhanyavaad! 🙏</button></div>';
+ document.body.appendChild(pop);
+ function closePop(){pop.remove();try{localStorage.setItem(seenKey,"1");}catch(e){}}
+ document.getElementById("dayPopClose").addEventListener("click",closePop);
+ pop.addEventListener("click",function(e){if(e.target===pop)closePop();});
+ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&document.body.contains(pop))closePop();});
+}
+})();
+</script>
 </body>
 </html>
