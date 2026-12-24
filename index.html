@@ -358,6 +358,27 @@ section,.band,main[id],div[id]{scroll-margin-top:136px}
 .forgot-row{display:flex;justify-content:flex-end;margin:-6px 0 16px}
 .forgot-row button{border:0;background:none;color:var(--violet);font-weight:800;padding:6px 2px;min-height:36px}
 .forgot-row button:hover{text-decoration:underline}
+/* login dashboard */
+.dash-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:18px 0}
+@media(min-width:820px){.dash-stats{grid-template-columns:repeat(4,1fr)}}
+.dash-stat{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px}
+.dash-stat b{font-size:28px;display:block;line-height:1.1}
+.dash-stat span{color:var(--muted);font-weight:700;font-size:13px}
+.dash-item{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.dash-item:last-child{border-bottom:0}
+.dash-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;background:var(--surface-2)}
+.dash-item h4{margin:0 0 3px;font-size:15.5px}
+.dash-item p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55}
+.dash-when{margin-left:auto;flex:none;color:var(--muted);font-size:12.5px;font-weight:700;text-align:right}
+.dash-pill{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--surface-2);font-size:11.5px;font-weight:800;margin-left:6px;vertical-align:middle}
+.dash-empty{color:var(--muted);font-weight:600;padding:14px 0;line-height:1.6}
+.dash-note{color:var(--muted);font-size:13px;font-weight:600;line-height:1.6;margin-top:12px}
+.dash-ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.dash-ctl select{min-height:38px;border-radius:10px;border:1px solid var(--line);padding:6px 9px;font:inherit;font-weight:700}
+.dash-del{border:0;border-radius:10px;padding:8px 13px;font-weight:800;background:#fdecec;color:#b4232a;cursor:pointer}
+.dash-head{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.dash-avatar{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;background:var(--lime);color:#141a05;flex:none}
+
 @media(max-width:480px){.lang-label{font-size:10.5px}.lang-toggle button{padding:4px 10px}}
 </style>
 </head>
@@ -390,6 +411,7 @@ section,.band,main[id],div[id]{scroll-margin-top:136px}
         <a href="#feedback">Feedback</a>
         <a href="#contact">Contact</a>
         <a href="#founder">Founder</a>
+        <a href="#dashboard">Dashboard</a>
       </div>
       <a class="btn btn-lime btn-sm nav-cta" href="#join">Login / Register</a>
       <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
@@ -405,6 +427,7 @@ section,.band,main[id],div[id]{scroll-margin-top:136px}
       <a href="#contact">Contact</a>
       <a href="#founder">Founder</a>
       <a href="#join">Login / Register</a>
+      <a href="#dashboard">Dashboard</a>
     </div>
   </div>
 </header>
@@ -744,6 +767,50 @@ section,.band,main[id],div[id]{scroll-margin-top:136px}
       </div>
     </div>
   </section>
+
+  <!-- LOGIN DASHBOARD (separate, after login) -->
+  <section id="dashboard" style="padding-top:8px">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="sec-tag">My Dashboard</p>
+        <h2>Your activity, in one place.</h2>
+        <p id="dashSub">Login ke baad yahan tumhari saari activity dikhegi — complaints, coding submissions, feedback aur joining, date ke saath.</p>
+      </div>
+      <div class="card reveal" id="dashGate" style="padding:26px">
+        <h3 style="font-size:22px;font-weight:900;margin:0 0 8px" id="dashGateTitle">Pehle login karo</h3>
+        <p style="color:var(--muted);margin:0 0 18px" id="dashGateText">Dashboard sirf login ke baad khulta hai, taaki har user ko sirf apni activity dikhe.</p>
+        <a class="btn btn-lime" href="#join" id="dashGateBtn">Login / Register</a>
+      </div>
+      <div id="dashContent" style="display:none">
+        <div class="card" style="padding:22px">
+          <div class="dash-head">
+            <span class="dash-avatar" id="dashAvatar">?</span>
+            <div style="flex:1;min-width:200px">
+              <h3 style="font-size:22px;font-weight:900;margin:0" id="dashName">—</h3>
+              <p style="color:var(--muted);margin:3px 0 0;font-weight:600" id="dashMeta">—</p>
+            </div>
+            <button class="btn btn-ghost btn-sm" type="button" id="dashRefresh">↻ Refresh</button>
+            <button class="btn btn-ink btn-sm" type="button" id="dashLogout">Logout</button>
+          </div>
+          <div class="dash-stats" id="dashStats"></div>
+          <h3 style="font-size:19px;font-weight:900;margin:6px 0 4px" id="dashTimelineTitle">Activity history</h3>
+          <div id="dashTimeline"></div>
+          <p class="dash-note" id="dashNote"></p>
+        </div>
+        <div class="card" id="dashAdmin" style="padding:22px;margin-top:16px;display:none">
+          <h3 style="font-size:22px;font-weight:900;margin:0 0 6px" id="dashAdminTitle">Admin control — all users &amp; activity</h3>
+          <p style="color:var(--muted);margin:0 0 14px" id="dashAdminSub">Sab users, complaints, coding submissions aur feedback — yahin se control karo.</p>
+          <div class="field"><input id="dashAdminSearch" type="search" placeholder="Search name, email, title…" autocomplete="off"></div>
+          <h4 style="font-size:17px;font-weight:900;margin:16px 0 4px" id="dashUsersTitle">Members</h4>
+          <div id="dashUsers"></div>
+          <h4 style="font-size:17px;font-weight:900;margin:20px 0 4px" id="dashAllTitle">All activity</h4>
+          <div id="dashAllActivity"></div>
+          <p class="dash-note" id="dashAdminNote"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- CODING ARENA -->
   <section id="coding" style="padding-top:8px">
     <div class="wrap">
@@ -999,6 +1066,7 @@ section,.band,main[id],div[id]{scroll-margin-top:136px}
   if (crAuth) crAuth.onAuthStateChanged(function(user){
     logoutBtn.style.display = user ? "" : "none";
     if (user) joinMsg(true, "Login ho gaya: " + (user.email || "") + " — Welcome to Campus Rivals!");
+    if (typeof dashOnAuth === "function") dashOnAuth(user);
   });
   function authText(en, hi){ return window.CR_LANG === "hi" ? hi : en; }
   function authErrorMessage(e){
@@ -1027,7 +1095,7 @@ section,.band,main[id],div[id]{scroll-margin-top:136px}
     if (!email || !pass) { joinMsg(false, authText("Please fill email and password.", "ईमेल और पासवर्ड भरो।")); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { joinMsg(false, authText("Please enter a valid email address.", "सही ईमेल पता डालो।")); return; }
     if (!crAuth) { joinMsg(false, authText("Login could not connect right now. Please try again shortly.", "लॉगिन अभी जुड़ नहीं पाया। थोड़ी देर बाद प्रयास करो।")); return; }
-    loginBtn.disabled=true; joinMsg(true, authText("Logging in…", "लॉगिन हो रहा है…"));
+    loginBtn.disabled=true; window.__crJustLoggedIn=true; joinMsg(true, authText("Logging in…", "लॉगिन हो रहा है…"));
     crAuth.signInWithEmailAndPassword(email, pass).then(function(){
       loginBtn.disabled=false;
     }).catch(function(e){
@@ -1086,18 +1154,27 @@ section,.band,main[id],div[id]{scroll-margin-top:136px}
       return;
     }
     joinBtn.disabled = true;
-    joinMsg(true, "Account ban raha hai… / Creating your account…");
+    window.__crJustLoggedIn=true; joinMsg(true, "Account ban raha hai… / Creating your account…");
     var authStep = crAuth ? crAuth.createUserWithEmailAndPassword(email, password) : Promise.resolve(null);
-    authStep.then(function(){ return crDb.collection("members").add({
-      name: name.slice(0,100),
-      email: email.slice(0,150),
-      college: college.slice(0,200),
-      skills: skills.slice(0,300),
-      interests: picks,
-      source: "campus-rivals-website",
-      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-      createdAtISO: new Date().toISOString()
-    }); }).then(function(){
+    authStep.then(function(cred){
+      var memberDoc = {
+        name: name.slice(0,100),
+        email: email.slice(0,150),
+        college: college.slice(0,200),
+        skills: skills.slice(0,300),
+        interests: picks,
+        source: "campus-rivals-website",
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        createdAtISO: new Date().toISOString()
+      };
+      var uid = (cred && cred.user && cred.user.uid) || (crAuth && crAuth.currentUser && crAuth.currentUser.uid) || "";
+      if (uid) memberDoc.uid = uid;
+      return crDb.collection("members").add(memberDoc).catch(function(e){
+        if (!memberDoc.uid) throw e;
+        delete memberDoc.uid;
+        return crDb.collection("members").add(memberDoc);
+      });
+    }).then(function(){
       joinBtn.disabled = false;
       joinMsg(true, "Badhaai ho " + name + "! Account ban gaya aur tum Campus Rivals ke member ban gaye. / Welcome to Campus Rivals!");
       nameInput.value = ""; emailInput.value = ""; collegeInput.value = ""; skillsInput.value = "";
@@ -1108,6 +1185,273 @@ section,.band,main[id],div[id]{scroll-margin-top:136px}
     });
   });
 
+
+  /* ===== Login Dashboard: own activity + admin control ===== */
+  var ADMIN_EMAIL = "karma143love@gmail.com";
+  var dashUser = null, dashData = null, dashLoading = false;
+  function dashT(en, hi){ return window.CR_LANG === "hi" ? hi : en; }
+  function dashEsc(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function dashDate(v){
+    if (!v) return null;
+    if (v instanceof Date) return isNaN(v.getTime()) ? null : v;
+    if (typeof v.toDate === "function") { try { return v.toDate(); } catch(e){ return null; } }
+    var d = new Date(v); return isNaN(d.getTime()) ? null : d;
+  }
+  function dashFmt(v){
+    var d = dashDate(v); if (!d) return dashT("Date not recorded", "तारीख दर्ज नहीं है");
+    return d.toLocaleDateString(window.CR_LANG === "hi" ? "hi-IN" : "en-IN", {day:"numeric", month:"short", year:"numeric"})
+      + ", " + d.toLocaleTimeString(window.CR_LANG === "hi" ? "hi-IN" : "en-IN", {hour:"numeric", minute:"2-digit"});
+  }
+  function dashIsAdmin(){ return !!(dashUser && dashUser.email && dashUser.email.toLowerCase() === ADMIN_EMAIL); }
+  function dashFetch(coll){
+    if (!crDb) return Promise.resolve({items:[], error:"offline"});
+    var email = (dashUser && dashUser.email || "").toLowerCase();
+    function collect(snap, filterMine){
+      var out = [];
+      snap.forEach(function(doc){
+        var d = doc.data() || {}; d.__id = doc.id;
+        if (!filterMine || String(d.email || "").toLowerCase() === email) out.push(d);
+      });
+      return out;
+    }
+    var first = dashIsAdmin()
+      ? crDb.collection(coll).get().then(function(snap){ return collect(snap, false); })
+      : crDb.collection(coll).where("email", "==", email).get().then(function(snap){ return collect(snap, false); });
+    return first.then(function(items){ return {items:items, error:""}; }).catch(function(e1){
+      /* fallback: read all + filter (works where list is public, e.g. complaints) */
+      return crDb.collection(coll).get().then(function(snap){
+        return {items:collect(snap, !dashIsAdmin()), error:""};
+      }).catch(function(e2){
+        return {items:[], error:(e2 && e2.code) || (e1 && e1.code) || "denied"};
+      });
+    });
+  }
+  function dashLocalCoding(){
+    try {
+      var all = JSON.parse(localStorage.getItem("cr-submissions") || "[]");
+      var email = (dashUser && dashUser.email || "").toLowerCase();
+      return all.filter(function(x){ return !x.email || String(x.email).toLowerCase() === email; })
+        .map(function(x, i){ x.__id = "local-" + i; x.__local = true; return x; });
+    } catch(e){ return []; }
+  }
+  function dashLoad(){
+    if (!dashUser || dashLoading) return;
+    dashLoading = true;
+    var tl = document.getElementById("dashTimeline");
+    if (tl && !dashData) tl.innerHTML = '<p class="dash-empty">' + dashT("Loading your activity…", "तुम्हारी गतिविधि लोड हो रही है…") + "</p>";
+    Promise.all([dashFetch("complaints"), dashFetch("coding_submissions"), dashFetch("feedback"), dashFetch("members")])
+    .then(function(r){
+      dashLoading = false;
+      var coding = r[1].items.slice();
+      var seen = {};
+      coding.forEach(function(x){ seen[(x.createdAtISO || "") + "|" + (x.problem || "")] = 1; });
+      dashLocalCoding().forEach(function(x){
+        if (!seen[(x.createdAtISO || "") + "|" + (x.problem || "")]) coding.push(x);
+      });
+      dashData = {complaints:r[0], coding:{items:coding, error:r[1].error}, feedback:r[2], members:r[3]};
+      dashRender();
+    }).catch(function(){ dashLoading = false; });
+  }
+  function dashActivityItems(data, adminView){
+    var items = [];
+    (data.complaints.items || []).forEach(function(c){
+      items.push({type:"complaint", icon:"🛠️", when:c.dateISO || c.createdAtISO,
+        title:c.title || c.id || dashT("Complaint", "शिकायत"),
+        detail:(c.id || "") + " · " + (c.building || "") + (c.location ? ", " + c.location : "") + (adminView && c.email ? " · " + c.email : ""),
+        pill:c.status || "Pending", id:c.__id || c.id, raw:c});
+    });
+    (data.coding.items || []).forEach(function(c){
+      items.push({type:"coding", icon:"💻", when:c.createdAtISO,
+        title:(c.problem || dashT("Coding submission", "कोडिंग सबमिशन")) + " (" + (c.language || "") + ")",
+        detail:dashT("Score", "स्कोर") + ": " + (c.score == null ? "—" : c.score) + "/" + (c.total == null ? "—" : c.total)
+          + (c.__local ? " · " + dashT("saved on this device", "इस डिवाइस पर सेव है") : "")
+          + (adminView && c.email ? " · " + c.email : ""),
+        pill:dashT("Coding", "कोडिंग"), id:c.__id, raw:c});
+    });
+    (data.feedback.items || []).forEach(function(f){
+      items.push({type:"feedback", icon:"💬", when:f.createdAtISO,
+        title:(f.type || dashT("Feedback", "प्रतिक्रिया")) + " · " + (f.rating || "—") + "★",
+        detail:String(f.message || "").slice(0, 160) + (adminView && f.email ? " · " + f.email : ""),
+        pill:dashT("Feedback", "प्रतिक्रिया"), id:f.__id, raw:f});
+    });
+    (data.members.items || []).forEach(function(m){
+      if (!adminView) items.push({type:"join", icon:"🎉", when:m.createdAtISO || m.createdAt,
+        title:dashT("Joined Campus Rivals", "Campus Rivals से जुड़े"),
+        detail:(m.college || "") + ((m.interests && m.interests.length) ? " · " + m.interests.join(", ") : ""),
+        pill:dashT("Member", "सदस्य"), id:m.__id, raw:m});
+    });
+    items.sort(function(a, b){
+      var da = dashDate(a.when), db = dashDate(b.when);
+      return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
+    });
+    return items;
+  }
+  function dashItemHtml(it, adminView){
+    var ctl = "";
+    if (it.type === "complaint" && adminView) {
+      var statuses = ["Pending", "Under Review", "In Progress", "Resolved", "Closed"];
+      ctl = '<div class="dash-ctl"><label style="font-weight:800;font-size:13px">' + dashT("Status:", "स्थिति:") + '</label>'
+        + '<select data-dash-status="' + dashEsc(it.id) + '">'
+        + statuses.map(function(st){ return '<option value="' + st + '"' + (st === (it.raw.status || "Pending") ? " selected" : "") + ">" + st + "</option>"; }).join("")
+        + '</select><button type="button" class="dash-del" data-dash-del="complaints|' + dashEsc(it.id) + '">' + dashT("Delete", "हटाओ") + "</button></div>";
+    } else if (adminView && it.type !== "join") {
+      var coll = it.type === "coding" ? "coding_submissions" : "feedback";
+      if (!it.raw.__local) ctl = '<div class="dash-ctl"><button type="button" class="dash-del" data-dash-del="' + coll + "|" + dashEsc(it.id) + '">' + dashT("Delete", "हटाओ") + "</button></div>";
+    } else if (!adminView && (it.type === "coding" || it.type === "feedback") && !it.raw.__local) {
+      var coll2 = it.type === "coding" ? "coding_submissions" : "feedback";
+      ctl = '<div class="dash-ctl"><button type="button" class="dash-del" data-dash-del="' + coll2 + "|" + dashEsc(it.id) + '">' + dashT("Delete", "हटाओ") + "</button></div>";
+    }
+    return '<div class="dash-item"><span class="dash-ic">' + it.icon + '</span><div style="flex:1;min-width:0">'
+      + "<h4>" + dashEsc(it.title) + '<span class="dash-pill">' + dashEsc(it.pill) + "</span></h4>"
+      + "<p>" + dashEsc(it.detail) + "</p>" + ctl + '</div>'
+      + '<span class="dash-when">' + dashEsc(dashFmt(it.when)) + "</span></div>";
+  }
+  function dashRender(){
+    var gate = document.getElementById("dashGate"), content = document.getElementById("dashContent");
+    if (!gate || !content) return;
+    document.getElementById("dashSub").textContent = dashT(
+      "After login, all your activity shows here — complaints, coding submissions, feedback and joining, with dates.",
+      "लॉगिन के बाद यहाँ तुम्हारी सारी गतिविधि दिखेगी — शिकायतें, कोडिंग सबमिशन, प्रतिक्रिया और जुड़ने की जानकारी, तारीख के साथ।");
+    document.getElementById("dashGateTitle").textContent = dashT("Login first", "पहले लॉगिन करो");
+    document.getElementById("dashGateText").textContent = dashT(
+      "The dashboard opens only after login, so every user sees only their own activity.",
+      "डैशबोर्ड सिर्फ़ लॉगिन के बाद खुलता है, ताकि हर उपयोगकर्ता को सिर्फ़ अपनी गतिविधि दिखे।");
+    if (!dashUser) { gate.style.display = ""; content.style.display = "none"; return; }
+    gate.style.display = "none"; content.style.display = "";
+    var email = dashUser.email || "";
+    var myMember = dashData && dashData.members.items.filter(function(m){
+      return String(m.email || "").toLowerCase() === email.toLowerCase();
+    })[0];
+    var displayName = (myMember && myMember.name) || dashUser.displayName || email.split("@")[0] || "Rival";
+    document.getElementById("dashName").textContent = displayName + (dashIsAdmin() ? " · Admin" : "");
+    document.getElementById("dashAvatar").textContent = displayName.slice(0, 1).toUpperCase();
+    var joined = (myMember && (myMember.createdAtISO || myMember.createdAt))
+      || (dashUser.metadata && dashUser.metadata.creationTime);
+    document.getElementById("dashMeta").textContent = email + " · " + dashT("Joined", "जुड़े") + ": " + dashFmt(joined);
+    document.getElementById("dashRefresh").textContent = "↻ " + dashT("Refresh", "रिफ्रेश");
+    document.getElementById("dashLogout").textContent = dashT("Logout", "लॉगआउट");
+    document.getElementById("dashTimelineTitle").textContent = dashT("Activity history — what you did, and when", "गतिविधि इतिहास — क्या किया, कब किया");
+    if (!dashData) return;
+    var mine = dashIsAdmin() ? {
+      complaints:{items:dashData.complaints.items.filter(function(c){ return String(c.email || "").toLowerCase() === email.toLowerCase(); })},
+      coding:{items:dashData.coding.items.filter(function(c){ return String(c.email || "").toLowerCase() === email.toLowerCase() || c.__local; })},
+      feedback:{items:dashData.feedback.items.filter(function(f){ return String(f.email || "").toLowerCase() === email.toLowerCase(); })},
+      members:{items:dashData.members.items.filter(function(m){ return String(m.email || "").toLowerCase() === email.toLowerCase(); })}
+    } : dashData;
+    var stats = [
+      [mine.complaints.items.length, dashT("My complaints", "मेरी शिकायतें")],
+      [mine.coding.items.length, dashT("Coding submissions", "कोडिंग सबमिशन")],
+      [mine.feedback.items.length, dashT("Feedback sent", "भेजी गई प्रतिक्रिया")],
+      [dashFmt(joined).split(",")[0], dashT("Joined on", "जुड़ने की तारीख")]
+    ];
+    document.getElementById("dashStats").innerHTML = stats.map(function(st){
+      return '<div class="dash-stat"><b>' + dashEsc(st[0]) + "</b><span>" + dashEsc(st[1]) + "</span></div>";
+    }).join("");
+    var items = dashActivityItems(mine, false);
+    document.getElementById("dashTimeline").innerHTML = items.length
+      ? items.map(function(it){ return dashItemHtml(it, false); }).join("")
+      : '<p class="dash-empty">' + dashT(
+          "No activity yet. Report a complaint on CampusFix AI, submit code in the Coding Arena, or send feedback — it will appear here with the date.",
+          "अभी कोई गतिविधि नहीं है। CampusFix AI पर शिकायत करो, कोडिंग एरीना में कोड सबमिट करो या प्रतिक्रिया भेजो — वह यहाँ तारीख के साथ दिखेगा।") + "</p>";
+    var notes = [];
+    if (dashData.members.error && !dashIsAdmin()) notes.push(dashT(
+      "Joining details are private in the database, so the joined date above comes from your account.",
+      "जुड़ने की जानकारी डेटाबेस में निजी है, इसलिए ऊपर की तारीख तुम्हारे अकाउंट से ली गई है।"));
+    if (dashData.coding.error) notes.push(dashT(
+      "Coding submissions saved on this device are shown; database copies could not be read right now.",
+      "इस डिवाइस पर सेव कोडिंग सबमिशन दिख रहे हैं; डेटाबेस वाली कॉपी अभी नहीं पढ़ी जा सकी।"));
+    notes.push(dashT(
+      "Complaints filed without your email will not appear here — track those with their complaint ID.",
+      "बिना तुम्हारे ईमेल के दर्ज शिकायतें यहाँ नहीं दिखेंगी — उन्हें शिकायत ID से ट्रैक करो।"));
+    document.getElementById("dashNote").textContent = notes.join(" ");
+    /* admin control */
+    var adminBox = document.getElementById("dashAdmin");
+    if (!dashIsAdmin()) { adminBox.style.display = "none"; return; }
+    adminBox.style.display = "";
+    document.getElementById("dashAdminTitle").textContent = dashT("Admin control — all users & activity", "एडमिन नियंत्रण — सभी उपयोगकर्ता और गतिविधि");
+    document.getElementById("dashAdminSub").textContent = dashT(
+      "Every member, complaint, coding submission and feedback — control it all from here.",
+      "हर सदस्य, शिकायत, कोडिंग सबमिशन और प्रतिक्रिया — सब यहीं से नियंत्रित करो।");
+    document.getElementById("dashUsersTitle").textContent = dashT("Members", "सदस्य") + " (" + dashData.members.items.length + ")";
+    document.getElementById("dashAllTitle").textContent = dashT("All activity", "सारी गतिविधि");
+    var q = (document.getElementById("dashAdminSearch").value || "").toLowerCase();
+    function matches(text){ return !q || String(text || "").toLowerCase().indexOf(q) >= 0; }
+    var users = dashData.members.items.filter(function(m){
+      return matches((m.name || "") + " " + (m.email || "") + " " + (m.college || ""));
+    }).sort(function(a, b){
+      var da = dashDate(a.createdAtISO || a.createdAt), db = dashDate(b.createdAtISO || b.createdAt);
+      return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
+    });
+    document.getElementById("dashUsers").innerHTML = users.length ? users.map(function(m){
+      return '<div class="dash-item"><span class="dash-ic">👤</span><div style="flex:1;min-width:0"><h4>'
+        + dashEsc(m.name || "—") + '</h4><p>' + dashEsc(m.email || "") + (m.college ? " · " + dashEsc(m.college) : "")
+        + ((m.interests && m.interests.length) ? " · " + dashEsc(m.interests.join(", ")) : "") + "</p>"
+        + '<div class="dash-ctl"><button type="button" class="dash-del" data-dash-del="members|' + dashEsc(m.__id) + '">'
+        + dashT("Remove member", "सदस्य हटाओ") + '</button></div></div>'
+        + '<span class="dash-when">' + dashEsc(dashFmt(m.createdAtISO || m.createdAt)) + "</span></div>";
+    }).join("") : '<p class="dash-empty">' + dashT("No members found.", "कोई सदस्य नहीं मिला।") + "</p>";
+    var all = dashActivityItems(dashData, true).filter(function(it){
+      return matches(it.title + " " + it.detail);
+    });
+    document.getElementById("dashAllActivity").innerHTML = all.length
+      ? all.map(function(it){ return dashItemHtml(it, true); }).join("")
+      : '<p class="dash-empty">' + dashT("No activity yet.", "अभी कोई गतिविधि नहीं है।") + "</p>";
+    var aNotes = [];
+    ["complaints", "coding", "feedback", "members"].forEach(function(k){
+      if (dashData[k].error) aNotes.push(k + ": " + dashT("database rules did not allow reading this right now.", "डेटाबेस नियमों ने अभी इसे पढ़ने नहीं दिया।"));
+    });
+    document.getElementById("dashAdminNote").textContent = aNotes.join(" ");
+  }
+  function dashOnAuth(user){
+    dashUser = user || null;
+    if (!dashUser) { dashData = null; dashRender(); return; }
+    dashRender(); dashLoad();
+    if (window.__crJustLoggedIn) {
+      window.__crJustLoggedIn = false;
+      setTimeout(function(){
+        var el = document.getElementById("dashboard");
+        if (el) el.scrollIntoView({behavior:"smooth", block:"start"});
+      }, 350);
+    }
+  }
+  document.getElementById("dashRefresh").addEventListener("click", function(){ dashData = null; dashLoad(); });
+  document.getElementById("dashLogout").addEventListener("click", function(){
+    if (crAuth) crAuth.signOut().then(function(){ joinMsg(true, dashT("Logged out.", "लॉगआउट हो गया।")); });
+  });
+  document.getElementById("dashAdminSearch").addEventListener("input", dashRender);
+  document.getElementById("dashboard").addEventListener("change", function(e){
+    var sel = e.target.closest ? e.target.closest("[data-dash-status]") : null;
+    if (!sel || !dashIsAdmin() || !crDb) return;
+    var id = sel.getAttribute("data-dash-status"), status = sel.value;
+    crDb.collection("complaints").doc(id).update({status:status}).then(function(){
+      joinMsg(true, id + " — " + status);
+      if (dashData) dashData.complaints.items.forEach(function(c){ if ((c.__id || c.id) === id) c.status = status; });
+      dashRender();
+    }).catch(function(err){
+      console.warn("Dashboard status update failed", err && err.code);
+      joinMsg(false, dashT("Status could not be saved — database refused it.", "स्थिति सेव नहीं हुई — डेटाबेस ने मना किया।"));
+      dashLoad();
+    });
+  });
+  document.getElementById("dashboard").addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest("[data-dash-del]") : null;
+    if (!btn || !crDb) return;
+    var parts = btn.getAttribute("data-dash-del").split("|");
+    var coll = parts[0], id = parts.slice(1).join("|");
+    if (!window.confirm(dashT("Delete this record permanently?", "यह रिकॉर्ड हमेशा के लिए हटाएँ?"))) return;
+    btn.disabled = true;
+    crDb.collection(coll).doc(id).delete().then(function(){
+      joinMsg(true, dashT("Deleted.", "हटा दिया गया।"));
+      dashData = null; dashLoad();
+    }).catch(function(err){
+      btn.disabled = false;
+      console.warn("Dashboard delete failed", err && err.code);
+      joinMsg(false, dashT("Delete failed — database rules refused it.", "हटाना विफल रहा — डेटाबेस नियमों ने मना किया।"));
+    });
+  });
+  window.addEventListener("cr-activity", function(){ if (dashUser) { dashData = null; dashLoad(); } });
+  document.addEventListener("cr-language-change", dashRender);
+  dashRender();
 })();
 </script>
 
@@ -1370,10 +1714,12 @@ document.getElementById("submitCodeBtn").addEventListener("click",function(){
  runTests().then(function(r){
   var email="";
   try{ if(window.firebase&&firebase.auth&&firebase.auth().currentUser)email=firebase.auth().currentUser.email||""; }catch(e){}
+  var uid=""; try{ if(window.firebase&&firebase.auth&&firebase.auth().currentUser)uid=firebase.auth().currentUser.uid||""; }catch(e){}
   var sub={problem:PROBLEMS[probSel.value].title,language:langSel.value,code:editor.value.slice(0,8000),
-   score:r.passed,total:r.total,email:email,source:"campus-rivals-coding-arena",createdAtISO:new Date().toISOString()};
+   score:r.passed,total:r.total,email:email,uid:uid,source:"campus-rivals-coding-arena",createdAtISO:new Date().toISOString()};
   try{var all=JSON.parse(localStorage.getItem("cr-submissions")||"[]");all.push(sub);localStorage.setItem("cr-submissions",JSON.stringify(all));}catch(e){}
   return saveToFirestore("coding_submissions",sub).then(function(saved){
+   try{window.dispatchEvent(new CustomEvent("cr-activity"));}catch(e){}
    submitStatus.textContent=r.total===0
     ? (saved?"✅ Code submit ho gaya! Badhaai ho Rival! 🎉":"✅ Code is device par save ho gaya. Review ke liye code "+PRIMARY_EMAIL+" par bhi bhej sakte ho.")
     : (saved?
@@ -1394,9 +1740,12 @@ document.getElementById("fbSubmit").addEventListener("click",function(){
      status=document.getElementById("fbStatus");
  if(!msg){status.style.color="#c0392b";status.textContent="Pehle apna feedback message likho.";return;}
  status.style.color="var(--muted)";status.textContent="Bhej raha hai…";
- var data={name:name.slice(0,100),email:email.slice(0,150),type:type,rating:Number(rating),
+ var fbUid="",fbEmail=email;
+ try{ var cu=window.firebase&&firebase.auth&&firebase.auth().currentUser; if(cu){fbUid=cu.uid||""; if(!fbEmail)fbEmail=cu.email||"";} }catch(e){}
+ var data={name:name.slice(0,100),email:fbEmail.slice(0,150),uid:fbUid,type:type,rating:Number(rating),
   message:msg.slice(0,2000),source:"campus-rivals-website",createdAtISO:new Date().toISOString()};
  saveToFirestore("feedback",data).then(function(saved){
+  try{window.dispatchEvent(new CustomEvent("cr-activity"));}catch(e){}
   if(saved){status.style.color="var(--lime-ink)";status.textContent="✅ Dhanyavaad! Tumhara feedback mil gaya. 🎉";
    document.getElementById("fbMsg").value="";}
   else{
@@ -1549,7 +1898,7 @@ if(!already){
 "use strict";
 var PAIRS=[
 ["Build · Compete · Rise","बनाओ · मुकाबला करो · आगे बढ़ो"],
-["About","परिचय"],["Events","कार्यक्रम"],["Coding","कोडिंग"],["Feedback","प्रतिक्रिया"],["Contact","संपर्क"],["Founder","संस्थापक"],["Login / Register","लॉगिन / पंजीकरण"],
+["About","परिचय"],["Events","कार्यक्रम"],["Coding","कोडिंग"],["Feedback","प्रतिक्रिया"],["Contact","संपर्क"],["Founder","संस्थापक"],["Login / Register","लॉगिन / पंजीकरण"],["Dashboard","डैशबोर्ड"],["My Dashboard","मेरा डैशबोर्ड"],["Your activity, in one place.","तुम्हारी सारी गतिविधि, एक ही जगह।"],
 ["Student tech community · Lucknow","छात्र तकनीकी समुदाय · लखनऊ"],["Build.","बनाओ।"],["Compete.","मुकाबला करो।"],["Rise together.","साथ मिलकर आगे बढ़ो।"],
 ["Campus Rivals is where students stop watching tutorials and start shipping.","Campus Rivals वह जगह है जहाँ छात्र केवल ट्यूटोरियल देखना छोड़कर असली प्रोजेक्ट बनाना शुरू करते हैं।"],
 ["Hackathons, AI projects, open source and demo days","हैकाथॉन, AI प्रोजेक्ट, ओपन सोर्स और डेमो डे"],
