@@ -418,6 +418,16 @@ body.cr-admin .app-shell-avatar{background:#37c8a9;color:#06251d}
 .app-nav .app-logout{background:#fff;color:#17122e;border-color:#fff}
 body.cr-app main{padding-top:8px}
 @media(max-width:640px){body.cr-app #appShell{top:38px}.app-shell-brand{min-width:100%}.app-nav a,.app-nav button{padding:8px 11px;font-size:12.5px}}
+
+/* login/register modal popup */
+.auth-backdrop{position:fixed;inset:0;z-index:9998;background:rgba(10,8,26,.62);backdrop-filter:blur(4px);display:none}
+.auth-backdrop.open{display:block}
+#authCard.auth-modal{position:fixed;z-index:9999;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100vw - 28px));max-height:calc(100dvh - 36px);overflow-y:auto;animation:popIn .3s ease}
+.auth-close{position:absolute;top:12px;right:12px;width:40px;height:40px;border:0;border-radius:50%;background:var(--surface-2);color:var(--ink);font-size:20px;font-weight:900;display:none;place-items:center;z-index:2}
+#authCard.auth-modal .auth-close{display:grid}
+#authCard{position:relative}
+body.auth-open{overflow:hidden}
+@media(prefers-reduced-motion:reduce){#authCard.auth-modal{animation:none}}
 </style>
 </head>
 <body>
@@ -770,7 +780,9 @@ body.cr-app main{padding-top:8px}
           <li><span class="s-num">3</span><div><b>You are in</b><p>We will reach out before the next sprint. That is it — you are in the arena.</p></div></li>
         </ol>
       </div>
-      <div class="join-card reveal" id="authCard">
+      <div class="auth-backdrop" id="authBackdrop"></div>
+      <div class="join-card reveal" id="authCard" role="dialog" aria-modal="true" aria-label="Login or Register">
+        <button class="auth-close" id="authCloseBtn" type="button" aria-label="Close">✕</button>
         <div class="auth-tabs" role="tablist" aria-label="Login or Register">
           <button class="auth-tab on" id="tabLogin" type="button" role="tab" aria-selected="true">Login</button>
           <button class="auth-tab" id="tabRegister" type="button" role="tab" aria-selected="false">Register</button>
@@ -1133,13 +1145,44 @@ body.cr-app main{padding-top:8px}
     b.addEventListener("click", function(){ showAuth(b.getAttribute("data-auth-switch")); });
   });
   if (location.hash === "#register") showAuth("register");
+  /* Login/Register modal popup */
+  var authCard=document.getElementById("authCard"), authBackdrop=document.getElementById("authBackdrop");
+  var authLastFocus=null;
+  function openAuth(which){
+    showAuth(which==="register"?"register":"login");
+    authLastFocus=document.activeElement;
+    authCard.classList.add("auth-modal"); authBackdrop.classList.add("open");
+    document.body.classList.add("auth-open");
+    var f=document.getElementById(which==="register"?"joinName":"loginEmail");
+    setTimeout(function(){ if(f) f.focus(); },60);
+  }
+  function closeAuth(){
+    authCard.classList.remove("auth-modal"); authBackdrop.classList.remove("open");
+    document.body.classList.remove("auth-open");
+    if (location.hash==="#join"||location.hash==="#register") history.replaceState(null,"",location.pathname+location.search);
+    if (authLastFocus && authLastFocus.focus) authLastFocus.focus();
+  }
+  window.openAuth=openAuth; window.closeAuth=closeAuth;
+  document.getElementById("authCloseBtn").addEventListener("click",closeAuth);
+  authBackdrop.addEventListener("click",closeAuth);
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&authCard.classList.contains("auth-modal")) closeAuth(); });
+  document.querySelectorAll('a[href="#join"],a[href="#register"]').forEach(function(a){
+    a.addEventListener("click",function(e){
+      if (document.body.classList.contains("cr-app")) return;
+      e.preventDefault();
+      var mm=document.getElementById("mobileMenu"); if(mm) mm.classList.remove("open");
+      openAuth(a.getAttribute("href")==="#register"?"register":"login");
+    });
+  });
+  if (location.hash==="#join") openAuth("login");
+  if (location.hash==="#register") openAuth("register");
 
   var crAuth = null;
   try { if (window.firebase && firebase.auth) crAuth = firebase.auth(); } catch(e) { crAuth = null; }
   var loginBtn=document.getElementById("loginBtn"), logoutBtn=document.getElementById("logoutBtn");
   if (crAuth) crAuth.onAuthStateChanged(function(user){
     logoutBtn.style.display = user ? "" : "none";
-    if (user) joinMsg(true, "Login ho gaya: " + (user.email || "") + " — Welcome to Campus Rivals!");
+    if (user) { if (typeof closeAuth==="function") closeAuth(); joinMsg(true, "Login ho gaya: " + (user.email || "") + " — Welcome to Campus Rivals!"); }
     if (typeof dashOnAuth === "function") dashOnAuth(user);
   });
   function authText(en, hi){ return window.CR_LANG === "hi" ? hi : en; }
@@ -2222,7 +2265,7 @@ var PAIRS=[
 ["Tell us who you are and what you want to build. We will match you with a team before the next sprint — no experience needed, just intent.","बताओ तुम कौन हो और क्या बनाना चाहते हो। अगले स्प्रिंट से पहले हम तुम्हें टीम से जोड़ेंगे — अनुभव ज़रूरी नहीं, बस इच्छा चाहिए।"],
 ["Fill the card","कार्ड भरो"],["Your name, college and interests — takes 20 seconds.","तुम्हारा नाम, कॉलेज और रुचियाँ — सिर्फ़ 20 सेकंड लगेंगे।"],
 ["Register / Login","पंजीकरण / लॉगिन"],["You are in","तुम शामिल हो गए"],["We will reach out before the next sprint. That is it — you are in the arena.","अगले स्प्रिंट से पहले हम संपर्क करेंगे। बस इतना ही — तुम मैदान में शामिल हो गए।"],
-["Login","लॉगिन"],["Register","पंजीकरण"],["Email","ईमेल"],["Password","पासवर्ड"],["Logout","लॉगआउट"],["Forgot password?","पासवर्ड भूल गए?"],
+["Login","लॉगिन"],["Register","पंजीकरण"],["Close","बंद करो"],["Email","ईमेल"],["Password","पासवर्ड"],["Logout","लॉगआउट"],["Forgot password?","पासवर्ड भूल गए?"],
 ["Your name","तुम्हारा नाम"],["College & branch","कॉलेज और ब्रांच"],["Skills (optional)","कौशल (वैकल्पिक)"],["I want to…","मैं चाहता/चाहती हूँ…"],
 ["Coding Arena","कोडिंग एरीना"],["Run. Test. Submit.","चलाओ। टेस्ट करो। जमा करो।"],
 ["Problem 1: Sum of Two Numbers","समस्या 1: दो संख्याओं का योग"],["Problem 2: Even or Odd","समस्या 2: सम या विषम"],["Problem 3: Reverse a String","समस्या 3: स्ट्रिंग उलटी करो"],
