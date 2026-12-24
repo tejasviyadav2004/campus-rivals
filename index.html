@@ -841,8 +841,9 @@ body.auth-open{overflow:hidden}
             <button class="btn btn-lime" id="loginBtn" type="button" style="flex:1">Login karo</button>
             <button class="btn btn-ghost" id="logoutBtn" type="button" style="display:none">Logout</button>
           </div>
+          <button class="btn btn-ghost" id="emailOtpBtn" type="button" style="width:100%;margin-top:10px">📧 Email OTP / Login link bhejo (Free)</button>
           <p class="auth-switch">Account nahi hai? <button type="button" data-auth-switch="register">Register karo</button></p>
-          <p class="auth-note" id="loginMailNote">Note: Logging in does not send any email. A verification email is sent only when you register — or when you tap “Resend verification email” on your dashboard.</p>
+          <p class="auth-note" id="loginMailNote">Password login par koi email nahi aata. Ya upar Email OTP / Login link dabao — hum free me ek secure login link email karenge (numeric code nahi, link par tap karte hi login). Mobile OTP abhi nahi hai; wo baad me aayega.</p>
         </div>
 
         <div class="auth-panel" id="panelRegister">
@@ -926,6 +927,8 @@ body.auth-open{overflow:hidden}
             <div><label for="hackName" id="hackNameLabel">Hackathon name *</label><select id="hackName" required><option value="Hackathon Sprints">Hackathon Sprints</option></select></div>
             <div><label for="hackMode" id="hackModeLabel">Team or solo *</label><select id="hackMode"><option value="Solo">Solo</option><option value="Team">Team</option></select></div>
             <div><label for="hackRole" id="hackRoleLabel">Your role *</label><input id="hackRole" required maxlength="100" autocomplete="off"></div>
+            <div><label for="hackMobile" id="hackMobileLabel">Mobile number *</label><input id="hackMobile" type="tel" inputmode="numeric" required maxlength="13" autocomplete="tel" placeholder="98765 43210"></div>
+            <div class="wide"><p class="dash-note" id="hackMobileNote" style="margin:0">Competition ke liye verified email + mobile number chahiye. Mobile par OTP abhi nahi bheja jata — number sirf tumhare aur admin ke liye private rahega.</p></div>
             <div><label for="hackSkills" id="hackSkillsLabel">Skills *</label><input id="hackSkills" required maxlength="300" autocomplete="off"></div>
             <div class="wide"><label for="hackIdea" id="hackIdeaLabel">Project idea *</label><textarea id="hackIdea" required maxlength="1500"></textarea></div>
             <div class="wide"><label for="hackLink" id="hackLinkLabel">Project / profile link (optional)</label><input id="hackLink" type="url" maxlength="500" placeholder="https://"></div>
@@ -1400,6 +1403,61 @@ body.auth-open{overflow:hidden}
       }
     });
   });
+
+  /* Free Email OTP-style login: Firebase email sign-in link (no numeric code, no SMS cost). */
+  var EMAIL_OTP_KEY = "cr-email-otp-email";
+  function emailOtpSettings(){
+    return {url: location.origin + location.pathname, handleCodeInApp:true};
+  }
+  function completeEmailOtpLogin(){
+    if (!crAuth || !crAuth.isSignInWithEmailLink || !crAuth.isSignInWithEmailLink(location.href)) return false;
+    var email = "";
+    try { email = localStorage.getItem(EMAIL_OTP_KEY) || localStorage.getItem("campusfix_admin_email") || ""; } catch(e) {}
+    if (!email) email = window.prompt(authText("Confirm your email to finish Email OTP login:", "Email OTP login pura karne ke liye apna email confirm karo:")) || "";
+    email = String(email).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      joinMsg(false, authText("Please enter a valid email address to finish login.", "Login pura karne ke liye sahi email dalo."));
+      if (typeof openAuth === "function") openAuth("login");
+      return true;
+    }
+    window.__crJustLoggedIn = true;
+    joinMsg(true, authText("Email OTP link checking… logging you in.", "Email OTP link check ho raha hai… login ho raha hai."));
+    crAuth.signInWithEmailLink(email, location.href).then(function(){
+      try { localStorage.removeItem(EMAIL_OTP_KEY); localStorage.removeItem("campusfix_admin_email"); } catch(e) {}
+      try { history.replaceState({}, document.title, location.pathname + "#dashboard"); } catch(e) {}
+      joinMsg(true, authText("✅ Email OTP login ho gaya: " + email, "✅ Email OTP login ho gaya: " + email));
+    }).catch(function(e){
+      console.warn("Email OTP login failed", e && e.code);
+      var code = (e && e.code) || "";
+      joinMsg(false, (code === "auth/invalid-action-code" || code === "auth/expired-action-code")
+        ? authText("That Email OTP login link is invalid or expired. Please request a fresh link.", "Ye Email OTP login link galat hai ya expire ho gaya hai. Naya link mangao.")
+        : authErrorMessage(e));
+      if (typeof openAuth === "function") openAuth("login");
+    });
+    return true;
+  }
+  var emailOtpBtn = document.getElementById("emailOtpBtn");
+  if (emailOtpBtn) emailOtpBtn.addEventListener("click", function(){
+    var email = document.getElementById("loginEmail").value.trim().toLowerCase();
+    if (!email) { joinMsg(false, authText("Enter your email above, then tap Email OTP / Login link.", "Upar apna email dalo, phir Email OTP / Login link dabao.")); document.getElementById("loginEmail").focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { joinMsg(false, authText("Please enter a valid email address.", "Sahi email pata dalo.")); return; }
+    if (!crAuth || !crAuth.sendSignInLinkToEmail) { joinMsg(false, authText("Email OTP login could not connect right now. Please try again shortly.", "Email OTP login abhi jud nahi paya. Thodi der baad try karo.")); return; }
+    emailOtpBtn.disabled = true;
+    joinMsg(true, authText("Sending free Email OTP login link…", "Free Email OTP login link bheja ja raha hai…"));
+    crAuth.sendSignInLinkToEmail(email, emailOtpSettings()).then(function(){
+      try { localStorage.setItem(EMAIL_OTP_KEY, email); } catch(e) {}
+      emailOtpBtn.disabled = false;
+      joinMsg(true, authText("📧 Email OTP login link sent to " + email + " — open your Inbox/Spam and tap the link on this device to log in. It is free; no numeric code is needed.",
+                             "📧 Email OTP login link " + email + " par bhej diya gaya hai — Inbox/Spam kholkar isi device par link tap karo, login ho jayega. Ye free hai; numeric code ki zaroorat nahi."));
+    }).catch(function(e){
+      emailOtpBtn.disabled = false; console.warn("Email OTP send failed", e && e.code);
+      var code = (e && e.code) || "";
+      joinMsg(false, (code === "auth/unauthorized-continue-uri" || code === "auth/invalid-continue-uri" || code === "auth/unauthorized-domain")
+        ? authText("This website domain is not yet allowed for Email OTP links in Firebase Authorized domains.", "Ye website domain abhi Firebase Authorized domains me Email OTP links ke liye allowed nahi hai.")
+        : authErrorMessage(e));
+    });
+  });
+  completeEmailOtpLogin();
   ["loginEmail","loginPassword"].forEach(function(id){
     var el=document.getElementById(id);
     if (el) el.addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); loginBtn.click(); } });
@@ -2126,7 +2184,7 @@ body.auth-open{overflow:hidden}
       +"<h2>Teams</h2>"+(teamHtml||"<p>No teams recorded.</p>")
       +"<h2>Applications, presentations & demos</h2><ul>"
       +(s.apps.length?s.apps.map(function(h){
-          return li(crEscX((h.name||h.applicantName||"—")+" · "+(h.email||"")+" · "+(h.teamName||"Solo/No team")
+          return li(crEscX((h.name||h.applicantName||"—")+" · "+(h.email||"")+(h.mobile?" · +91 "+h.mobile:"")+" · "+(h.teamName||"Solo/No team")
             +" · "+(h.status||"Applied")+" · "+dashFmt(h.createdAtISO||h.createdAt)
             +(h.projectIdea?" · Project: "+h.projectIdea:"")
             +(h.presentationLink?" · Presentation: "+(h.presentationTitle||"")+" "+h.presentationLink:"")
@@ -2495,6 +2553,8 @@ function dashMyHackApps(){
     document.getElementById("hackNameLabel").textContent = dashT("Hackathon name *", "हैकाथॉन का नाम *");
     document.getElementById("hackModeLabel").textContent = dashT("Team or solo *", "टीम या सोलो *");
     document.getElementById("hackRoleLabel").textContent = dashT("Your role *", "तुम्हारी भूमिका *");
+    document.getElementById("hackMobileLabel").textContent = dashT("Mobile number *", "मोबाइल नंबर *");
+    document.getElementById("hackMobileNote").textContent = dashT("Competition entry needs a verified email + mobile number. No OTP is sent to the mobile yet — the number stays private to you and the admin.", "प्रतियोगिता के लिए सत्यापित ईमेल + मोबाइल नंबर चाहिए। मोबाइल पर अभी OTP नहीं भेजा जाता — नंबर सिर्फ़ तुम्हारे और एडमिन के लिए निजी रहेगा।");
     document.getElementById("hackSkillsLabel").textContent = dashT("Skills *", "कौशल *");
     document.getElementById("hackIdeaLabel").textContent = dashT("Project idea *", "प्रोजेक्ट विचार *");
     document.getElementById("hackLinkLabel").textContent = dashT("Project / profile link (optional)", "प्रोजेक्ट / प्रोफ़ाइल लिंक (वैकल्पिक)");
@@ -2529,6 +2589,7 @@ function dashMyHackApps(){
         + dashEsc(h.hackathonName || dashT("Hackathon", "हैकाथॉन"))
         + '<span class="dash-pill">' + dashEsc(h.status || "Applied") + "</span></h4><p>"
         + dashEsc([h.mode, h.role, h.skills].filter(Boolean).join(" · "))
+        + (h.mobile ? "<br>📱 +91 " + dashEsc(h.mobile) + " · " + dashT("mobile OTP not verified yet", "मोबाइल OTP अभी सत्यापित नहीं") : "")
         + (h.projectIdea ? "<br>" + dashEsc(String(h.projectIdea).slice(0, 220)) : "")
         + (dashSafeLink(h.presentationLink) ? '<br>📊 <a href="' + dashEsc(dashSafeLink(h.presentationLink)) + '" target="_blank" rel="noopener noreferrer">' + dashEsc(h.presentationTitle || dashT("Presentation", "प्रेज़ेंटेशन")) + "</a> (+25)" : "")
         + (dashSafeLink(h.demoLink) ? '<br>▶ <a href="' + dashEsc(dashSafeLink(h.demoLink)) + '" target="_blank" rel="noopener noreferrer">' + dashT("Demo", "डेमो") + "</a>" : "")
@@ -2567,6 +2628,18 @@ function dashMyHackApps(){
     if (!dashUser) { status.textContent = dashT("Login first to apply.", "आवेदन के लिए पहले लॉगिन करो।"); return; }
     if (!dashHackathonLive()) { status.textContent = dashT("🔒 No hackathon live right now — opens when a hackathon starts.", "🔒 अभी कोई हैकाथॉन लाइव नहीं है — हैकाथॉन शुरू होने पर खुलेगा।"); return; }
     var name = "Hackathon Sprints";
+    if (!dashUser.emailVerified) {
+      status.textContent = dashT("📧 Competition ke liye pehle apna email verify karo — dashboard par Resend verification email dabao, link tap karke refresh karo, phir apply karo.", "📧 प्रतियोगिता के लिए पहले अपना ईमेल सत्यापित करो — डैशबोर्ड पर सत्यापन ईमेल फिर भेजो दबाओ, लिंक पर क्लिक करके रिफ़्रेश करो, फिर आवेदन करो।");
+      if (typeof renderVerifyBanner === "function") renderVerifyBanner(dashUser);
+      return;
+    }
+    var mobileRaw = document.getElementById("hackMobile").value.replace(/[\s-]/g, "");
+    var mobile = mobileRaw.replace(/^\+91/, "").replace(/^91(?=\d{10}$)/, "").replace(/^0(?=\d{10}$)/, "");
+    if (!/^[6-9]\d{9}$/.test(mobile)) {
+      status.textContent = dashT("Please enter a valid 10-digit Indian mobile number.", "सही 10 अंकों का भारतीय मोबाइल नंबर डालो।");
+      document.getElementById("hackMobile").focus();
+      return;
+    }
     var link = document.getElementById("hackLink").value.trim();
     var presTitle = document.getElementById("hackPresTitle").value.trim();
     var presLink = document.getElementById("hackPresLink").value.trim();
@@ -2602,7 +2675,8 @@ function dashMyHackApps(){
       projectIdea:document.getElementById("hackIdea").value.trim().slice(0, 1500),
       link:link.slice(0, 500),
       presentationTitle:presTitle.slice(0, 160), presentationLink:presLink.slice(0, 500), demoLink:demoLink.slice(0, 500),
-      uid:user.uid || "", email:String(user.email || "").toLowerCase(),
+      uid:user.uid || "", email:String(user.email || "").toLowerCase(), emailVerified:true,
+      mobile:mobile, mobileVerified:false,
       status:"Applied", source:"campus-rivals-website", createdAtISO:new Date().toISOString()
     };
     var crTeam = crTeamForApplication(); doc.teamId = crTeam.teamId; doc.teamName = crTeam.teamName; doc.teamCode = crTeam.teamCode;
@@ -2660,7 +2734,8 @@ function dashMyHackApps(){
         title:h.hackathonName || dashT("Hackathon", "हैकाथॉन"),
         detail:[h.mode, h.role, h.presentationTitle ? "📊 " + h.presentationTitle : "", dashSafeLink(h.presentationLink), dashSafeLink(h.demoLink) ? "Demo: " + dashSafeLink(h.demoLink) : ""].filter(Boolean).join(" · ")
           + (h.__local ? " · " + dashT("saved on this device", "इस डिवाइस पर सेव है") : "")
-          + (adminView && h.email ? " · " + h.email : ""),
+          + (adminView && h.email ? " · " + h.email : "")
+          + (adminView && h.mobile ? " · 📱 +91 " + h.mobile : ""),
         pill:h.status || "Applied", id:h.__id, raw:h});
     });
     (data.members.items || []).forEach(function(m){
@@ -3574,7 +3649,7 @@ var PAIRS=[
 ["Fill the card","कार्ड भरो"],["Your name, college and interests — takes 20 seconds.","तुम्हारा नाम, कॉलेज और रुचियाँ — सिर्फ़ 20 सेकंड लगेंगे।"],
 ["Register / Login","पंजीकरण / लॉगिन"],["You are in","तुम शामिल हो गए"],["We will reach out before the next sprint. That is it — you are in the arena.","अगले स्प्रिंट से पहले हम संपर्क करेंगे। बस इतना ही — तुम मैदान में शामिल हो गए।"],
 ["Login","लॉगिन"],["Register","पंजीकरण"],
-["Note: Logging in does not send any email. A verification email is sent only when you register — or when you tap “Resend verification email” on your dashboard.","ध्यान दो: लॉगिन करने से कोई ईमेल नहीं आता। सत्यापन ईमेल सिर्फ़ पंजीकरण के समय आता है — या जब तुम डैशबोर्ड पर “सत्यापन ईमेल फिर भेजो” दबाओ।"],
+["Password login par koi email nahi aata. Ya upar Email OTP / Login link dabao — hum free me ek secure login link email karenge (numeric code nahi, link par tap karte hi login). Mobile OTP abhi nahi hai; wo baad me aayega.","पासवर्ड लॉगिन पर कोई ईमेल नहीं आता। या ऊपर Email OTP / Login link दबाओ — हम मुफ़्त में एक सुरक्षित लॉगिन लिंक ईमेल करेंगे (numeric code नहीं, लिंक पर क्लिक करते ही लॉगिन)। मोबाइल OTP अभी नहीं है; वो बाद में आएगा।"],["📧 Email OTP / Login link bhejo (Free)","📧 Email OTP / Login link भेजो (मुफ़्त)"],
 ["After you register, we will send a verification email to your address. Please open it and tap the link — check your Inbox and Spam folder.","पंजीकरण के बाद हम तुम्हारे पते पर सत्यापन ईमेल भेजेंगे। उसे खोलकर लिंक पर क्लिक करो — Inbox और Spam फ़ोल्डर जाँचो।"],
 ["Resend verification email","सत्यापन ईमेल फिर भेजो"],["Close","बंद करो"],["Email","ईमेल"],["Password","पासवर्ड"],["Logout","लॉगआउट"],["Forgot password?","पासवर्ड भूल गए?"],
 ["Your name","तुम्हारा नाम"],["College & branch","कॉलेज और ब्रांच"],["Skills (optional)","कौशल (वैकल्पिक)"],["I want to…","मैं चाहता/चाहती हूँ…"],
