@@ -240,7 +240,7 @@ nav.bottom button.on svg{stroke:var(--violet)}
 .hack-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:14px 0}
 @media(min-width:760px){.hack-grid{grid-template-columns:repeat(2,1fr)}}
 .hack-card{border:1px solid var(--line);border-radius:18px;padding:16px;background:#fff;display:flex;flex-direction:column;gap:7px}
-.hack-card h4{margin:0;font-size:17px}.hack-card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55;flex:1;font-weight:600}
+.hack-card.locked{opacity:.62}.hack-card .comp-on{color:#65a30d;font-weight:900}.hack-card .comp-lock{color:var(--muted);font-weight:900}.hack-card h4{margin:0;font-size:17px}.hack-card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55;flex:1;font-weight:600}
 .hack-form{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}
 @media(min-width:760px){.hack-form{grid-template-columns:repeat(2,1fr)}.hack-form .wide{grid-column:1/-1}}
 .hack-form label{font-weight:800;font-size:13.5px;display:block;margin-bottom:6px}
@@ -522,13 +522,16 @@ body.cf-auth-open{overflow:hidden}
         <div class="hack-grid" id="hackOpps"></div>
         <h4 style="font-size:18px;margin:18px 0 0" id="hackApplyTitle">Hackathon Apply</h4>
         <form class="hack-form" id="hackForm">
-          <div><label for="hackName" id="hackNameLabel">Hackathon name *</label><input id="hackName" required maxlength="160" autocomplete="off"></div>
+          <div><label for="hackName" id="hackNameLabel">Hackathon name *</label><select id="hackName" required><option value="Hackathon Sprints">Hackathon Sprints</option></select></div>
           <div><label for="hackMode" id="hackModeLabel">Team or solo *</label><select id="hackMode"><option value="Solo">Solo</option><option value="Team">Team</option></select></div>
           <div><label for="hackRole" id="hackRoleLabel">Your role *</label><input id="hackRole" required maxlength="100" autocomplete="off"></div>
           <div><label for="hackSkills" id="hackSkillsLabel">Skills *</label><input id="hackSkills" required maxlength="300" autocomplete="off"></div>
           <div class="wide"><label for="hackIdea" id="hackIdeaLabel">Project idea *</label><textarea id="hackIdea" required maxlength="1500"></textarea></div>
           <div class="wide"><label for="hackLink" id="hackLinkLabel">Project / profile link (optional)</label><input id="hackLink" type="url" maxlength="500" placeholder="https://"></div>
-          <div class="wide"><button class="btn btn-violet" type="submit" id="hackSubmit">Apply now</button>
+          <div class="wide"><label for="hackPresTitle" id="hackPresTitleLabel">Presentation / pitch title (optional)</label><input id="hackPresTitle" maxlength="160" autocomplete="off" placeholder="e.g. CampusFix AI — Pitch Deck"></div>
+            <div class="wide"><label for="hackPresLink" id="hackPresLinkLabel">Presentation link — PPT / PDF / Google Slides (optional)</label><input id="hackPresLink" type="url" maxlength="500" placeholder="https://"></div>
+            <div class="wide"><label for="hackDemoLink" id="hackDemoLinkLabel">Demo link (optional)</label><input id="hackDemoLink" type="url" maxlength="500" placeholder="https://"></div>
+            <div class="wide"><button class="btn btn-violet" type="submit" id="hackSubmit">Apply now</button>
           <p id="hackStatus" aria-live="polite" style="font-weight:800;margin:10px 0 0"></p></div>
         </form>
         <h4 style="font-size:18px;margin:20px 0 4px" id="hackMineTitle">My participation</h4>
@@ -1576,11 +1579,11 @@ document.getElementById('trackInput').addEventListener('keydown',function(e){if(
 /* ===== Login Dashboard: own activity + admin all-users control ===== */
 var dashData=null, dashBoard=null, dashLoading=false, dashOwnerUid='';
 var HACK_OPPS=[
- {name:'Campus Rivals Hackathon Sprints',hi:'Campus Rivals हैकाथॉन स्प्रिंट',desc:'24–48 hours, one problem statement, teams of builders, designers and presenters, ending with a live demo.',descHi:'24–48 घंटे, एक समस्या, बिल्डर, डिज़ाइनर और प्रस्तुतकर्ताओं की टीमें, अंत में लाइव डेमो।',tag:'24–48 hrs · Teams · Live demo'},
- {name:'AI Build Days',hi:'AI बिल्ड डे',desc:'Hands-on Generative AI and ML sessions — prompts to a working mini-project in a single day.',descHi:'हैंड्स-ऑन Generative AI और ML सत्र — एक दिन में प्रॉम्प्ट से चलता हुआ मिनी-प्रोजेक्ट।',tag:'1 day · AI / ML'},
- {name:'Open Source Winters',hi:'ओपन सोर्स विंटर',desc:'Guided first contributions — find an issue, raise a pull request, get it merged.',descHi:'पहले योगदान में मार्गदर्शन — issue खोजो, pull request भेजो, merge करवाओ।',tag:'Season-long · Git & GitHub'},
- {name:'Quiz & Coding Arenas',hi:'क्विज़ और कोडिंग एरीना',desc:'DSA, Python and cybersecurity face-offs with fast rounds and instant results.',descHi:'DSA, Python और साइबर सुरक्षा के तेज़ मुकाबले, तुरंत परिणाम के साथ।',tag:'2 hrs · DSA · Python · Solo'},
- {name:'Demo Days',hi:'डेमो डे',desc:'Showcase what you built — side projects, hackathon prototypes and experiments.',descHi:'जो बनाया है उसे दिखाओ — साइड प्रोजेक्ट, हैकाथॉन प्रोटोटाइप और प्रयोग।',tag:'Monthly · Showcase'}
+ {name:'Hackathon Sprints',active:true,kind:'hackathon',hi:'Campus Rivals हैकाथॉन स्प्रिंट',desc:'24–48 hours, one problem statement, teams of builders, designers and presenters, ending with a live demo.',descHi:'24–48 घंटे, एक समस्या, बिल्डर, डिज़ाइनर और प्रस्तुतकर्ताओं की टीमें, अंत में लाइव डेमो।',tag:'24–48 hrs · Teams · Live demo'},
+ {name:'AI Build Days',active:false,hi:'AI बिल्ड डे',desc:'Hands-on Generative AI and ML sessions — prompts to a working mini-project in a single day.',descHi:'हैंड्स-ऑन Generative AI और ML सत्र — एक दिन में प्रॉम्प्ट से चलता हुआ मिनी-प्रोजेक्ट।',tag:'1 day · AI / ML'},
+ {name:'Open Source Winters',active:false,hi:'ओपन सोर्स विंटर',desc:'Guided first contributions — find an issue, raise a pull request, get it merged.',descHi:'पहले योगदान में मार्गदर्शन — issue खोजो, pull request भेजो, merge करवाओ।',tag:'Season-long · Git & GitHub'},
+ {name:'Quiz & Coding Arenas',active:true,kind:'arena',hi:'क्विज़ और कोडिंग एरीना',desc:'DSA, Python and cybersecurity face-offs with fast rounds and instant results.',descHi:'DSA, Python और साइबर सुरक्षा के तेज़ मुकाबले, तुरंत परिणाम के साथ।',tag:'2 hrs · DSA · Python · Solo'},
+ {name:'Demo Days',active:false,hi:'डेमो डे',desc:'Showcase what you built — side projects, hackathon prototypes and experiments.',descHi:'जो बनाया है उसे दिखाओ — साइड प्रोजेक्ट, हैकाथॉन प्रोटोटाइप और प्रयोग।',tag:'Monthly · Showcase'}
 ];
 function dashT(en,hi){return LANG==='hi'?hi:en;}
 function dashDate(v){
@@ -1708,11 +1711,14 @@ function dashCodingPoints(c){
 }
 function dashHackPoints(h){
   var st = String((h && h.status) || "Applied").toLowerCase();
-  if (st.indexOf("winner") >= 0 || st.indexOf("won") >= 0) return 150;
-  if (st.indexOf("selected") >= 0 || st.indexOf("participat") >= 0 || st.indexOf("finalist") >= 0) return 100;
-  if (st.indexOf("shortlist") >= 0) return 75;
-  return 50;
+  var pts = 50;
+  if (st.indexOf("winner") >= 0 || st.indexOf("won") >= 0) pts = 150;
+  else if (st.indexOf("selected") >= 0 || st.indexOf("participat") >= 0 || st.indexOf("finalist") >= 0) pts = 100;
+  else if (st.indexOf("shortlist") >= 0) pts = 75;
+  if (h && /^https?:\/\/[^\s]+$/i.test(String(h.presentationLink || ""))) pts += 25;
+  return pts;
 }
+function dashSafeLink(u){ u=String(u||"").trim(); return /^https?:\/\/[^\s]+$/i.test(u) ? u : ""; }
 function dashSafeName(name){
   name = String(name || "").trim();
   if (!name || name.indexOf("@") >= 0) return dashT("Rival", "राइवल");
@@ -1723,18 +1729,13 @@ function dashBoardSrc(boardPart, ownPart){
   return (boardPart && !boardPart.error && boardPart.items.length) ? boardPart.items : (ownPart ? ownPart.items : []);
 }
 function dashCompetitions(){
-  var seen = {}, out = [{key:"overall", label:dashT("Overall", "कुल")},
-                         {key:"coding-arena", label:dashT("Coding Arena", "कोडिंग एरीना")}];
-  HACK_OPPS.forEach(function(o){
-    var k = "hack:" + dashCompKey(o.name);
-    if (!seen[k]) { seen[k] = 1; out.push({key:k, label:dashT(o.name, o.hi), name:o.name}); }
-  });
-  if (dashData) dashBoardSrc(dashBoard && dashBoard.hackathons, dashData.hackathons).forEach(function(h){
-    if (!h.hackathonName) return;
-    var k = "hack:" + dashCompKey(h.hackathonName);
-    if (!seen[k]) { seen[k] = 1; out.push({key:k, label:h.hackathonName, name:h.hackathonName}); }
-  });
-  return out;
+  return [{key:"overall", label:dashT("Overall", "कुल")},
+          {key:"hack:hackathon sprints", label:dashT("Hackathon Sprints", "हैकाथॉन स्प्रिंट"), name:"Hackathon Sprints"},
+          {key:"coding-arena", label:dashT("Quiz & Coding Arenas", "क्विज़ और कोडिंग एरीना")}];
+}
+function dashIsActiveHack(h){
+  var k=dashCompKey(h&&h.hackathonName);
+  return k==="hackathon sprints"||k==="campus rivals hackathon sprints";
 }
 function dashLeaderboardRows(filter){
   filter = filter || lbFilter || "overall";
@@ -1758,7 +1759,7 @@ function dashLeaderboardRows(filter){
   var members = dashBoardSrc(dashBoard && dashBoard.members, dashData.members);
   var coding = dashBoardSrc(dashBoard && dashBoard.coding, dashData.coding);
   var feedback = dashBoardSrc(dashBoard && dashBoard.feedback, dashData.feedback);
-  var hack = dashBoardSrc(dashBoard && dashBoard.hackathons, dashData.hackathons);
+  var hack = dashBoardSrc(dashBoard && dashBoard.hackathons, dashData.hackathons).filter(dashIsActiveHack);
   if (filter === "overall") {
     members.forEach(function(m){ var u = ensure(m, m.name); if (u) u.points += 10; });
     feedback.forEach(function(f){ var u = ensure(f, f.name); if (u) { u.feedback++; u.points += 5; } });
@@ -1773,7 +1774,7 @@ function dashLeaderboardRows(filter){
     var want = filter.indexOf("hack:") === 0 ? filter.slice(5) : "";
     hack.forEach(function(h){
       if (h.__local && !dashOwns(h)) return;
-      if (want && dashCompKey(h.hackathonName) !== want) return;
+      if (want && !dashIsActiveHack(h)) return;
       var u = ensure(h, h.name || h.applicantName);
       if (u) { u.hackathons++; u.points += dashHackPoints(h); }
     });
@@ -1796,12 +1797,12 @@ function dashLeaderboardRows(filter){
   }
   if (adminUser && !Object.keys(byKey).some(function(k){ return byKey[k].me; })) {
     var mineCoding = dashData.coding.items.filter(function(c){ return dashOwns(c); });
-    var mineHack = dashData.hackathons.items.filter(function(h){ return dashOwns(h); });
+    var mineHack = dashData.hackathons.items.filter(function(h){ return dashOwns(h) && dashIsActiveHack(h); });
     var mineFeedback = dashData.feedback.items.filter(function(f){ return dashOwns(f); });
     var relevant = filter === "overall"
       ? (mineCoding.length || mineHack.length || mineFeedback.length)
       : filter === "coding-arena" ? mineCoding.length
-      : mineHack.some(function(h){ return "hack:" + dashCompKey(h.hackathonName) === filter; });
+      : mineHack.length;
     if (relevant) {
       var me = {key:"me", name:dashSafeName(adminUser.displayName), points:0,
                 coding:mineCoding.length, hackathons:mineHack.length, feedback:mineFeedback.length, me:true, last:0};
@@ -1864,8 +1865,8 @@ function dashRenderLeaderboard(){
   document.getElementById("lbNote").textContent =
     (myRow ? dashT("Your rank in this competition: #", "इस प्रतियोगिता में तुम्हारी रैंक: #") + myRow.rank + ". " : "")
     + dashT(
-      "Competition points: hackathon Applied 50, Shortlisted 75, Selected/Participated 100, Winner 150; Coding Arena submission 10 + up to 20 for score. Overall also adds feedback 5 and joining 10. Equal points share the same rank.",
-      "प्रतियोगिता अंक: हैकाथॉन आवेदन 50, शॉर्टलिस्ट 75, चयनित/भाग लिया 100, विजेता 150; कोडिंग एरीना सबमिशन 10 + स्कोर के लिए 20 तक। कुल में प्रतिक्रिया 5 और जुड़ने के 10 भी जुड़ते हैं। बराबर अंक पर एक ही रैंक मिलती है।")
+      "Competition points: hackathon Applied 50, Shortlisted 75, Selected/Participated 100, Winner 150, presentation submitted +25; Quiz & Coding Arenas submission 10 + up to 20 for score. Overall also adds feedback 5 and joining 10. Equal points share the same rank.",
+      "प्रतियोगिता अंक: हैकाथॉन आवेदन 50, शॉर्टलिस्ट 75, चयनित/भाग लिया 100, विजेता 150, प्रेज़ेंटेशन जमा करने पर +25; क्विज़ व कोडिंग एरीना सबमिशन 10 + स्कोर के लिए 20 तक। कुल में प्रतिक्रिया 5 और जुड़ने के 10 भी जुड़ते हैं। बराबर अंक पर एक ही रैंक मिलती है।")
     + (boardDenied && !isAdminUser(adminUser) ? " " + dashT(
       "Some rankings could not be read from the database right now, so this list may be incomplete.",
       "कुछ रैंकिंग अभी डेटाबेस से नहीं पढ़ी जा सकीं, इसलिए यह सूची अधूरी हो सकती है.") : "");
@@ -1880,8 +1881,8 @@ function dashRenderHack(){
   var opps=document.getElementById('hackOpps');if(!opps)return;
   document.getElementById('hackTitle').textContent=dashT('🏆 Hackathon Participation','🏆 हैकाथॉन भागीदारी');
   document.getElementById('hackSub').textContent=dashT(
-    'Choose an opportunity and apply. Season dates are announced to members first. Your applications are private to your account.',
-    'एक अवसर चुनो और आवेदन करो। सीज़न की तारीखें पहले सदस्यों को बताई जाती हैं। तुम्हारे आवेदन सिर्फ़ तुम्हारे अकाउंट के लिए निजी हैं।');
+    'Only Hackathon Sprints and Quiz & Coding Arenas are ON for now. Other formats are locked. Your applications are private to your account.',
+    'अभी सिर्फ़ हैकाथॉन स्प्रिंट और क्विज़ व कोडिंग एरीना चालू हैं। बाकी प्रारूप लॉक हैं। तुम्हारे आवेदन सिर्फ़ तुम्हारे अकाउंट के लिए निजी हैं।');
   document.getElementById('hackApplyTitle').textContent=dashT('Hackathon Apply','हैकाथॉन आवेदन');
   document.getElementById('hackNameLabel').textContent=dashT('Hackathon name *','हैकाथॉन का नाम *');
   document.getElementById('hackModeLabel').textContent=dashT('Team or solo *','टीम या सोलो *');
@@ -1889,15 +1890,21 @@ function dashRenderHack(){
   document.getElementById('hackSkillsLabel').textContent=dashT('Skills *','कौशल *');
   document.getElementById('hackIdeaLabel').textContent=dashT('Project idea *','प्रोजेक्ट विचार *');
   document.getElementById('hackLinkLabel').textContent=dashT('Project / profile link (optional)','प्रोजेक्ट / प्रोफ़ाइल लिंक (वैकल्पिक)');
+  document.getElementById('hackPresTitleLabel').textContent=dashT('Presentation / pitch title (optional)','प्रेज़ेंटेशन / पिच का शीर्षक (वैकल्पिक)');
+  document.getElementById('hackPresLinkLabel').textContent=dashT('Presentation link — PPT / PDF / Google Slides (optional, +25 leaderboard points)','प्रेज़ेंटेशन लिंक — PPT / PDF / Google Slides (वैकल्पिक, +25 लीडरबोर्ड अंक)');
+  document.getElementById('hackDemoLinkLabel').textContent=dashT('Demo link (optional)','डेमो लिंक (वैकल्पिक)');
   document.getElementById('hackSubmit').textContent=dashT('Apply now','अभी आवेदन करो');
   document.getElementById('hackMineTitle').textContent=dashT('My participation','मेरी भागीदारी');
   var mode=document.getElementById('hackMode');
   if(mode&&mode.options.length>=2){mode.options[0].textContent=dashT('Solo','सोलो');mode.options[1].textContent=dashT('Team','टीम');}
   opps.innerHTML=HACK_OPPS.map(function(o){
-    return '<article class="hack-card"><h4>'+esc(dashT(o.name,o.hi))+'</h4><p>'+esc(dashT(o.desc,o.descHi))+'</p>'
-      +'<span class="pill pill-cat" style="align-self:flex-start">'+esc(o.tag)+'</span>'
-      +'<button type="button" class="btn btn-soft btn-sm" data-hack-apply="'+esc(o.name)+'">'
-      +dashT('Apply for this','इसके लिए आवेदन करो')+'</button></article>';
+    var action=!o.active
+      ?'<span class="comp-lock">🔒 '+dashT('Locked · Coming Soon','लॉक है · जल्द आ रहा है')+'</span><button type="button" class="btn btn-soft btn-sm" disabled aria-disabled="true">'+dashT('Coming Soon','जल्द आ रहा है')+'</button>'
+      :o.kind==='arena'
+      ?'<span class="comp-on">● '+dashT('ON · Open for you','चालू है · तुम्हारे लिए खुला है')+'</span><button type="button" class="btn btn-soft btn-sm" data-arena-open="1">'+dashT('Open Quiz & Coding Arena','क्विज़ और कोडिंग एरीना खोलो')+'</button>'
+      :'<span class="comp-on">● '+dashT('ON · Open for you','चालू है · तुम्हारे लिए खुला है')+'</span><button type="button" class="btn btn-soft btn-sm" data-hack-apply="'+esc(o.name)+'">'+dashT('Apply for this','इसके लिए आवेदन करो')+'</button>';
+    return '<article class="hack-card'+(o.active?'':' locked')+'"><h4>'+esc(dashT(o.name,o.hi))+'</h4><p>'+esc(dashT(o.desc,o.descHi))+'</p>'
+      +'<span class="pill pill-cat" style="align-self:flex-start">'+esc(o.tag)+'</span>'+action+'</article>';
   }).join('');
   var mine=dashMyHackApps();
   document.getElementById('hackMine').innerHTML=mine.length?mine.map(function(h){
@@ -1909,6 +1916,8 @@ function dashRenderHack(){
       +' <span class="pill pill-cat">'+esc(h.status||'Applied')+'</span></h4><p>'
       +esc([h.mode,h.role,h.skills].filter(Boolean).join(' · '))
       +(h.projectIdea?'<br>'+esc(String(h.projectIdea).slice(0,220)):'')
+      +(dashSafeLink(h.presentationLink)?'<br>📊 <a href="'+esc(dashSafeLink(h.presentationLink))+'" target="_blank" rel="noopener noreferrer">'+esc(h.presentationTitle||dashT('Presentation','प्रेज़ेंटेशन'))+'</a> (+25)':'')
+      +(dashSafeLink(h.demoLink)?'<br>▶ <a href="'+esc(dashSafeLink(h.demoLink))+'" target="_blank" rel="noopener noreferrer">'+dashT('Demo','डेमो')+'</a>':'')
       +(h.__local?'<br>'+dashT('Saved on this device only — database did not accept it yet.','सिर्फ़ इस डिवाइस पर सेव है — डेटाबेस ने अभी स्वीकार नहीं किया।'):'')
       +'</p>'+del+'</div><span class="dash-when">'+esc(dashFmt(h.createdAtISO||h.createdAt))+'</span></div>';
   }).join(''):'<div class="empty" style="padding:18px"><b>'+dashT('No hackathon applications yet','अभी कोई हैकाथॉन आवेदन नहीं है')+'</b>'
@@ -1930,6 +1939,8 @@ function dashDeleteLocalHack(id){
   renderDashboard();
 }
 document.getElementById('hackOpps').addEventListener('click',function(e){
+  var arenaBtn=e.target.closest?e.target.closest('[data-arena-open]'):null;
+  if(arenaBtn){location.href=(location.pathname.indexOf('/assets/')>=0?'../index.html#coding':'../campus-rivals/index.html#coding');return;}
   var btn=e.target.closest?e.target.closest('[data-hack-apply]'):null;
   if(!btn)return;
   document.getElementById('hackName').value=btn.getAttribute('data-hack-apply');
@@ -1940,12 +1951,17 @@ document.getElementById('hackForm').addEventListener('submit',function(e){
   e.preventDefault();
   var status=document.getElementById('hackStatus');
   if(!adminUser){status.textContent=dashT('Login first to apply.','आवेदन के लिए पहले लॉगिन करो।');return;}
-  var name=document.getElementById('hackName').value.trim();
+  var name='Hackathon Sprints';
   var link=document.getElementById('hackLink').value.trim();
+  var presTitle=document.getElementById('hackPresTitle').value.trim();
+  var presLink=document.getElementById('hackPresLink').value.trim();
+  var demoLink=document.getElementById('hackDemoLink').value.trim();
   if(link&&!/^https?:\/\/[^\s]+$/i.test(link)){
     status.textContent=dashT('Please enter a valid http(s) link, or leave it blank.','सही http(s) लिंक डालो, या खाली छोड़ो।');
     return;
   }
+  if((presTitle&&!presLink)||(!presTitle&&presLink)){status.textContent=dashT('Add both presentation title and presentation link, or leave both blank.','प्रेज़ेंटेशन का शीर्षक और लिंक दोनों डालो, या दोनों खाली छोड़ो।');return;}
+  if((presLink&&!/^https?:\/\/[^\s]+$/i.test(presLink))||(demoLink&&!/^https?:\/\/[^\s]+$/i.test(demoLink))){status.textContent=dashT('Please enter valid http(s) presentation/demo links, or leave them blank.','सही http(s) प्रेज़ेंटेशन/डेमो लिंक डालो, या खाली छोड़ो।');return;}
   var norm=name.toLowerCase().replace(/\s+/g,' ');
   if(dashMyHackApps().some(function(h){
     return String(h.hackathonName||'').trim().toLowerCase().replace(/\s+/g,' ')===norm;
@@ -1960,7 +1976,7 @@ document.getElementById('hackForm').addEventListener('submit',function(e){
     role:document.getElementById('hackRole').value.trim().slice(0,100),
     skills:document.getElementById('hackSkills').value.trim().slice(0,300),
     projectIdea:document.getElementById('hackIdea').value.trim().slice(0,1500),
-    link:link.slice(0,500),uid:user.uid||'',email:String(user.email||'').toLowerCase(),
+    link:link.slice(0,500),presentationTitle:presTitle.slice(0,160),presentationLink:presLink.slice(0,500),demoLink:demoLink.slice(0,500),uid:user.uid||'',email:String(user.email||'').toLowerCase(),
     status:'Applied',source:'campusfix-ai',createdAtISO:new Date().toISOString()};
   var btn=document.getElementById('hackSubmit');
   btn.disabled=true;status.textContent=dashT('Applying…','आवेदन भेजा जा रहा है…');
@@ -2014,7 +2030,7 @@ function dashItems(adminView){
       if(!adminView&&!dashOwns(h))return;
       items.push({type:'hackathon',icon:'🏆',when:h.createdAtISO||h.createdAt,
         title:h.hackathonName||dashT('Hackathon','हैकाथॉन'),
-        detail:[h.mode,h.role].filter(Boolean).join(' · ')
+        detail:[h.mode,h.role,h.presentationTitle?'📊 '+h.presentationTitle:'',dashSafeLink(h.presentationLink),dashSafeLink(h.demoLink)?'Demo: '+dashSafeLink(h.demoLink):''].filter(Boolean).join(' · ')
           +(h.__local?' · '+dashT('saved on this device','इस डिवाइस पर सेव है'):'')
           +(adminView&&h.email?' · '+h.email:''),
         pill:h.status||'Applied',id:h.__id,raw:h});
