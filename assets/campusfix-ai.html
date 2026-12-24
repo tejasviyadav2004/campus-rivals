@@ -261,6 +261,24 @@ body.cf-admin .cf-app-avatar{color:#0d4a3a}
 .cf-app-nav button:hover{background:rgba(255,255,255,.24)}
 .cf-app-nav .cf-app-logout{background:#fff;color:#221a4d;border-color:#fff}
 body.cf-admin .cf-app-nav .cf-app-logout{color:#10281f}
+
+/* login/register modal popup */
+.cf-login-btn{border:0;background:var(--violet);color:#fff;border-radius:999px;padding:9px 16px;font-weight:800;font-size:13.5px;min-height:40px}
+body.cf-app .cf-login-btn{display:none}
+.cf-auth-overlay{z-index:95;align-items:center;padding:16px}
+.cf-auth-sheet{text-align:left;max-height:calc(100dvh - 32px);overflow-y:auto;position:relative}
+.cf-auth-close{position:absolute;top:12px;right:12px;width:40px;height:40px;border:0;border-radius:50%;background:var(--violet-soft);color:var(--violet-d);font-size:19px;font-weight:900;display:grid;place-items:center}
+.cf-auth-tabs{display:flex;gap:8px;background:var(--violet-soft);border-radius:999px;padding:5px;margin:4px 44px 20px 0}
+.cf-auth-tab{flex:1;min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-weight:800}
+.cf-auth-tab.on{background:var(--violet);color:#fff}
+.cf-auth-panel{display:none}.cf-auth-panel.on{display:block}
+.cf-forgot{display:block;margin:-6px 0 14px auto;border:0;background:none;color:var(--violet-d);font-weight:800;padding:6px 2px;min-height:36px}
+.cf-auth-switch{margin-top:14px;color:var(--muted);font-size:14px;text-align:center;font-weight:600}
+.cf-auth-switch button{border:0;background:none;color:var(--violet-d);font-weight:800;padding:4px}
+.cf-auth-msg{display:none;margin-top:14px;font-size:13.5px;font-weight:700;line-height:1.55;border-radius:12px;padding:11px 13px}
+.cf-auth-msg.ok{display:block;background:var(--teal-soft);color:#06755f}
+.cf-auth-msg.err{display:block;background:var(--rose-soft);color:#b4232a}
+body.cf-auth-open{overflow:hidden}
 </style>
 </head>
 <body>
@@ -275,6 +293,7 @@ body.cf-admin .cf-app-nav .cf-app-logout{color:#10281f}
     </div>
     <div class="top-actions">
       <div class="admin-chip"><span class="avatar">TY</span><span>Tejasvi Yadav</span></div>
+      <button class="cf-login-btn" id="cfLoginBtn" type="button" onclick="openCfAuth('login')" data-i18n="authLoginBtn">Login</button>
       <div class="lang-toggle" role="group" aria-label="Language">
         <button id="langEn" class="on" onclick="setLang('en')">English</button>
         <button id="langHi" onclick="setLang('hi')">हिंदी</button>
@@ -455,7 +474,7 @@ body.cf-admin .cf-app-nav .cf-app-logout{color:#10281f}
       <div class="lock-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></div>
       <h2 data-i18n="dashGateTitle">Pehle login karo</h2>
       <p data-i18n="dashGateText">Dashboard sirf login ke baad khulta hai, taaki har user ko sirf apni activity dikhe. Campus Rivals website par login karo — yahan apne aap login ho jayega.</p>
-      <a class="btn btn-violet" href="https://tejasviyadav2004.github.io/campus-rivals/#join" data-i18n="dashLoginBtn">Campus Rivals par login karo</a>
+      <button class="btn btn-violet" type="button" onclick="openCfAuth('login')" data-i18n="dashLoginBtn">Login / Register</button>
     </div>
     <div id="dashContent" style="display:none">
       <div class="card panel">
@@ -551,6 +570,40 @@ body.cf-admin .cf-app-nav .cf-app-logout{color:#10281f}
     <span data-i18n="footerBy">Banaya gaya</span> Tejasvi Yadav · Founder, Campus Rivals · B.Tech AI &amp; ML
   </footer>
 </main>
+
+
+<!-- LOGIN / REGISTER MODAL -->
+<div class="overlay cf-auth-overlay" id="cfAuthModal" role="dialog" aria-modal="true" aria-label="Login or Register">
+  <div class="sheet cf-auth-sheet">
+    <button class="cf-auth-close" id="cfAuthCloseBtn" type="button" aria-label="Close" onclick="closeCfAuth()">✕</button>
+    <div class="cf-auth-tabs" role="tablist" aria-label="Login or Register">
+      <button class="cf-auth-tab on" id="cfTabLogin" type="button" role="tab" aria-selected="true" onclick="showCfAuth('login')" data-i18n="authLoginTab">Login</button>
+      <button class="cf-auth-tab" id="cfTabRegister" type="button" role="tab" aria-selected="false" onclick="showCfAuth('register')" data-i18n="authRegisterTab">Register</button>
+    </div>
+    <div class="cf-auth-panel on" id="cfPanelLogin">
+      <div class="field"><label for="cfLoginEmail" data-i18n="authEmail">Email</label>
+        <input id="cfLoginEmail" type="email" autocomplete="email" data-i18n-ph="emailPh" placeholder="e.g. aarav@gmail.com"></div>
+      <div class="field"><label for="cfLoginPassword" data-i18n="authPassword">Password</label>
+        <input id="cfLoginPassword" type="password" autocomplete="current-password" data-i18n-ph="authPasswordPh" placeholder="Your password"></div>
+      <button class="cf-forgot" id="cfForgotBtn" type="button" onclick="cfForgotPassword()" data-i18n="authForgot">Forgot password?</button>
+      <button class="btn btn-violet" id="cfLoginSubmitBtn" type="button" onclick="cfLogin()" data-i18n="authLoginSubmit">Log in</button>
+      <p class="cf-auth-switch"><span data-i18n="authNoAccount">No account?</span> <button type="button" onclick="showCfAuth('register')" data-i18n="authRegisterSwitch">Register</button></p>
+    </div>
+    <div class="cf-auth-panel" id="cfPanelRegister">
+      <div class="field"><label for="cfRegName" data-i18n="yourName">Your name</label>
+        <input id="cfRegName" type="text" autocomplete="name" data-i18n-ph="namePh" placeholder="e.g. Rahul Kumar"></div>
+      <div class="field"><label for="cfRegEmail" data-i18n="authEmail">Email</label>
+        <input id="cfRegEmail" type="email" autocomplete="email" data-i18n-ph="emailPh" placeholder="e.g. aarav@gmail.com"></div>
+      <div class="field"><label for="cfRegPassword" data-i18n="authPassword">Password</label>
+        <input id="cfRegPassword" type="password" autocomplete="new-password" data-i18n-ph="authNewPasswordPh" placeholder="At least 6 characters"></div>
+      <div class="field"><label for="cfRegCollege" data-i18n="authCollege">College &amp; branch</label>
+        <input id="cfRegCollege" type="text" data-i18n-ph="authCollegePh" placeholder="e.g. Your college, B.Tech CSE 1st year"></div>
+      <button class="btn btn-violet" id="cfRegisterSubmitBtn" type="button" onclick="cfRegister()" data-i18n="authRegisterSubmit">Register</button>
+      <p class="cf-auth-switch"><span data-i18n="authHaveAccount">Already have an account?</span> <button type="button" onclick="showCfAuth('login')" data-i18n="authLoginSwitch">Log in</button></p>
+    </div>
+    <p class="cf-auth-msg" id="cfAuthMsg" role="status" aria-live="polite"></p>
+  </div>
+</div>
 
 <nav class="bottom" aria-label="Main">
   <div class="in">
@@ -729,12 +782,95 @@ function adminSignOut(){
   cfApplyAppShell(null);
   if(typeof dashLoad==='function')dashLoad(true);
 }
+
+/* ===== Login/Register modal popup ===== */
+var cfAuthLastFocus=null;
+function showCfAuth(which){
+  var login=which!=='register';
+  document.getElementById('cfTabLogin').classList.toggle('on',login);
+  document.getElementById('cfTabRegister').classList.toggle('on',!login);
+  document.getElementById('cfTabLogin').setAttribute('aria-selected',login?'true':'false');
+  document.getElementById('cfTabRegister').setAttribute('aria-selected',!login?'true':'false');
+  document.getElementById('cfPanelLogin').classList.toggle('on',login);
+  document.getElementById('cfPanelRegister').classList.toggle('on',!login);
+}
+function openCfAuth(which){
+  showCfAuth(which||'login'); cfAuthLastFocus=document.activeElement;
+  document.getElementById('cfAuthModal').classList.add('show');
+  document.body.classList.add('cf-auth-open');
+  var f=document.getElementById(which==='register'?'cfRegName':'cfLoginEmail');
+  setTimeout(function(){ if(f)f.focus(); },60);
+}
+function closeCfAuth(){
+  document.getElementById('cfAuthModal').classList.remove('show');
+  document.body.classList.remove('cf-auth-open');
+  if(cfAuthLastFocus&&cfAuthLastFocus.focus)cfAuthLastFocus.focus();
+}
+function cfAuthMsg(ok,text){ var el=document.getElementById('cfAuthMsg'); el.textContent=text||''; el.className='cf-auth-msg'+(text?(ok?' ok':' err'):''); }
+function cfAuthErr(e){ var c=(e&&e.code)||'';
+  if(c==='auth/email-already-in-use')return t('authEmailInUse');
+  if(c==='auth/weak-password')return t('authWeak');
+  if(c==='auth/invalid-email')return t('authInvalidEmail');
+  if(c==='auth/user-not-found'||c==='auth/invalid-credential'||c==='auth/wrong-password')return t('authFailed');
+  return t('authUnavailable');
+}
+function cfValidEmail(e){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+function cfLogin(){
+  var email=document.getElementById('cfLoginEmail').value.trim().toLowerCase();
+  var pass=document.getElementById('cfLoginPassword').value;
+  if(!email||!pass){ cfAuthMsg(false,t('authFillLogin')); return; }
+  if(!cfValidEmail(email)){ cfAuthMsg(false,t('authInvalidEmail')); return; }
+  var auth=adminAuth(); if(!auth){ cfAuthMsg(false,t('authUnavailable')); return; }
+  var btn=document.getElementById('cfLoginSubmitBtn'); btn.disabled=true; cfAuthMsg(true,t('authLoggingIn'));
+  auth.signInWithEmailAndPassword(email,pass).then(function(){ btn.disabled=false; cfAuthMsg(true,t('authWelcome')); closeCfAuth(); })
+  .catch(function(e){ btn.disabled=false; cfAuthMsg(false,cfAuthErr(e)); });
+}
+function cfRegister(){
+  var name=document.getElementById('cfRegName').value.trim();
+  var email=document.getElementById('cfRegEmail').value.trim().toLowerCase();
+  var pass=document.getElementById('cfRegPassword').value;
+  var college=document.getElementById('cfRegCollege').value.trim();
+  if(!name||!email||!pass||!college){ cfAuthMsg(false,t('authFillRegister')); return; }
+  if(pass.length<6){ cfAuthMsg(false,t('authWeak')); return; }
+  if(!cfValidEmail(email)){ cfAuthMsg(false,t('authInvalidEmail')); return; }
+  var auth=adminAuth(); if(!auth){ cfAuthMsg(false,t('authUnavailable')); return; }
+  var btn=document.getElementById('cfRegisterSubmitBtn'); btn.disabled=true; cfAuthMsg(true,t('authCreating'));
+  auth.createUserWithEmailAndPassword(email,pass).then(function(cred){
+    var doc={name:name.slice(0,100),email:email.slice(0,150),college:college.slice(0,200),skills:'',interests:[],source:'campusfix-ai',createdAtISO:new Date().toISOString()};
+    try{ doc.createdAt=firebase.firestore.FieldValue.serverTimestamp(); }catch(e){}
+    var uid=(cred&&cred.user&&cred.user.uid)||''; if(uid)doc.uid=uid;
+    var db=null; try{ db=firebase.firestore(); }catch(e){}
+    if(!db) return null;
+    return db.collection('members').add(doc).catch(function(e){ if(!doc.uid)return null; delete doc.uid; return db.collection('members').add(doc).catch(function(){return null;}); });
+  }).then(function(){ btn.disabled=false; cfAuthMsg(true,t('authWelcome')); closeCfAuth(); })
+  .catch(function(e){ btn.disabled=false; cfAuthMsg(false,cfAuthErr(e)); });
+}
+function cfForgotPassword(){
+  var email=document.getElementById('cfLoginEmail').value.trim().toLowerCase();
+  if(!email){ cfAuthMsg(false,t('authResetEmailFirst')); document.getElementById('cfLoginEmail').focus(); return; }
+  if(!cfValidEmail(email)){ cfAuthMsg(false,t('authInvalidEmail')); return; }
+  var auth=adminAuth(); if(!auth||!auth.sendPasswordResetEmail){ cfAuthMsg(false,t('authUnavailable')); return; }
+  var btn=document.getElementById('cfForgotBtn'); btn.disabled=true;
+  var settings=null;
+  if(/^https?:$/.test(location.protocol)) settings={url:location.origin+location.pathname,handleCodeInApp:false};
+  auth.sendPasswordResetEmail(email,settings||undefined).then(function(){ btn.disabled=false; cfAuthMsg(true,t('authResetSent')); })
+  .catch(function(e){ btn.disabled=false; if(e&&e.code==='auth/user-not-found')cfAuthMsg(true,t('authResetSent')); else cfAuthMsg(false,cfAuthErr(e)); });
+}
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&document.getElementById('cfAuthModal').classList.contains('show'))closeCfAuth();
+  if(e.key==='Enter'&&document.getElementById('cfAuthModal').classList.contains('show')){
+    var id=document.activeElement&&document.activeElement.id;
+    if(id==='cfLoginEmail'||id==='cfLoginPassword'){ e.preventDefault(); cfLogin(); }
+  }
+});
+document.getElementById('cfAuthModal').addEventListener('click',function(e){ if(e.target===this)closeCfAuth(); });
+
 function initAdminAuth(){
   var auth=adminAuth();
   renderAdminGate();
   if(!auth){ gateMsg(t('adminAuthUnavailable'),'err'); return; }
   auth.onAuthStateChanged(function(u){
-    adminUser=u||null; adminAuthReady=true; renderAdminGate(); cfApplyAppShell(adminUser);
+    adminUser=u||null; adminAuthReady=true; renderAdminGate(); cfApplyAppShell(adminUser); if(adminUser&&document.getElementById('cfAuthModal').classList.contains('show'))closeCfAuth();
     var em=document.getElementById('fEmail');
     if(em&&adminUser&&adminUser.email&&!em.value)em.value=adminUser.email;
     if(typeof dashLoad==='function')dashLoad(true);
@@ -896,7 +1032,7 @@ adminBadge:'ADMIN',founderOf:'Founder — Campus Rivals',
 analyticsTitle:'Campus problem analytics',heatTitle:'Problem hotspots (location)',
 reportGenTitle:'Weekly maintenance report',copyReport:'Copy report',
 adminSearchPh:'Search by ID, title or location…',
-navHome:'Home',navReport:'Report',navTrack:'Track',navAdmin:'Admin',navDashboard:'Dashboard',yourEmail:'Your email',emailPh:'e.g. aarav@gmail.com',emailHelp:'Add your email and this complaint will show in your login dashboard.',dashTitle:'My dashboard',dashSub:'After login, all your activity shows here — complaints, coding submissions, feedback and joining, with dates.',dashGateTitle:'Login first',dashGateText:'The dashboard opens only after login, so every user sees only their own activity. Log in on the Campus Rivals website — you will be logged in here automatically.',dashLoginBtn:'Log in on Campus Rivals',dashRefresh:'↻ Refresh',dashTimelineTitle:'Activity history — what you did, and when',adminUsersTitle:'All users & activity control',adminUsersSub:'Every member, coding submission and feedback — view and control it all here. Complaints are controlled from the list above.',adminUsersSearchPh:'Search by name, email or title…',adminMembersTitle:'Members',adminActivityTitle:'Coding & feedback activity',
+navHome:'Home',navReport:'Report',navTrack:'Track',navAdmin:'Admin',navDashboard:'Dashboard',yourEmail:'Your email',emailPh:'e.g. aarav@gmail.com',emailHelp:'Add your email and this complaint will show in your login dashboard.',dashTitle:'My dashboard',dashSub:'After login, all your activity shows here — complaints, coding submissions, feedback and joining, with dates.',dashGateTitle:'Login first',dashGateText:'The dashboard opens only after login, so every user sees only their own activity. Log in on the Campus Rivals website — you will be logged in here automatically.',dashLoginBtn:'Login / Register',dashRefresh:'↻ Refresh',dashTimelineTitle:'Activity history — what you did, and when',adminUsersTitle:'All users & activity control',adminUsersSub:'Every member, coding submission and feedback — view and control it all here. Complaints are controlled from the list above.',adminUsersSearchPh:'Search by name, email or title…',adminMembersTitle:'Members',adminActivityTitle:'Coding & feedback activity',
 successTitle:'Complaint submitted!',copyId:'Copy ID',trackNow:'Track now',
 footerLine:'Report it. Understand it. Fix it.',footerBy:'Built by',
 total:'Total complaints',pending:'Pending',inProgress:'In progress',resolved:'Resolved',
@@ -916,6 +1052,7 @@ archivedSub:'Complaints not resolved within 7 days are removed from the active l
 archivedEmpty:'No archived reports yet',archivedEmptySub:'Expired complaint notes will appear here.',
 archivedOn:'Archived',finalStatus:'Final status',savedCloud:'Saved in database',savedLocal:'Saved on this device (database rules pending)',
 expiredMsg:'This complaint expired after 7 days without resolution and was archived. If the problem continues, please submit a fresh complaint.',
+authLoginBtn:'Login',authLoginTab:'Login',authRegisterTab:'Register',authEmail:'Email',authPassword:'Password',authPasswordPh:'Your password',authNewPasswordPh:'At least 6 characters',authForgot:'Forgot password?',authLoginSubmit:'Log in',authRegisterSubmit:'Register',authNoAccount:'No account?',authRegisterSwitch:'Register',authHaveAccount:'Already have an account?',authLoginSwitch:'Log in',authCollege:'College & branch',authCollegePh:'e.g. Your college, B.Tech CSE 1st year',authFillLogin:'Please fill email and password.',authFillRegister:'Please fill name, email, password and college.',authWeak:'Password is too weak. Use at least 6 characters.',authLoggingIn:'Logging in…',authCreating:'Creating your account…',authWelcome:'Welcome! You are logged in.',authResetSent:'If this email is registered, a password reset link has been sent. Check Inbox and Spam.',authResetEmailFirst:'Enter your registered email above, then tap Forgot password.',authFailed:'Login failed — check your email/password, register first, or use Forgot password.',authEmailInUse:'This email is already registered — please log in or use Forgot password.',authInvalidEmail:'Please enter a valid email address.',authUnavailable:'Login could not connect right now. Please try again shortly.',
 adminLoginTitle:'Admin login',adminLoginSub:'The dashboard is for the admin only. Enter the admin email — we will send a secure sign-in link, no password needed.',
 adminEmailLabel:'Admin email',adminEmailPh:'admin@example.com',adminSendLink:'Send sign-in link',adminSignOut:'Sign out',
 adminLinkSent:'Sign-in link sent! Open your email on this device and tap the link to open the dashboard. (Check spam/promotions too.)',
@@ -952,7 +1089,7 @@ adminBadge:'ADMIN',founderOf:'Founder — Campus Rivals',
 analyticsTitle:'Campus problem analytics',heatTitle:'Problem hotspots (location)',
 reportGenTitle:'Weekly maintenance report',copyReport:'Report copy karo',
 adminSearchPh:'ID, title ya location se search…',
-navHome:'Home',navReport:'Report',navTrack:'Track',navAdmin:'Admin',navDashboard:'Dashboard',yourEmail:'Tumhara email',emailPh:'jaise aarav@gmail.com',emailHelp:'Email doge to ye complaint tumhare login dashboard me dikhegi.',dashTitle:'Mera dashboard',dashSub:'Login ke baad yahan tumhari saari activity dikhegi — complaints, coding submissions, feedback aur joining, date ke saath.',dashGateTitle:'Pehle login karo',dashGateText:'Dashboard sirf login ke baad khulta hai, taaki har user ko sirf apni activity dikhe. Campus Rivals website par login karo — yahan apne aap login ho jayega.',dashLoginBtn:'Campus Rivals par login karo',dashRefresh:'↻ Refresh',dashTimelineTitle:'Activity history — kya kiya, kab kiya',adminUsersTitle:'Sab users aur activity control',adminUsersSub:'Har member, coding submission aur feedback — yahin se dekho aur control karo. Complaints upar wali list se control hoti hain.',adminUsersSearchPh:'Naam, email ya title se search…',adminMembersTitle:'Members',adminActivityTitle:'Coding aur feedback activity',
+navHome:'Home',navReport:'Report',navTrack:'Track',navAdmin:'Admin',navDashboard:'Dashboard',yourEmail:'Tumhara email',emailPh:'jaise aarav@gmail.com',emailHelp:'Email doge to ye complaint tumhare login dashboard me dikhegi.',dashTitle:'Mera dashboard',dashSub:'Login ke baad yahan tumhari saari activity dikhegi — complaints, coding submissions, feedback aur joining, date ke saath.',dashGateTitle:'Pehle login karo',dashGateText:'Dashboard sirf login ke baad khulta hai, taaki har user ko sirf apni activity dikhe. Campus Rivals website par login karo — yahan apne aap login ho jayega.',dashLoginBtn:'Login / Register',dashRefresh:'↻ Refresh',dashTimelineTitle:'Activity history — kya kiya, kab kiya',adminUsersTitle:'Sab users aur activity control',adminUsersSub:'Har member, coding submission aur feedback — yahin se dekho aur control karo. Complaints upar wali list se control hoti hain.',adminUsersSearchPh:'Naam, email ya title se search…',adminMembersTitle:'Members',adminActivityTitle:'Coding aur feedback activity',
 successTitle:'Complaint submit ho gayi!',copyId:'ID copy karo',trackNow:'Abhi track karo',
 footerLine:'Report karo. Samjho. Fix karo.',footerBy:'Banaya gaya',
 total:'Kul complaints',pending:'Pending',inProgress:'Chal raha hai',resolved:'Solve ho gayi',
@@ -972,6 +1109,7 @@ archivedSub:'7 din me solve na hone wali complaints active list se hat jati hain
 archivedEmpty:'Abhi koi archived report nahi',archivedEmptySub:'Expire hui complaints ke notes yahan dikhenge.',
 archivedOn:'Archive hui',finalStatus:'Final status',savedCloud:'Database me save hai',savedLocal:'Is device par save hai (database rules pending)',
 expiredMsg:'Ye complaint 7 din me solve nahi hui, isliye expire karke archive kar di gayi. Problem abhi bhi ho to nayi complaint daalo.',
+authLoginBtn:'लॉगिन',authLoginTab:'लॉगिन',authRegisterTab:'पंजीकरण',authEmail:'ईमेल',authPassword:'पासवर्ड',authPasswordPh:'तुम्हारा पासवर्ड',authNewPasswordPh:'कम से कम 6 अक्षर',authForgot:'पासवर्ड भूल गए?',authLoginSubmit:'लॉगिन करो',authRegisterSubmit:'पंजीकरण करो',authNoAccount:'खाता नहीं है?',authRegisterSwitch:'पंजीकरण करो',authHaveAccount:'पहले से खाता है?',authLoginSwitch:'लॉगिन करो',authCollege:'कॉलेज और शाखा',authCollegePh:'उदाहरण: तुम्हारा कॉलेज, B.Tech CSE पहला वर्ष',authFillLogin:'ईमेल और पासवर्ड भरो।',authFillRegister:'नाम, ईमेल, पासवर्ड और कॉलेज भरो।',authWeak:'पासवर्ड कमज़ोर है। कम से कम 6 अक्षर रखो।',authLoggingIn:'लॉगिन हो रहा है…',authCreating:'तुम्हारा खाता बन रहा है…',authWelcome:'स्वागत है! तुम लॉगिन हो गए हो।',authResetSent:'यदि यह ईमेल पंजीकृत है, तो पासवर्ड रीसेट लिंक भेज दिया गया है। Inbox और Spam जाँचो।',authResetEmailFirst:'ऊपर अपना पंजीकृत ईमेल डालो, फिर ‘पासवर्ड भूल गए?’ दबाओ।',authFailed:'लॉगिन नहीं हुआ — ईमेल/पासवर्ड जाँचो, पहले पंजीकरण करो, या ‘पासवर्ड भूल गए?’ का उपयोग करो।',authEmailInUse:'यह ईमेल पहले से पंजीकृत है — लॉगिन करो या ‘पासवर्ड भूल गए?’ का उपयोग करो।',authInvalidEmail:'सही ईमेल पता डालो।',authUnavailable:'लॉगिन अभी जुड़ नहीं पाया। थोड़ी देर बाद प्रयास करो।',
 adminLoginTitle:'Admin login',adminLoginSub:'Dashboard sirf admin ke liye hai. Apna admin email daalo — hum ek secure sign-in link bhejenge, password ki zaroorat nahi.',
 adminEmailLabel:'Admin email',adminEmailPh:'admin@example.com',adminSendLink:'Sign-in link bhejo',adminSignOut:'Sign out',
 adminLinkSent:'Sign-in link bhej diya! Isi device par email kholo aur link par tap karo — dashboard khul jayega. (Spam/promotions bhi check kar lena.)',
