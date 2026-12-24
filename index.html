@@ -286,6 +286,10 @@ section{padding:64px 0}
 .auth-panel{display:none}.auth-panel.on{display:block}
 .auth-switch{margin-top:16px;color:var(--muted);font-size:14.5px;text-align:center}
 .auth-switch button{border:0;background:none;color:var(--violet);font-weight:800;padding:4px}
+.auth-note{margin-top:14px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;color:var(--muted);font-size:13.5px;font-weight:650;line-height:1.55}
+.verify-banner{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;background:#fff7e0;border:1.5px solid #e8b93c;border-radius:16px;padding:15px 16px;margin:16px 0 4px;color:#5c4300}
+.verify-banner p{margin:0;flex:1;min-width:220px;font-size:14.5px;font-weight:650;line-height:1.6}
+.verify-banner .verify-msg{flex-basis:100%;font-size:13.5px;font-weight:800}
 .msg-preview{
   background:var(--surface-2);border:1.5px dashed var(--line);border-radius:16px;
   padding:16px 18px;font-size:15px;color:var(--muted);white-space:pre-wrap;margin-bottom:18px;min-height:74px;
@@ -838,6 +842,7 @@ body.auth-open{overflow:hidden}
             <button class="btn btn-ghost" id="logoutBtn" type="button" style="display:none">Logout</button>
           </div>
           <p class="auth-switch">Account nahi hai? <button type="button" data-auth-switch="register">Register karo</button></p>
+          <p class="auth-note" id="loginMailNote">Note: Logging in does not send any email. A verification email is sent only when you register — or when you tap “Resend verification email” on your dashboard.</p>
         </div>
 
         <div class="auth-panel" id="panelRegister">
@@ -868,6 +873,7 @@ body.auth-open{overflow:hidden}
           <div class="join-actions">
             <button class="btn btn-lime" id="joinSubmitBtn" type="button" style="flex:1">Register karo</button>
           </div>
+          <p class="auth-note" id="registerMailNote">After you register, we will send a verification email to your address. Please open it and tap the link — check your Inbox and Spam folder.</p>
           <p class="auth-switch">Pehle se account hai? <button type="button" data-auth-switch="login">Login karo</button></p>
         </div>
         <p id="joinStatus" aria-live="polite" style="display:none;font-weight:700;margin-top:14px"></p>
@@ -898,6 +904,11 @@ body.auth-open{overflow:hidden}
             </div>
             <button class="btn btn-ghost btn-sm" type="button" id="dashRefresh">↻ Refresh</button>
             <button class="btn btn-ink btn-sm" type="button" id="dashLogout">Logout</button>
+          </div>
+          <div class="verify-banner" id="verifyBanner" style="display:none" role="status">
+            <p id="verifyBannerText"></p>
+            <button class="btn btn-ink btn-sm" type="button" id="verifyResendBtn">Resend verification email</button>
+            <p class="verify-msg" id="verifyBannerMsg" aria-live="polite"></p>
           </div>
           <div class="dash-stats" id="dashStats"></div>
           <h3 style="font-size:19px;font-weight:900;margin:6px 0 4px" id="dashTimelineTitle">Activity history</h3>
@@ -1282,10 +1293,57 @@ body.auth-open{overflow:hidden}
   var loginBtn=document.getElementById("loginBtn"), logoutBtn=document.getElementById("logoutBtn");
   if (crAuth) crAuth.onAuthStateChanged(function(user){
     logoutBtn.style.display = user ? "" : "none";
-    if (user) { if (typeof closeAuth==="function") closeAuth(); joinMsg(true, "Login ho gaya: " + (user.email || "") + " — Welcome to Campus Rivals!"); }
+    if (user) { if (typeof closeAuth==="function" && !window.__crRegistering) closeAuth(); joinMsg(true, "Login ho gaya: " + (user.email || "") + " — Welcome to Campus Rivals!"); }
+    if (typeof renderVerifyBanner === "function") renderVerifyBanner(user);
+    if (user && user.reload) user.reload().then(function(){
+      if (typeof renderVerifyBanner === "function") renderVerifyBanner(crAuth.currentUser || user);
+    }).catch(function(){});
     if (typeof dashOnAuth === "function") dashOnAuth(user);
   });
   function authText(en, hi){ return window.CR_LANG === "hi" ? hi : en; }
+  /* Email verification: sent on Register / Resend only — normal Login sends no mail. */
+  var verifyBannerUid = "";
+  function verifySettings(){
+    if (/^https?:$/.test(location.protocol))
+      return {url: location.origin + location.pathname + "#dashboard", handleCodeInApp:false};
+    return undefined;
+  }
+  function sendVerificationEmail(user){
+    if (!user || !user.sendEmailVerification) return Promise.resolve(false);
+    return user.sendEmailVerification(verifySettings()).then(function(){ return true; })
+      .catch(function(e){ console.warn("Verification email failed", e && e.code); return false; });
+  }
+  function renderVerifyBanner(user){
+    var banner=document.getElementById("verifyBanner"); if(!banner) return;
+    user = user || (typeof dashUser!=="undefined" ? dashUser : null) || (crAuth && crAuth.currentUser) || null;
+    if (!user || user.emailVerified) { banner.style.display="none"; verifyBannerUid=""; return; }
+    if (verifyBannerUid !== (user.uid||"")) {
+      verifyBannerUid = user.uid || "";
+      document.getElementById("verifyBannerMsg").textContent = "";
+    }
+    banner.style.display="";
+    document.getElementById("verifyBannerText").textContent = authText(
+      "📧 Please verify your email (" + (user.email||"") + "). We sent a verification link when you registered — check your Inbox and Spam folder, tap the link, then refresh this page. Logging in again does not send a new email.",
+      "📧 कृपया अपना ईमेल सत्यापित करो (" + (user.email||"") + ")। पंजीकरण के समय हमने सत्यापन लिंक भेजा था — Inbox और Spam फ़ोल्डर जाँचो, लिंक पर क्लिक करो, फिर यह पेज रिफ़्रेश करो। दोबारा लॉगिन करने से नया ईमेल नहीं आता।");
+    document.getElementById("verifyResendBtn").textContent =
+      authText("Resend verification email", "सत्यापन ईमेल फिर भेजो");
+  }
+  document.getElementById("verifyResendBtn").addEventListener("click", function(){
+    var user=(crAuth && crAuth.currentUser) || (typeof dashUser!=="undefined" ? dashUser : null);
+    var btn=this, msg=document.getElementById("verifyBannerMsg");
+    if (!user) { msg.textContent=authText("Please log in first, then resend the verification email.","पहले लॉगिन करो, फिर सत्यापन ईमेल फिर भेजो।"); return; }
+    if (user.emailVerified) { renderVerifyBanner(user); return; }
+    btn.disabled=true;
+    msg.textContent=authText("Sending verification email…","सत्यापन ईमेल भेजा जा रहा है…");
+    sendVerificationEmail(user).then(function(sent){
+      btn.disabled=false;
+      msg.textContent = sent
+        ? authText("✅ Verification email sent to " + (user.email||"") + " — check your Inbox and Spam folder, tap the link, then refresh this page.",
+                   "✅ सत्यापन ईमेल " + (user.email||"") + " पर भेज दिया गया है — Inbox और Spam फ़ोल्डर जाँचो, लिंक पर क्लिक करो, फिर यह पेज रिफ़्रेश करो।")
+        : authText("Verification email could not be sent right now (too many requests or network). Wait a little and try Resend again.",
+                   "सत्यापन ईमेल अभी नहीं भेजा जा सका (बहुत अधिक अनुरोध या नेटवर्क)। थोड़ी देर रुककर फिर Resend दबाओ।");
+    });
+  });
   function authErrorMessage(e){
     var code = (e && e.code) || "";
     if (code === "auth/invalid-api-key" || code === "auth/api-key-not-valid" || code === "auth/app-not-authorized")
@@ -1371,9 +1429,14 @@ body.auth-open{overflow:hidden}
       return;
     }
     joinBtn.disabled = true;
+    window.__crRegistering=true;
     window.__crJustLoggedIn=true; joinMsg(true, "Account ban raha hai… / Creating your account…");
+    var verificationSent = false;
     var authStep = crAuth ? crAuth.createUserWithEmailAndPassword(email, password) : Promise.resolve(null);
     authStep.then(function(cred){
+      var newUser = (cred && cred.user) || (crAuth && crAuth.currentUser) || null;
+      return sendVerificationEmail(newUser).then(function(sent){ verificationSent = sent; return cred; });
+    }).then(function(cred){
       var memberDoc = {
         name: name.slice(0,100),
         email: email.slice(0,150),
@@ -1392,11 +1455,16 @@ body.auth-open{overflow:hidden}
         return crDb.collection("members").add(memberDoc);
       });
     }).then(function(){
-      joinBtn.disabled = false;
-      joinMsg(true, "Badhaai ho " + name + "! Account ban gaya aur tum Campus Rivals ke member ban gaye. / Welcome to Campus Rivals!");
+      joinBtn.disabled = false; window.__crRegistering=false;
+      joinMsg(true, verificationSent
+        ? authText("Welcome " + name + "! Your account is ready. 📧 A verification email has been sent to " + email + " — check your Inbox and Spam folder and tap the link to verify.",
+                   "स्वागत है " + name + "! तुम्हारा खाता बन गया है। 📧 सत्यापन ईमेल " + email + " पर भेज दिया गया है — Inbox और Spam फ़ोल्डर जाँचकर लिंक पर क्लिक करो।")
+        : authText("Welcome " + name + "! Your account is ready, but the verification email could not be sent right now — use “Resend verification email” on your dashboard.",
+                   "स्वागत है " + name + "! तुम्हारा खाता बन गया है, लेकिन सत्यापन ईमेल अभी नहीं भेजा जा सका — डैशबोर्ड पर “सत्यापन ईमेल फिर भेजो” दबाओ।"));
+      if (typeof renderVerifyBanner === "function") renderVerifyBanner(crAuth && crAuth.currentUser);
       nameInput.value = ""; emailInput.value = ""; collegeInput.value = ""; skillsInput.value = "";
     }).catch(function(e){
-      joinBtn.disabled = false;
+      joinBtn.disabled = false; window.__crRegistering=false;
       console.warn("Member registration failed", e && e.code);
       joinMsg(false, authErrorMessage(e));
     });
@@ -2806,8 +2874,9 @@ function dashMyHackApps(){
     document.getElementById("dashGateText").textContent = dashT(
       "The dashboard opens only after login, so every user sees only their own activity.",
       "डैशबोर्ड सिर्फ़ लॉगिन के बाद खुलता है, ताकि हर उपयोगकर्ता को सिर्फ़ अपनी गतिविधि दिखे।");
-    if (!dashUser) { gate.style.display = ""; content.style.display = "none"; return; }
+    if (!dashUser) { gate.style.display = ""; content.style.display = "none"; renderVerifyBanner(null); return; }
     gate.style.display = "none"; content.style.display = "";
+    renderVerifyBanner(dashUser);
     var email = dashUser.email || "";
     var myMember = dashData && dashData.members.items.filter(function(m){ return dashOwns(m); })[0];
     var displayName = (myMember && myMember.name) || dashUser.displayName || email.split("@")[0] || "Rival";
@@ -2949,7 +3018,12 @@ function dashMyHackApps(){
       }, 350);
     }
   }
-  document.getElementById("dashRefresh").addEventListener("click", function(){ dashClearCache(); dashLoad(); });
+  document.getElementById("dashRefresh").addEventListener("click", function(){
+    dashClearCache();
+    var u=(crAuth && crAuth.currentUser) || dashUser;
+    if (u && u.reload) u.reload().then(function(){ renderVerifyBanner(crAuth.currentUser || u); dashRender(); }).catch(function(){});
+    dashLoad();
+  });
   document.getElementById("dashLogout").addEventListener("click", function(){
     if (crAuth) crAuth.signOut().then(function(){ joinMsg(true, dashT("Logged out.", "लॉगआउट हो गया।")); });
   });
@@ -3499,7 +3573,10 @@ var PAIRS=[
 ["Tell us who you are and what you want to build. We will match you with a team before the next sprint — no experience needed, just intent.","बताओ तुम कौन हो और क्या बनाना चाहते हो। अगले स्प्रिंट से पहले हम तुम्हें टीम से जोड़ेंगे — अनुभव ज़रूरी नहीं, बस इच्छा चाहिए।"],
 ["Fill the card","कार्ड भरो"],["Your name, college and interests — takes 20 seconds.","तुम्हारा नाम, कॉलेज और रुचियाँ — सिर्फ़ 20 सेकंड लगेंगे।"],
 ["Register / Login","पंजीकरण / लॉगिन"],["You are in","तुम शामिल हो गए"],["We will reach out before the next sprint. That is it — you are in the arena.","अगले स्प्रिंट से पहले हम संपर्क करेंगे। बस इतना ही — तुम मैदान में शामिल हो गए।"],
-["Login","लॉगिन"],["Register","पंजीकरण"],["Close","बंद करो"],["Email","ईमेल"],["Password","पासवर्ड"],["Logout","लॉगआउट"],["Forgot password?","पासवर्ड भूल गए?"],
+["Login","लॉगिन"],["Register","पंजीकरण"],
+["Note: Logging in does not send any email. A verification email is sent only when you register — or when you tap “Resend verification email” on your dashboard.","ध्यान दो: लॉगिन करने से कोई ईमेल नहीं आता। सत्यापन ईमेल सिर्फ़ पंजीकरण के समय आता है — या जब तुम डैशबोर्ड पर “सत्यापन ईमेल फिर भेजो” दबाओ।"],
+["After you register, we will send a verification email to your address. Please open it and tap the link — check your Inbox and Spam folder.","पंजीकरण के बाद हम तुम्हारे पते पर सत्यापन ईमेल भेजेंगे। उसे खोलकर लिंक पर क्लिक करो — Inbox और Spam फ़ोल्डर जाँचो।"],
+["Resend verification email","सत्यापन ईमेल फिर भेजो"],["Close","बंद करो"],["Email","ईमेल"],["Password","पासवर्ड"],["Logout","लॉगआउट"],["Forgot password?","पासवर्ड भूल गए?"],
 ["Your name","तुम्हारा नाम"],["College & branch","कॉलेज और ब्रांच"],["Skills (optional)","कौशल (वैकल्पिक)"],["I want to…","मैं चाहता/चाहती हूँ…"],
 ["Coding Arena","कोडिंग एरीना"],["Run. Test. Submit.","चलाओ। टेस्ट करो। जमा करो।"],
 ["Problem 1: Sum of Two Numbers","समस्या 1: दो संख्याओं का योग"],["Problem 2: Even or Odd","समस्या 2: सम या विषम"],["Problem 3: Reverse a String","समस्या 3: स्ट्रिंग उलटी करो"],
