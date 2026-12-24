@@ -380,6 +380,25 @@ section,.band,main[id],div[id]{scroll-margin-top:136px}
 .dash-avatar{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;background:var(--lime);color:#141a05;flex:none}
 
 @media(max-width:480px){.lang-label{font-size:10.5px}.lang-toggle button{padding:4px 10px}}
+
+/* app shell after login */
+#appShell{display:none}
+body.cr-app header,body.cr-app footer,body.cr-app .hero,body.cr-app .ticker,body.cr-app #about,body.cr-app #events,body.cr-app #campusfix,body.cr-app #founder,body.cr-app #join{display:none!important}
+body.cr-app #appShell{display:block;position:sticky;top:39px;z-index:55;background:linear-gradient(120deg,#17122e,#3a2385);color:#fff;box-shadow:0 10px 30px rgba(23,18,46,.25)}
+body.cr-app.cr-admin #appShell{background:linear-gradient(120deg,#10281f,#0d4a3a)}
+.app-shell-in{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+.app-shell-brand{display:flex;align-items:center;gap:11px;min-width:210px;flex:1}
+.app-shell-avatar{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--lime);color:#141a05;font-weight:900;font-size:18px;flex:none}
+body.cr-admin .app-shell-avatar{background:#37c8a9;color:#06251d}
+.app-shell-brand b{display:block;font-size:17px;line-height:1.2}
+.app-shell-brand small{display:block;opacity:.82;font-weight:600;margin-top:2px;word-break:break-all}
+.app-role{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 10px;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.app-nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.app-nav a,.app-nav button{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:9px 14px;font-weight:800;font-size:13.5px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+.app-nav a:hover,.app-nav button:hover{background:rgba(255,255,255,.22)}
+.app-nav .app-logout{background:#fff;color:#17122e;border-color:#fff}
+body.cr-app main{padding-top:8px}
+@media(max-width:640px){body.cr-app #appShell{top:38px}.app-shell-brand{min-width:100%}.app-nav a,.app-nav button{padding:8px 11px;font-size:12.5px}}
 </style>
 </head>
 <body>
@@ -431,6 +450,28 @@ section,.band,main[id],div[id]{scroll-margin-top:136px}
     </div>
   </div>
 </header>
+
+<!-- APP SHELL (separate interface after login) -->
+<div id="appShell" aria-label="App">
+  <div class="wrap app-shell-in">
+    <div class="app-shell-brand">
+      <span class="app-shell-avatar" id="appAvatar">?</span>
+      <div>
+        <span class="app-role" id="appRole">Participant</span>
+        <b id="appWelcome">Welcome</b>
+        <small id="appEmail"></small>
+      </div>
+    </div>
+    <nav class="app-nav" aria-label="App navigation">
+      <a href="#dashboard" id="appNavDashboard">Dashboard</a>
+      <a href="#coding" id="appNavCoding">Coding Arena</a>
+      <a href="assets/campusfix-ai.html" id="appNavCampusFix">CampusFix AI</a>
+      <a href="#feedback" id="appNavFeedback">Feedback</a>
+      <a href="#dashAdmin" id="appNavAdmin" style="display:none">Admin control</a>
+      <button type="button" class="app-logout" id="appLogout">Logout</button>
+    </nav>
+  </div>
+</div>
 
 <main id="top">
 
@@ -1306,9 +1347,40 @@ section,.band,main[id],div[id]{scroll-margin-top:136px}
       + "<p>" + dashEsc(it.detail) + "</p>" + ctl + '</div>'
       + '<span class="dash-when">' + dashEsc(dashFmt(it.when)) + "</span></div>";
   }
+
+  var appWasLoggedIn = false;
+  function appShellRender(){
+    var shell = document.getElementById("appShell");
+    if (!shell) return;
+    if (!dashUser) {
+      document.body.classList.remove("cr-app", "cr-admin", "cr-participant");
+      return;
+    }
+    var admin = dashIsAdmin();
+    document.body.classList.add("cr-app");
+    document.body.classList.toggle("cr-admin", admin);
+    document.body.classList.toggle("cr-participant", !admin);
+    var email = dashUser.email || "";
+    var name = dashUser.displayName || email.split("@")[0] || "Rival";
+    document.getElementById("appAvatar").textContent = name.slice(0,1).toUpperCase();
+    document.getElementById("appRole").textContent = admin
+      ? dashT("Admin workspace", "एडमिन वर्कस्पेस")
+      : dashT("Participant workspace", "प्रतिभागी वर्कस्पेस");
+    document.getElementById("appWelcome").textContent = admin
+      ? dashT("Welcome, Admin", "स्वागत है, एडमिन")
+      : dashT("Welcome, ", "स्वागत है, ") + name;
+    document.getElementById("appEmail").textContent = email;
+    document.getElementById("appNavDashboard").textContent = dashT("Dashboard", "डैशबोर्ड");
+    document.getElementById("appNavCoding").textContent = dashT("Coding Arena", "कोडिंग एरीना");
+    document.getElementById("appNavFeedback").textContent = dashT("Feedback", "प्रतिक्रिया");
+    document.getElementById("appNavAdmin").textContent = dashT("Admin control", "एडमिन नियंत्रण");
+    document.getElementById("appNavAdmin").style.display = admin ? "" : "none";
+    document.getElementById("appLogout").textContent = dashT("Logout", "लॉगआउट");
+  }
   function dashRender(){
     var gate = document.getElementById("dashGate"), content = document.getElementById("dashContent");
     if (!gate || !content) return;
+    appShellRender();
     document.getElementById("dashSub").textContent = dashT(
       "After login, all your activity shows here — complaints, coding submissions, feedback and joining, with dates.",
       "लॉगिन के बाद यहाँ तुम्हारी सारी गतिविधि दिखेगी — शिकायतें, कोडिंग सबमिशन, प्रतिक्रिया और जुड़ने की जानकारी, तारीख के साथ।");
@@ -1404,18 +1476,33 @@ section,.band,main[id],div[id]{scroll-margin-top:136px}
   }
   function dashOnAuth(user){
     dashUser = user || null;
-    if (!dashUser) { dashData = null; dashRender(); return; }
+    if (!dashUser) {
+      var returning = appWasLoggedIn;
+      appWasLoggedIn = false;
+      dashData = null; dashRender();
+      if (returning) {
+        try { history.replaceState({}, document.title, location.pathname + location.search); } catch(e){}
+        window.scrollTo({top:0, behavior:"smooth"});
+      }
+      return;
+    }
+    appWasLoggedIn = true;
     dashRender(); dashLoad();
-    if (window.__crJustLoggedIn) {
+    var publicHashes = ["", "#top", "#about", "#events", "#campusfix", "#founder", "#join", "#register", "#contact"];
+    if (window.__crJustLoggedIn || publicHashes.indexOf(location.hash) >= 0) {
       window.__crJustLoggedIn = false;
+      try { history.replaceState({}, document.title, location.pathname + location.search + "#dashboard"); } catch(e){}
       setTimeout(function(){
         var el = document.getElementById("dashboard");
-        if (el) el.scrollIntoView({behavior:"smooth", block:"start"});
+        if (el && el.scrollIntoView) el.scrollIntoView({behavior:"smooth", block:"start"});
       }, 350);
     }
   }
   document.getElementById("dashRefresh").addEventListener("click", function(){ dashData = null; dashLoad(); });
   document.getElementById("dashLogout").addEventListener("click", function(){
+    if (crAuth) crAuth.signOut().then(function(){ joinMsg(true, dashT("Logged out.", "लॉगआउट हो गया।")); });
+  });
+  document.getElementById("appLogout").addEventListener("click", function(){
     if (crAuth) crAuth.signOut().then(function(){ joinMsg(true, dashT("Logged out.", "लॉगआउट हो गया।")); });
   });
   document.getElementById("dashAdminSearch").addEventListener("input", dashRender);
