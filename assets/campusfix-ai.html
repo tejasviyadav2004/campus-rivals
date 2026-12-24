@@ -237,6 +237,28 @@ nav.bottom button.on svg{stroke:var(--violet)}
 .dash-ctl select{min-height:38px;border-radius:10px;border:1px solid var(--line);padding:6px 9px;font:inherit;font-weight:700}
 .dash-del{border:0;border-radius:10px;padding:8px 13px;font-weight:800;background:var(--rose-soft);color:#b4232a;cursor:pointer}
 .dash-note{color:var(--muted);font-size:13px;font-weight:600;line-height:1.6;margin-top:12px}
+.hack-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:14px 0}
+@media(min-width:760px){.hack-grid{grid-template-columns:repeat(2,1fr)}}
+.hack-card{border:1px solid var(--line);border-radius:18px;padding:16px;background:#fff;display:flex;flex-direction:column;gap:7px}
+.hack-card h4{margin:0;font-size:17px}.hack-card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55;flex:1;font-weight:600}
+.hack-form{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}
+@media(min-width:760px){.hack-form{grid-template-columns:repeat(2,1fr)}.hack-form .wide{grid-column:1/-1}}
+.hack-form label{font-weight:800;font-size:13.5px;display:block;margin-bottom:6px}
+.hack-form input,.hack-form select,.hack-form textarea{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;background:#fbfaff;color:var(--ink);box-sizing:border-box}
+.hack-form textarea{min-height:84px;resize:vertical}
+.lb-list{display:grid;gap:9px;margin-top:14px}
+.lb-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.lb-tab{border:1px solid var(--line);background:var(--surface,#fff);color:inherit;border-radius:999px;padding:8px 13px;font-weight:800;font-size:13px;min-height:38px;cursor:pointer}
+.lb-tab.on{background:var(--violet);border-color:var(--violet);color:#fff}
+.lb-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:11px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:#fff}
+.lb-row.top1{background:linear-gradient(120deg,#fff7cf,#fff);border-color:#e5c542}
+.lb-row.top2{background:linear-gradient(120deg,#eef1f6,#fff);border-color:#b8c0cf}
+.lb-row.top3{background:linear-gradient(120deg,#fdebd7,#fff);border-color:#d99a55}
+.lb-row.me{outline:3px solid var(--violet);outline-offset:1px}
+.lb-rank{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--violet-soft);font-weight:900}
+.lb-row h4{margin:0;font-size:15.5px;overflow-wrap:anywhere}.lb-row p{margin:2px 0 0;color:var(--muted);font-size:12.5px;font-weight:700}
+.lb-points{text-align:right}.lb-points b{display:block;font-size:20px;line-height:1}.lb-points span{color:var(--muted);font-size:11.5px;font-weight:800}
+@media(max-width:480px){.lb-row{grid-template-columns:38px minmax(0,1fr) auto;padding:11px}.lb-rank{width:34px;height:34px}.dash-item{flex-wrap:wrap}.dash-when{margin-left:52px;text-align:left}}
 footer{margin:34px 0 8px;text-align:center;color:var(--muted);font-size:13px;line-height:1.7;font-weight:600}
 footer b{color:var(--ink)}
 
@@ -315,6 +337,8 @@ body.cf-auth-open{overflow:hidden}
       </div>
       <nav class="cf-app-nav" aria-label="App navigation">
         <button type="button" id="cfAppDash" onclick="go('dashboard')">Dashboard</button>
+        <button type="button" id="cfAppHack" onclick="dashGoSection('hackathons')">Hackathons</button>
+        <button type="button" id="cfAppBoard" onclick="dashGoSection('leaderboard')">Leaderboard</button>
         <button type="button" id="cfAppReport" onclick="go('report')">Report</button>
         <button type="button" id="cfAppTrack" onclick="go('track')">Track</button>
         <button type="button" id="cfAppAdmin" onclick="go('admin')" style="display:none">Admin control</button>
@@ -491,6 +515,32 @@ body.cf-auth-open{overflow:hidden}
         <h3 data-i18n="dashTimelineTitle">Activity history — kya kiya, kab kiya</h3>
         <div id="dashTimeline"></div>
         <p class="dash-note" id="dashNote"></p>
+      </div>
+      <div class="card panel" id="hackathons" style="margin-top:16px">
+        <h3 style="margin:0 0 6px;font-size:21px" id="hackTitle">🏆 Hackathon Participation</h3>
+        <p class="sec-sub" style="margin:0" id="hackSub">Choose an opportunity and apply. Your applications are private to your account.</p>
+        <div class="hack-grid" id="hackOpps"></div>
+        <h4 style="font-size:18px;margin:18px 0 0" id="hackApplyTitle">Hackathon Apply</h4>
+        <form class="hack-form" id="hackForm">
+          <div><label for="hackName" id="hackNameLabel">Hackathon name *</label><input id="hackName" required maxlength="160" autocomplete="off"></div>
+          <div><label for="hackMode" id="hackModeLabel">Team or solo *</label><select id="hackMode"><option value="Solo">Solo</option><option value="Team">Team</option></select></div>
+          <div><label for="hackRole" id="hackRoleLabel">Your role *</label><input id="hackRole" required maxlength="100" autocomplete="off"></div>
+          <div><label for="hackSkills" id="hackSkillsLabel">Skills *</label><input id="hackSkills" required maxlength="300" autocomplete="off"></div>
+          <div class="wide"><label for="hackIdea" id="hackIdeaLabel">Project idea *</label><textarea id="hackIdea" required maxlength="1500"></textarea></div>
+          <div class="wide"><label for="hackLink" id="hackLinkLabel">Project / profile link (optional)</label><input id="hackLink" type="url" maxlength="500" placeholder="https://"></div>
+          <div class="wide"><button class="btn btn-violet" type="submit" id="hackSubmit">Apply now</button>
+          <p id="hackStatus" aria-live="polite" style="font-weight:800;margin:10px 0 0"></p></div>
+        </form>
+        <h4 style="font-size:18px;margin:20px 0 4px" id="hackMineTitle">My participation</h4>
+        <div id="hackMine"></div>
+        <p class="dash-note" id="hackNote"></p>
+      </div>
+      <div class="card panel" id="leaderboard" style="margin-top:16px">
+        <h3 style="margin:0 0 6px;font-size:21px" id="lbTitle">🥇 Leaderboard</h3>
+        <p class="sec-sub" style="margin:0" id="lbSub">Points from coding, hackathons and activity. Only names and points are shown — never emails.</p>
+        <div class="lb-tabs" id="lbTabs" role="tablist" aria-label="Leaderboard competition"></div>
+        <div class="lb-list" id="lbList"></div>
+        <p class="dash-note" id="lbNote"></p>
       </div>
     </div>
   </section>
@@ -688,6 +738,8 @@ function cfAppShellRender(){
   document.getElementById('cfAppWelcome').textContent=admin?(hi?'स्वागत है, एडमिन':'Welcome, Admin'):((hi?'स्वागत है, ':'Welcome, ')+name);
   document.getElementById('cfAppEmail').textContent=email;
   document.getElementById('cfAppDash').textContent=hi?'डैशबोर्ड':'Dashboard';
+  document.getElementById('cfAppHack').textContent=hi?'हैकाथॉन':'Hackathons';
+  document.getElementById('cfAppBoard').textContent=hi?'लीडरबोर्ड':'Leaderboard';
   document.getElementById('cfAppReport').textContent=hi?'रिपोर्ट':'Report';
   document.getElementById('cfAppTrack').textContent=hi?'ट्रैक':'Track';
   document.getElementById('cfAppAdmin').textContent=hi?'एडमिन नियंत्रण':'Admin control';
@@ -778,7 +830,10 @@ function completeAdminEmailLinkSignIn(){
 function adminSignOut(){
   var auth=adminAuth();
   if(auth)auth.signOut().catch(function(e){console.warn(e);});
-  adminUser=null; renderAdminGate();
+  adminUser=null;
+  if(typeof dashClearCache==='function')dashClearCache();
+  if(typeof dashOwnerUid!=='undefined')dashOwnerUid='';
+  renderAdminGate();
   cfApplyAppShell(null);
   if(typeof dashLoad==='function')dashLoad(true);
 }
@@ -870,7 +925,12 @@ function initAdminAuth(){
   renderAdminGate();
   if(!auth){ gateMsg(t('adminAuthUnavailable'),'err'); return; }
   auth.onAuthStateChanged(function(u){
-    adminUser=u||null; adminAuthReady=true; renderAdminGate(); cfApplyAppShell(adminUser); if(adminUser&&document.getElementById('cfAuthModal').classList.contains('show'))closeCfAuth();
+    var prevUid=(typeof dashOwnerUid!=='undefined')?dashOwnerUid:'';
+    adminUser=u||null;
+    if(typeof dashOwnerUid!=='undefined'){
+      dashOwnerUid=(adminUser&&adminUser.uid)||'';
+      if(prevUid!==dashOwnerUid&&typeof dashClearCache==='function')dashClearCache();
+    } adminAuthReady=true; renderAdminGate(); cfApplyAppShell(adminUser); if(adminUser&&document.getElementById('cfAuthModal').classList.contains('show'))closeCfAuth();
     var em=document.getElementById('fEmail');
     if(em&&adminUser&&adminUser.email&&!em.value)em.value=adminUser.email;
     if(typeof dashLoad==='function')dashLoad(true);
@@ -1032,7 +1092,7 @@ adminBadge:'ADMIN',founderOf:'Founder — Campus Rivals',
 analyticsTitle:'Campus problem analytics',heatTitle:'Problem hotspots (location)',
 reportGenTitle:'Weekly maintenance report',copyReport:'Copy report',
 adminSearchPh:'Search by ID, title or location…',
-navHome:'Home',navReport:'Report',navTrack:'Track',navAdmin:'Admin',navDashboard:'Dashboard',yourEmail:'Your email',emailPh:'e.g. aarav@gmail.com',emailHelp:'Add your email and this complaint will show in your login dashboard.',dashTitle:'My dashboard',dashSub:'After login, all your activity shows here — complaints, coding submissions, feedback and joining, with dates.',dashGateTitle:'Login first',dashGateText:'The dashboard opens only after login, so every user sees only their own activity. Log in on the Campus Rivals website — you will be logged in here automatically.',dashLoginBtn:'Login / Register',dashRefresh:'↻ Refresh',dashTimelineTitle:'Activity history — what you did, and when',adminUsersTitle:'All users & activity control',adminUsersSub:'Every member, coding submission and feedback — view and control it all here. Complaints are controlled from the list above.',adminUsersSearchPh:'Search by name, email or title…',adminMembersTitle:'Members',adminActivityTitle:'Coding & feedback activity',
+navHome:'Home',navReport:'Report',navTrack:'Track',navAdmin:'Admin',navDashboard:'Dashboard',yourEmail:'Your email',emailPh:'e.g. aarav@gmail.com',emailHelp:'Add your email so this complaint is linked to your account for admin follow-up.',dashTitle:'My dashboard',dashSub:'After login, your hackathons, coding submissions, feedback and joining show here, with dates.',dashGateTitle:'Login first',dashGateText:'The dashboard opens only after login, so every user sees only their own activity. Log in on the Campus Rivals website — you will be logged in here automatically.',dashLoginBtn:'Login / Register',dashRefresh:'↻ Refresh',dashTimelineTitle:'Activity history — what you did, and when',adminUsersTitle:'All users & activity control',adminUsersSub:'Every member, coding submission and feedback — view and control it all here. Complaints are controlled from the list above.',adminUsersSearchPh:'Search by name, email or title…',adminMembersTitle:'Members',adminActivityTitle:'Coding, hackathon & feedback activity',
 successTitle:'Complaint submitted!',copyId:'Copy ID',trackNow:'Track now',
 footerLine:'Report it. Understand it. Fix it.',footerBy:'Built by',
 total:'Total complaints',pending:'Pending',inProgress:'In progress',resolved:'Resolved',
@@ -1089,7 +1149,7 @@ adminBadge:'ADMIN',founderOf:'Founder — Campus Rivals',
 analyticsTitle:'Campus problem analytics',heatTitle:'Problem hotspots (location)',
 reportGenTitle:'Weekly maintenance report',copyReport:'Report copy karo',
 adminSearchPh:'ID, title ya location se search…',
-navHome:'Home',navReport:'Report',navTrack:'Track',navAdmin:'Admin',navDashboard:'Dashboard',yourEmail:'Tumhara email',emailPh:'jaise aarav@gmail.com',emailHelp:'Email doge to ye complaint tumhare login dashboard me dikhegi.',dashTitle:'Mera dashboard',dashSub:'Login ke baad yahan tumhari saari activity dikhegi — complaints, coding submissions, feedback aur joining, date ke saath.',dashGateTitle:'Pehle login karo',dashGateText:'Dashboard sirf login ke baad khulta hai, taaki har user ko sirf apni activity dikhe. Campus Rivals website par login karo — yahan apne aap login ho jayega.',dashLoginBtn:'Login / Register',dashRefresh:'↻ Refresh',dashTimelineTitle:'Activity history — kya kiya, kab kiya',adminUsersTitle:'Sab users aur activity control',adminUsersSub:'Har member, coding submission aur feedback — yahin se dekho aur control karo. Complaints upar wali list se control hoti hain.',adminUsersSearchPh:'Naam, email ya title se search…',adminMembersTitle:'Members',adminActivityTitle:'Coding aur feedback activity',
+navHome:'Home',navReport:'Report',navTrack:'Track',navAdmin:'Admin',navDashboard:'Dashboard',yourEmail:'Tumhara email',emailPh:'jaise aarav@gmail.com',emailHelp:'Email doge to ye complaint tumhare login dashboard me dikhegi.',dashTitle:'Mera dashboard',dashSub:'लॉगिन के बाद यहाँ तुम्हारे हैकाथॉन, कोडिंग सबमिशन, प्रतिक्रिया और जुड़ने की जानकारी तारीख के साथ दिखेगी।',dashGateTitle:'Pehle login karo',dashGateText:'Dashboard sirf login ke baad khulta hai, taaki har user ko sirf apni activity dikhe. Campus Rivals website par login karo — yahan apne aap login ho jayega.',dashLoginBtn:'Login / Register',dashRefresh:'↻ Refresh',dashTimelineTitle:'Activity history — kya kiya, kab kiya',adminUsersTitle:'Sab users aur activity control',adminUsersSub:'Har member, coding submission aur feedback — yahin se dekho aur control karo. Complaints upar wali list se control hoti hain.',adminUsersSearchPh:'Naam, email ya title se search…',adminMembersTitle:'Members',adminActivityTitle:'Coding aur feedback activity',
 successTitle:'Complaint submit ho gayi!',copyId:'ID copy karo',trackNow:'Abhi track karo',
 footerLine:'Report karo. Samjho. Fix karo.',footerBy:'Banaya gaya',
 total:'Kul complaints',pending:'Pending',inProgress:'Chal raha hai',resolved:'Solve ho gayi',
@@ -1514,7 +1574,14 @@ document.getElementById('trackInput').addEventListener('keydown',function(e){if(
 
 
 /* ===== Login Dashboard: own activity + admin all-users control ===== */
-var dashData=null, dashLoading=false;
+var dashData=null, dashBoard=null, dashLoading=false, dashOwnerUid='';
+var HACK_OPPS=[
+ {name:'Campus Rivals Hackathon Sprints',hi:'Campus Rivals हैकाथॉन स्प्रिंट',desc:'24–48 hours, one problem statement, teams of builders, designers and presenters, ending with a live demo.',descHi:'24–48 घंटे, एक समस्या, बिल्डर, डिज़ाइनर और प्रस्तुतकर्ताओं की टीमें, अंत में लाइव डेमो।',tag:'24–48 hrs · Teams · Live demo'},
+ {name:'AI Build Days',hi:'AI बिल्ड डे',desc:'Hands-on Generative AI and ML sessions — prompts to a working mini-project in a single day.',descHi:'हैंड्स-ऑन Generative AI और ML सत्र — एक दिन में प्रॉम्प्ट से चलता हुआ मिनी-प्रोजेक्ट।',tag:'1 day · AI / ML'},
+ {name:'Open Source Winters',hi:'ओपन सोर्स विंटर',desc:'Guided first contributions — find an issue, raise a pull request, get it merged.',descHi:'पहले योगदान में मार्गदर्शन — issue खोजो, pull request भेजो, merge करवाओ।',tag:'Season-long · Git & GitHub'},
+ {name:'Quiz & Coding Arenas',hi:'क्विज़ और कोडिंग एरीना',desc:'DSA, Python and cybersecurity face-offs with fast rounds and instant results.',descHi:'DSA, Python और साइबर सुरक्षा के तेज़ मुकाबले, तुरंत परिणाम के साथ।',tag:'2 hrs · DSA · Python · Solo'},
+ {name:'Demo Days',hi:'डेमो डे',desc:'Showcase what you built — side projects, hackathon prototypes and experiments.',descHi:'जो बनाया है उसे दिखाओ — साइड प्रोजेक्ट, हैकाथॉन प्रोटोटाइप और प्रयोग।',tag:'Monthly · Showcase'}
+];
 function dashT(en,hi){return LANG==='hi'?hi:en;}
 function dashDate(v){
   if(!v)return null;
@@ -1523,43 +1590,405 @@ function dashDate(v){
   var d=new Date(v);return isNaN(d.getTime())?null:d;
 }
 function dashFmt(v){
-  var d=dashDate(v);if(!d)return dashT('Date not recorded','Tareekh darj nahi hai');
+  var d=dashDate(v);if(!d)return dashT('Date not recorded','तारीख दर्ज नहीं है');
   return fmtDate(d)+', '+d.toLocaleTimeString(LANG==='hi'?'hi-IN':'en-IN',{hour:'numeric',minute:'2-digit'});
 }
-function dashFetch(coll){
+function dashOwns(d,user){
+  user=user||adminUser;
+  if(!d||!user)return false;
+  if(d.uid)return !!user.uid&&String(d.uid)===String(user.uid);
+  return !!user.email&&!!d.email&&String(d.email).toLowerCase()===String(user.email).toLowerCase();
+}
+function dashLocalKey(kind,user){user=user||adminUser;return 'cr-'+kind+':'+((user&&user.uid)||'guest');}
+function dashReadLocal(kind,user){
+  user=user||adminUser;
+  if(!user||!user.uid)return [];
+  try{var arr=JSON.parse(localStorage.getItem(dashLocalKey(kind,user))||'[]');
+    return Array.isArray(arr)?arr.filter(function(x){return dashOwns(x,user);}):[];}catch(e){return [];}
+}
+function dashWriteLocal(kind,arr,user){
+  user=user||adminUser;
+  if(!user||!user.uid)return false;
+  try{localStorage.setItem(dashLocalKey(kind,user),JSON.stringify(arr.filter(function(x){return dashOwns(x,user);})));return true;}catch(e){return false;}
+}
+function dashClearCache(){
+  dashData=null;dashBoard=null;dashLoading=false;
+  ['dashStats','dashTimeline','dashNote','hackOpps','hackMine','hackNote','lbTabs','lbList','lbNote'].forEach(function(id){
+    var el=document.getElementById(id);if(el)el.innerHTML='';
+  });
+  var form=document.getElementById('lbTabs').addEventListener('click', function(e){
+  var btn = e.target.closest ? e.target.closest('[data-lb-filter]') : null;
+  if (!btn) return;
+  lbFilter = btn.getAttribute('data-lb-filter');
+  dashRenderLeaderboard();
+});
+  document.getElementById('hackForm');if(form)form.reset();
+  var st=document.getElementById('hackStatus');if(st)st.textContent='';
+  var n=document.getElementById('dashName');if(n)n.textContent='—';
+  var m=document.getElementById('dashMeta');if(m)m.textContent='—';
+}
+function dashGoSection(id){
+  go('dashboard');
+  setTimeout(function(){var el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},80);
+}
+function dashCollect(snap){var out=[];snap.forEach(function(doc){var d=doc.data()||{};d.__id=doc.id;out.push(d);});return out;}
+function dashFetchAll(coll){
   if(!db)return Promise.resolve({items:[],error:'offline'});
-  var email=(adminUser&&adminUser.email||'').toLowerCase();
-  function collect(snap,filterMine){
-    var out=[];snap.forEach(function(doc){var d=doc.data()||{};d.__id=doc.id;
-      if(!filterMine||String(d.email||'').toLowerCase()===email)out.push(d);});return out;
-  }
-  var first=isAdminUser(adminUser)
-    ? db.collection(coll).get().then(function(snap){return collect(snap,false);})
-    : db.collection(coll).where('email','==',email).get().then(function(snap){return collect(snap,false);});
-  return first.then(function(items){return {items:items,error:''};}).catch(function(e1){
-    return db.collection(coll).get().then(function(snap){
-      return {items:collect(snap,!isAdminUser(adminUser)),error:''};
-    }).catch(function(e2){return {items:[],error:(e2&&e2.code)||(e1&&e1.code)||'denied'};});
+  return db.collection(coll).get().then(function(snap){return {items:dashCollect(snap),error:''};})
+    .catch(function(e){return {items:[],error:(e&&e.code)||'denied'};});
+}
+function dashFetch(coll){
+  if(!db||!adminUser)return Promise.resolve({items:[],error:'offline'});
+  if(isAdminUser(adminUser))return dashFetchAll(coll);
+  var user=adminUser,queries=[];
+  if(user.uid)queries.push(db.collection(coll).where('uid','==',user.uid).get());
+  if(user.email)queries.push(db.collection(coll).where('email','==',String(user.email).toLowerCase()).get());
+  if(!queries.length)return Promise.resolve({items:[],error:'no-identity'});
+  return Promise.all(queries.map(function(q){
+    return q.then(function(snap){return {items:dashCollect(snap),error:''};})
+            .catch(function(e){return {items:[],error:(e&&e.code)||'denied'};});
+  })).then(function(parts){
+    var seen={},out=[],err='';
+    parts.forEach(function(part){
+      if(part.error)err=part.error;
+      part.items.forEach(function(d){
+        if(!dashOwns(d,user))return;
+        var key=d.__id||JSON.stringify(d);
+        if(!seen[key]){seen[key]=1;out.push(d);}
+      });
+    });
+    return {items:out,error:out.length?'':err};
   });
 }
+function dashLocalItems(kind,user){
+  return dashReadLocal(kind,user).map(function(x,i){
+    var c=Object.assign({},x);c.__id=c.__id||('local-'+kind+'-'+i);c.__local=true;return c;
+  });
+}
+function dashMergeLocal(items,locals){
+  var seen={},out=items.slice();
+  out.forEach(function(x){seen[(x.createdAtISO||'')+'|'+(x.problem||x.hackathonName||'')+'|'+(x.uid||x.email||'')]=1;});
+  locals.forEach(function(x){
+    var key=(x.createdAtISO||'')+'|'+(x.problem||x.hackathonName||'')+'|'+(x.uid||x.email||'');
+    if(!seen[key]){seen[key]=1;out.push(x);}
+  });
+  return out;
+}
 function dashLoad(force){
-  if(!adminUser){dashData=null;renderDashboard();renderAdminUsers();return;}
+  if(!adminUser){dashClearCache();renderDashboard();renderAdminUsers();return;}
   if(dashLoading)return;
   if(dashData&&!force){renderDashboard();renderAdminUsers();return;}
   dashLoading=true;
-  Promise.all([dashFetch('coding_submissions'),dashFetch('feedback'),dashFetch('members')]).then(function(r){
+  var ownerUid=adminUser.uid||'',admin=isAdminUser(adminUser);
+  var own=Promise.all([dashFetch('coding_submissions'),dashFetch('feedback'),dashFetch('members'),dashFetch('hackathon_applications')]);
+  var board=admin?Promise.resolve(null):Promise.all([
+    dashFetchAll('members'),dashFetchAll('coding_submissions'),dashFetchAll('feedback'),dashFetchAll('hackathon_applications')]);
+  Promise.all([own,board]).then(function(all){
+    if(!adminUser||(adminUser.uid||'')!==ownerUid)return;
     dashLoading=false;
-    dashData={coding:r[0],feedback:r[1],members:r[2]};
+    var r=all[0];
+    dashData={coding:{items:dashMergeLocal(r[0].items,dashLocalItems('submissions')),error:r[0].error},
+              feedback:r[1],members:r[2],
+              hackathons:{items:dashMergeLocal(r[3].items,dashLocalItems('hackathon-apps')),error:r[3].error}};
+    if(admin){
+      dashBoard={members:r[2],coding:{items:r[0].items,error:r[0].error},feedback:r[1],
+                 hackathons:{items:r[3].items,error:r[3].error}};
+    }else{
+      var b=all[1];
+      dashBoard={members:b[0],coding:b[1],feedback:b[2],hackathons:b[3]};
+    }
     renderDashboard();renderAdminUsers();
-  }).catch(function(){dashLoading=false;});
+  }).catch(function(){if(adminUser&&(adminUser.uid||'')===ownerUid)dashLoading=false;});
 }
-function dashMyComplaints(){
-  var email=(adminUser&&adminUser.email||'').toLowerCase();
-  return complaints.filter(function(c){return c.email&&c.email.toLowerCase()===email;});
+var lbFilter = "overall";
+function dashCodingPoints(c){
+  var pts = 10;
+  if (c && c.total > 0 && c.score != null) pts += Math.round(20 * Math.max(0, Math.min(1, Number(c.score) / Number(c.total))));
+  return pts;
 }
+function dashHackPoints(h){
+  var st = String((h && h.status) || "Applied").toLowerCase();
+  if (st.indexOf("winner") >= 0 || st.indexOf("won") >= 0) return 150;
+  if (st.indexOf("selected") >= 0 || st.indexOf("participat") >= 0 || st.indexOf("finalist") >= 0) return 100;
+  if (st.indexOf("shortlist") >= 0) return 75;
+  return 50;
+}
+function dashSafeName(name){
+  name = String(name || "").trim();
+  if (!name || name.indexOf("@") >= 0) return dashT("Rival", "राइवल");
+  return name.slice(0, 60);
+}
+function dashCompKey(name){ return String(name || "").trim().toLowerCase().replace(/\s+/g, " "); }
+function dashBoardSrc(boardPart, ownPart){
+  return (boardPart && !boardPart.error && boardPart.items.length) ? boardPart.items : (ownPart ? ownPart.items : []);
+}
+function dashCompetitions(){
+  var seen = {}, out = [{key:"overall", label:dashT("Overall", "कुल")},
+                         {key:"coding-arena", label:dashT("Coding Arena", "कोडिंग एरीना")}];
+  HACK_OPPS.forEach(function(o){
+    var k = "hack:" + dashCompKey(o.name);
+    if (!seen[k]) { seen[k] = 1; out.push({key:k, label:dashT(o.name, o.hi), name:o.name}); }
+  });
+  if (dashData) dashBoardSrc(dashBoard && dashBoard.hackathons, dashData.hackathons).forEach(function(h){
+    if (!h.hackathonName) return;
+    var k = "hack:" + dashCompKey(h.hackathonName);
+    if (!seen[k]) { seen[k] = 1; out.push({key:k, label:h.hackathonName, name:h.hackathonName}); }
+  });
+  return out;
+}
+function dashLeaderboardRows(filter){
+  filter = filter || lbFilter || "overall";
+  var byKey = {};
+  function ensure(d, name){
+    if (!d) return null;
+    var key = d.uid ? "uid:" + d.uid : (d.email ? "email:" + String(d.email).toLowerCase() : "");
+    if (!key) return null;
+    if (!byKey[key]) byKey[key] = {key:key, name:"", points:0, coding:0, hackathons:0, feedback:0,
+                                   me:dashOwns(d), last:0};
+    var u = byKey[key];
+    if (dashOwns(d)) u.me = true;
+    var n = dashSafeName(name || d.name || d.applicantName);
+    if (n !== dashT("Rival", "राइवल") && (!u.name || u.name === dashT("Rival", "राइवल"))) u.name = n;
+    if (!u.name) u.name = n;
+    var when = dashDate(d.createdAtISO || d.createdAt);
+    if (when && when.getTime() > u.last) u.last = when.getTime();
+    return u;
+  }
+  if (!dashData) return [];
+  var members = dashBoardSrc(dashBoard && dashBoard.members, dashData.members);
+  var coding = dashBoardSrc(dashBoard && dashBoard.coding, dashData.coding);
+  var feedback = dashBoardSrc(dashBoard && dashBoard.feedback, dashData.feedback);
+  var hack = dashBoardSrc(dashBoard && dashBoard.hackathons, dashData.hackathons);
+  if (filter === "overall") {
+    members.forEach(function(m){ var u = ensure(m, m.name); if (u) u.points += 10; });
+    feedback.forEach(function(f){ var u = ensure(f, f.name); if (u) { u.feedback++; u.points += 5; } });
+  }
+  if (filter === "overall" || filter === "coding-arena") {
+    coding.forEach(function(c){
+      if (c.__local && !dashOwns(c)) return;
+      var u = ensure(c, c.name); if (u) { u.coding++; u.points += dashCodingPoints(c); }
+    });
+  }
+  if (filter === "overall" || filter.indexOf("hack:") === 0) {
+    var want = filter.indexOf("hack:") === 0 ? filter.slice(5) : "";
+    hack.forEach(function(h){
+      if (h.__local && !dashOwns(h)) return;
+      if (want && dashCompKey(h.hackathonName) !== want) return;
+      var u = ensure(h, h.name || h.applicantName);
+      if (u) { u.hackathons++; u.points += dashHackPoints(h); }
+    });
+  }
+  if (filter !== "overall") {
+    /* show overall coding/hackathon counts as context, points stay competition-only */
+    var ctxCoding = {}, ctxHack = {};
+    coding.forEach(function(c){
+      var k = c.uid ? "uid:" + c.uid : (c.email ? "email:" + String(c.email).toLowerCase() : "");
+      if (k) ctxCoding[k] = (ctxCoding[k] || 0) + 1;
+    });
+    hack.forEach(function(h){
+      var k = h.uid ? "uid:" + h.uid : (h.email ? "email:" + String(h.email).toLowerCase() : "");
+      if (k) ctxHack[k] = (ctxHack[k] || 0) + 1;
+    });
+    Object.keys(byKey).forEach(function(k){
+      if (filter !== "coding-arena") byKey[k].coding = ctxCoding[k] || 0;
+      if (filter.indexOf("hack:") !== 0) byKey[k].hackathons = ctxHack[k] || 0;
+    });
+  }
+  if (adminUser && !Object.keys(byKey).some(function(k){ return byKey[k].me; })) {
+    var mineCoding = dashData.coding.items.filter(function(c){ return dashOwns(c); });
+    var mineHack = dashData.hackathons.items.filter(function(h){ return dashOwns(h); });
+    var mineFeedback = dashData.feedback.items.filter(function(f){ return dashOwns(f); });
+    var relevant = filter === "overall"
+      ? (mineCoding.length || mineHack.length || mineFeedback.length)
+      : filter === "coding-arena" ? mineCoding.length
+      : mineHack.some(function(h){ return "hack:" + dashCompKey(h.hackathonName) === filter; });
+    if (relevant) {
+      var me = {key:"me", name:dashSafeName(adminUser.displayName), points:0,
+                coding:mineCoding.length, hackathons:mineHack.length, feedback:mineFeedback.length, me:true, last:0};
+      if (filter === "overall" || filter === "coding-arena")
+        mineCoding.forEach(function(c){ me.points += dashCodingPoints(c); });
+      if (filter === "overall")
+        mineHack.forEach(function(h){ me.points += dashHackPoints(h); });
+      if (filter.indexOf("hack:") === 0)
+        mineHack.forEach(function(h){
+          if ("hack:" + dashCompKey(h.hackathonName) === filter) me.points += dashHackPoints(h);
+        });
+      if (filter === "overall") me.points += mineFeedback.length * 5;
+      byKey.me = me;
+    }
+  }
+  var rows = Object.keys(byKey).map(function(k){ return byKey[k]; })
+    .filter(function(u){ return u.points > 0; })
+    .sort(function(a, b){
+      return (b.points - a.points) || (b.hackathons - a.hackathons) || (b.coding - a.coding)
+        || (b.last - a.last) || String(a.name).localeCompare(String(b.name));
+    });
+  /* competition ranking: equal points share a rank (1, 1, 3) */
+  rows.forEach(function(u, i){
+    u.rank = (i > 0 && u.points === rows[i - 1].points) ? rows[i - 1].rank : i + 1;
+  });
+  return rows;
+}
+function dashRenderLeaderboard(){
+  var list = document.getElementById("lbList");
+  if (!list) return;
+  document.getElementById("lbTitle").textContent = dashT("🥇 Leaderboard", "🥇 लीडरबोर्ड");
+  document.getElementById("lbSub").textContent = dashT(
+    "Ranking is competition-wise: pick Overall or one competition. Only names and points are shown — never emails.",
+    "रैंकिंग प्रतियोगिता के अनुसार है: कुल या कोई एक प्रतियोगिता चुनो। सिर्फ़ नाम और अंक दिखते हैं — ईमेल कभी नहीं।");
+  var comps = dashCompetitions();
+  if (!comps.some(function(c){ return c.key === lbFilter; })) lbFilter = "overall";
+  var tabs = document.getElementById("lbTabs");
+  if (tabs) tabs.innerHTML = comps.map(function(c){
+    return '<button type="button" role="tab" aria-selected="' + (c.key === lbFilter) + '" class="lb-tab'
+      + (c.key === lbFilter ? " on" : "") + '" data-lb-filter="' + esc(c.key) + '">'
+      + esc(c.label) + "</button>";
+  }).join("");
+  var rows = dashLeaderboardRows(lbFilter);
+  var medals = {1:"🥇", 2:"🥈", 3:"🥉"};
+  list.innerHTML = rows.length ? rows.map(function(u){
+    return '<div class="lb-row' + (u.rank <= 3 ? " top" + u.rank : "") + (u.me ? " me" : "") + '">'
+      + '<span class="lb-rank">' + (medals[u.rank] || u.rank) + "</span>"
+      + "<div><h4>#" + u.rank + " " + esc(u.name)
+      + (u.me ? ' <span class="pill pill-cat">' + dashT("You", "तुम") + "</span>" : "") + "</h4>"
+      + "<p>" + dashT("Coding", "कोडिंग") + ": " + u.coding + " · " + dashT("Hackathons", "हैकाथॉन") + ": " + u.hackathons
+      + " · " + dashT("Feedback", "प्रतिक्रिया") + ": " + u.feedback + "</p></div>"
+      + '<div class="lb-points"><b>' + u.points + "</b><span>" + dashT("points", "अंक") + "</span></div></div>";
+  }).join("") : '<p class="dash-empty">' + dashT(
+    "No points in this competition yet. Apply or submit code to appear in this ranking.",
+    "इस प्रतियोगिता में अभी अंक नहीं हैं। इस रैंकिंग में आने के लिए आवेदन करो या कोड सबमिट करो।") + "</p>";
+  var myRow = rows.filter(function(u){ return u.me; })[0];
+  var boardDenied = dashBoard && ["members","coding","feedback","hackathons"].some(function(k){
+    return dashBoard[k] && dashBoard[k].error;
+  });
+  document.getElementById("lbNote").textContent =
+    (myRow ? dashT("Your rank in this competition: #", "इस प्रतियोगिता में तुम्हारी रैंक: #") + myRow.rank + ". " : "")
+    + dashT(
+      "Competition points: hackathon Applied 50, Shortlisted 75, Selected/Participated 100, Winner 150; Coding Arena submission 10 + up to 20 for score. Overall also adds feedback 5 and joining 10. Equal points share the same rank.",
+      "प्रतियोगिता अंक: हैकाथॉन आवेदन 50, शॉर्टलिस्ट 75, चयनित/भाग लिया 100, विजेता 150; कोडिंग एरीना सबमिशन 10 + स्कोर के लिए 20 तक। कुल में प्रतिक्रिया 5 और जुड़ने के 10 भी जुड़ते हैं। बराबर अंक पर एक ही रैंक मिलती है।")
+    + (boardDenied && !isAdminUser(adminUser) ? " " + dashT(
+      "Some rankings could not be read from the database right now, so this list may be incomplete.",
+      "कुछ रैंकिंग अभी डेटाबेस से नहीं पढ़ी जा सकीं, इसलिए यह सूची अधूरी हो सकती है.") : "");
+}
+function dashMyHackApps(){
+  if(!dashData)return [];
+  return dashData.hackathons.items.filter(function(h){return dashOwns(h);})
+    .sort(function(a,b){var da=dashDate(a.createdAtISO||a.createdAt),db2=dashDate(b.createdAtISO||b.createdAt);
+      return (db2?db2.getTime():0)-(da?da.getTime():0);});
+}
+function dashRenderHack(){
+  var opps=document.getElementById('hackOpps');if(!opps)return;
+  document.getElementById('hackTitle').textContent=dashT('🏆 Hackathon Participation','🏆 हैकाथॉन भागीदारी');
+  document.getElementById('hackSub').textContent=dashT(
+    'Choose an opportunity and apply. Season dates are announced to members first. Your applications are private to your account.',
+    'एक अवसर चुनो और आवेदन करो। सीज़न की तारीखें पहले सदस्यों को बताई जाती हैं। तुम्हारे आवेदन सिर्फ़ तुम्हारे अकाउंट के लिए निजी हैं।');
+  document.getElementById('hackApplyTitle').textContent=dashT('Hackathon Apply','हैकाथॉन आवेदन');
+  document.getElementById('hackNameLabel').textContent=dashT('Hackathon name *','हैकाथॉन का नाम *');
+  document.getElementById('hackModeLabel').textContent=dashT('Team or solo *','टीम या सोलो *');
+  document.getElementById('hackRoleLabel').textContent=dashT('Your role *','तुम्हारी भूमिका *');
+  document.getElementById('hackSkillsLabel').textContent=dashT('Skills *','कौशल *');
+  document.getElementById('hackIdeaLabel').textContent=dashT('Project idea *','प्रोजेक्ट विचार *');
+  document.getElementById('hackLinkLabel').textContent=dashT('Project / profile link (optional)','प्रोजेक्ट / प्रोफ़ाइल लिंक (वैकल्पिक)');
+  document.getElementById('hackSubmit').textContent=dashT('Apply now','अभी आवेदन करो');
+  document.getElementById('hackMineTitle').textContent=dashT('My participation','मेरी भागीदारी');
+  var mode=document.getElementById('hackMode');
+  if(mode&&mode.options.length>=2){mode.options[0].textContent=dashT('Solo','सोलो');mode.options[1].textContent=dashT('Team','टीम');}
+  opps.innerHTML=HACK_OPPS.map(function(o){
+    return '<article class="hack-card"><h4>'+esc(dashT(o.name,o.hi))+'</h4><p>'+esc(dashT(o.desc,o.descHi))+'</p>'
+      +'<span class="pill pill-cat" style="align-self:flex-start">'+esc(o.tag)+'</span>'
+      +'<button type="button" class="btn btn-soft btn-sm" data-hack-apply="'+esc(o.name)+'">'
+      +dashT('Apply for this','इसके लिए आवेदन करो')+'</button></article>';
+  }).join('');
+  var mine=dashMyHackApps();
+  document.getElementById('hackMine').innerHTML=mine.length?mine.map(function(h){
+    var del=h.__local
+      ?'<div class="dash-ctl"><button type="button" class="dash-del" onclick="dashDeleteLocalHack(\''+esc(h.__id)+'\')">'+dashT('Delete','हटाओ')+'</button></div>'
+      :'<div class="dash-ctl"><button type="button" class="dash-del" onclick="dashDelete(\'hackathon_applications\',\''+esc(h.__id)+'\')">'+dashT('Delete','हटाओ')+'</button></div>';
+    return '<div class="dash-item"><span class="dash-ic">🏆</span><div style="flex:1;min-width:0"><h4>'
+      +esc(h.hackathonName||dashT('Hackathon','हैकाथॉन'))
+      +' <span class="pill pill-cat">'+esc(h.status||'Applied')+'</span></h4><p>'
+      +esc([h.mode,h.role,h.skills].filter(Boolean).join(' · '))
+      +(h.projectIdea?'<br>'+esc(String(h.projectIdea).slice(0,220)):'')
+      +(h.__local?'<br>'+dashT('Saved on this device only — database did not accept it yet.','सिर्फ़ इस डिवाइस पर सेव है — डेटाबेस ने अभी स्वीकार नहीं किया।'):'')
+      +'</p>'+del+'</div><span class="dash-when">'+esc(dashFmt(h.createdAtISO||h.createdAt))+'</span></div>';
+  }).join(''):'<div class="empty" style="padding:18px"><b>'+dashT('No hackathon applications yet','अभी कोई हैकाथॉन आवेदन नहीं है')+'</b>'
+    +dashT('Apply above and your participation will show here with its status and date.',
+           'ऊपर आवेदन करो, तुम्हारी भागीदारी स्थिति और तारीख के साथ यहाँ दिखेगी।')+'</div>';
+  document.getElementById('hackNote').textContent=(dashData&&dashData.hackathons.error)
+    ?dashT('Database could not be read for hackathon applications right now; device-saved applications for your account are shown.',
+           'हैकाथॉन आवेदनों के लिए डेटाबेस अभी नहीं पढ़ा जा सका; तुम्हारे अकाउंट के डिवाइस-सेव आवेदन दिख रहे हैं.'):'';
+}
+function dashApplicantName(){
+  var member=dashData&&dashData.members.items.filter(function(m){return dashOwns(m);})[0];
+  return dashSafeName((member&&member.name)||(adminUser&&adminUser.displayName));
+}
+function dashDeleteLocalHack(id){
+  if(!adminUser)return;
+  if(!window.confirm(dashT('Delete this record permanently?','यह रिकॉर्ड हमेशा के लिए हटाएँ?')))return;
+  dashWriteLocal('hackathon-apps',dashReadLocal('hackathon-apps').filter(function(x){return x.__id!==id;}));
+  if(dashData)dashData.hackathons.items=dashData.hackathons.items.filter(function(x){return x.__id!==id;});
+  renderDashboard();
+}
+document.getElementById('hackOpps').addEventListener('click',function(e){
+  var btn=e.target.closest?e.target.closest('[data-hack-apply]'):null;
+  if(!btn)return;
+  document.getElementById('hackName').value=btn.getAttribute('data-hack-apply');
+  document.getElementById('hackForm').scrollIntoView({behavior:'smooth',block:'center'});
+  setTimeout(function(){document.getElementById('hackRole').focus();},350);
+});
+document.getElementById('hackForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var status=document.getElementById('hackStatus');
+  if(!adminUser){status.textContent=dashT('Login first to apply.','आवेदन के लिए पहले लॉगिन करो।');return;}
+  var name=document.getElementById('hackName').value.trim();
+  var link=document.getElementById('hackLink').value.trim();
+  if(link&&!/^https?:\/\/[^\s]+$/i.test(link)){
+    status.textContent=dashT('Please enter a valid http(s) link, or leave it blank.','सही http(s) लिंक डालो, या खाली छोड़ो।');
+    return;
+  }
+  var norm=name.toLowerCase().replace(/\s+/g,' ');
+  if(dashMyHackApps().some(function(h){
+    return String(h.hackathonName||'').trim().toLowerCase().replace(/\s+/g,' ')===norm;
+  })){
+    status.textContent=dashT('You have already applied for this hackathon — see My participation below.',
+                             'तुम इस हैकाथॉन के लिए पहले ही आवेदन कर चुके हो — नीचे मेरी भागीदारी देखो।');
+    return;
+  }
+  var user=adminUser;
+  var doc={name:dashApplicantName(),applicantName:dashApplicantName(),
+    hackathonName:name.slice(0,160),mode:document.getElementById('hackMode').value,
+    role:document.getElementById('hackRole').value.trim().slice(0,100),
+    skills:document.getElementById('hackSkills').value.trim().slice(0,300),
+    projectIdea:document.getElementById('hackIdea').value.trim().slice(0,1500),
+    link:link.slice(0,500),uid:user.uid||'',email:String(user.email||'').toLowerCase(),
+    status:'Applied',source:'campusfix-ai',createdAtISO:new Date().toISOString()};
+  var btn=document.getElementById('hackSubmit');
+  btn.disabled=true;status.textContent=dashT('Applying…','आवेदन भेजा जा रहा है…');
+  var save=db?db.collection('hackathon_applications').add(doc):Promise.reject(new Error('offline'));
+  save.then(function(){
+    btn.disabled=false;
+    if(!adminUser||adminUser.uid!==user.uid)return;
+    status.textContent=dashT('✅ Applied! Your participation is saved to your account.','✅ आवेदन हो गया! तुम्हारी भागीदारी तुम्हारे अकाउंट में सेव है।');
+    document.getElementById('hackForm').reset();
+    dashClearCache();dashLoad(true);
+  }).catch(function(){
+    btn.disabled=false;
+    if(!adminUser||adminUser.uid!==user.uid)return;
+    var local=dashReadLocal('hackathon-apps',user);
+    var entry=Object.assign({},doc,{__id:'local-hack-'+Date.now(),__local:true});
+    local.push(entry);
+    var ok=dashWriteLocal('hackathon-apps',local,user);
+    if(ok&&dashData)dashData.hackathons.items.push(entry);
+    status.textContent=ok
+      ?dashT('Saved on this device only — the database did not accept it yet. It is linked only to your account on this device.',
+             'सिर्फ़ इस डिवाइस पर सेव हुआ — डेटाबेस ने अभी स्वीकार नहीं किया। यह इस डिवाइस पर सिर्फ़ तुम्हारे अकाउंट से जुड़ा है।')
+      :dashT('Could not save the application. Please try again.','आवेदन सेव नहीं हुआ। कृपया फिर प्रयास करो।');
+    if(ok){document.getElementById('hackForm').reset();renderDashboard();}
+  });
+});
 function dashItems(adminView){
   var items=[];
-  var myC=adminView?complaints:dashMyComplaints();
+  var myC=adminView?complaints:[];
   myC.forEach(function(c){
     items.push({type:'complaint',icon:'🛠️',when:c.date,title:c.title||c.id,
       detail:c.id+' · '+c.building+(c.location?', '+c.location:'')+(adminView&&c.email?' · '+c.email:''),
@@ -1568,21 +1997,30 @@ function dashItems(adminView){
   if(dashData){
     var email=(adminUser&&adminUser.email||'').toLowerCase();
     dashData.coding.items.forEach(function(c){
-      if(!adminView&&String(c.email||'').toLowerCase()!==email)return;
+      if(!adminView&&!dashOwns(c))return;
       items.push({type:'coding',icon:'💻',when:c.createdAtISO,
         title:(c.problem||dashT('Coding submission','Coding submission'))+' ('+(c.language||'')+')',
         detail:dashT('Score','Score')+': '+(c.score==null?'—':c.score)+'/'+(c.total==null?'—':c.total)+(adminView&&c.email?' · '+c.email:''),
         pill:dashT('Coding','Coding'),id:c.__id,raw:c});
     });
     dashData.feedback.items.forEach(function(f){
-      if(!adminView&&String(f.email||'').toLowerCase()!==email)return;
+      if(!adminView&&!dashOwns(f))return;
       items.push({type:'feedback',icon:'💬',when:f.createdAtISO,
         title:(f.type||dashT('Feedback','Feedback'))+' · '+(f.rating||'—')+'★',
         detail:String(f.message||'').slice(0,160)+(adminView&&f.email?' · '+f.email:''),
         pill:dashT('Feedback','Feedback'),id:f.__id,raw:f});
     });
+    dashData.hackathons.items.forEach(function(h){
+      if(!adminView&&!dashOwns(h))return;
+      items.push({type:'hackathon',icon:'🏆',when:h.createdAtISO||h.createdAt,
+        title:h.hackathonName||dashT('Hackathon','हैकाथॉन'),
+        detail:[h.mode,h.role].filter(Boolean).join(' · ')
+          +(h.__local?' · '+dashT('saved on this device','इस डिवाइस पर सेव है'):'')
+          +(adminView&&h.email?' · '+h.email:''),
+        pill:h.status||'Applied',id:h.__id,raw:h});
+    });
     if(!adminView)dashData.members.items.forEach(function(m){
-      if(String(m.email||'').toLowerCase()!==email)return;
+      if(!dashOwns(m))return;
       items.push({type:'join',icon:'🎉',when:m.createdAtISO||m.createdAt,
         title:dashT('Joined Campus Rivals','Campus Rivals se jude'),
         detail:(m.college||'')+((m.interests&&m.interests.length)?' · '+m.interests.join(', '):''),
@@ -1594,11 +2032,11 @@ function dashItems(adminView){
 }
 function dashItemHtml(it,adminView){
   var ctl='';
-  if(adminView&&it.type!=='complaint'&&it.type!=='join'){
-    var coll=it.type==='coding'?'coding_submissions':'feedback';
+  if(adminView&&it.type!=='complaint'&&it.type!=='join'&&!it.raw.__local){
+    var coll=it.type==='coding'?'coding_submissions':(it.type==='hackathon'?'hackathon_applications':'feedback');
     ctl='<div class="dash-ctl"><button type="button" class="dash-del" onclick="dashDelete(\''+coll+'\',\''+esc(it.id)+'\')">'+t('deleteBtn')+'</button></div>';
-  }else if(!adminView&&(it.type==='coding'||it.type==='feedback')){
-    var coll2=it.type==='coding'?'coding_submissions':'feedback';
+  }else if(!adminView&&(it.type==='coding'||it.type==='feedback'||it.type==='hackathon')&&!it.raw.__local){
+    var coll2=it.type==='coding'?'coding_submissions':(it.type==='hackathon'?'hackathon_applications':'feedback');
     ctl='<div class="dash-ctl"><button type="button" class="dash-del" onclick="dashDelete(\''+coll2+'\',\''+esc(it.id)+'\')">'+t('deleteBtn')+'</button></div>';
   }
   return '<div class="dash-item"><span class="dash-ic">'+it.icon+'</span><div style="flex:1;min-width:0">'
@@ -1622,17 +2060,17 @@ function renderDashboard(){
   if(!adminUser){gate.style.display='';content.style.display='none';return;}
   gate.style.display='none';content.style.display='';
   var email=adminUser.email||'';
-  var myMember=dashData&&dashData.members.items.filter(function(m){
-    return String(m.email||'').toLowerCase()===email.toLowerCase();})[0];
+  var myMember=dashData&&dashData.members.items.filter(function(m){return dashOwns(m);})[0];
   var name=(myMember&&myMember.name)||adminUser.displayName||email.split('@')[0]||'Rival';
   document.getElementById('dashName').textContent=name+(isAdminUser(adminUser)?' · Admin':'');
   document.getElementById('dashAvatar').textContent=name.slice(0,1).toUpperCase();
   var joined=(myMember&&(myMember.createdAtISO||myMember.createdAt))||(adminUser.metadata&&adminUser.metadata.creationTime);
   document.getElementById('dashMeta').textContent=email+' · '+dashT('Joined','Jude')+': '+dashFmt(joined);
+  dashRenderHack();dashRenderLeaderboard();
   var items=dashItems(false);
-  var counts={complaint:0,coding:0,feedback:0};
+  var counts={hackathon:0,coding:0,feedback:0};
   items.forEach(function(it){if(counts[it.type]!=null)counts[it.type]++;});
-  var stats=[[counts.complaint,dashT('My complaints','Meri complaints')],
+  var stats=[[counts.hackathon,dashT('Hackathon applications','हैकाथॉन आवेदन')],
     [counts.coding,dashT('Coding submissions','Coding submissions')],
     [counts.feedback,dashT('Feedback sent','Bheja gaya feedback')],
     [fmtDate(dashDate(joined)||new Date()),dashT('Joined on','Judne ki tareekh')]];
@@ -1641,8 +2079,8 @@ function renderDashboard(){
   document.getElementById('dashTimeline').innerHTML=items.length
     ? items.map(function(it){return dashItemHtml(it,false);}).join('')
     : '<div class="empty" style="padding:20px"><b>'+dashT('No activity yet','Abhi koi activity nahi')+'</b>'
-      +dashT('Report a complaint, submit code in the Coding Arena, or send feedback — it will appear here with the date. Use your login email in the complaint form so it links to you.',
-             'Complaint karo, Coding Arena me code submit karo ya feedback bhejo — yahan date ke saath dikhega. Complaint form me apna login email dalna taaki wo tumse link ho.')+'</div>';
+      +dashT('Apply for a hackathon, submit code in the Coding Arena, or send feedback — it will appear here with the date.',
+             'हैकाथॉन के लिए आवेदन करो, कोडिंग एरीना में कोड सबमिट करो या प्रतिक्रिया भेजो — वह यहाँ तारीख के साथ दिखेगा।')+'</div>';
   var notes=[];
   if(dashData&&dashData.members.error&&!isAdminUser(adminUser))notes.push(dashT(
     'Joining details are private in the database, so the joined date above comes from your account.',
@@ -1650,8 +2088,8 @@ function renderDashboard(){
   if(dashData&&(dashData.coding.error||dashData.feedback.error))notes.push(dashT(
     'Some activity could not be read from the database right now.',
     'Kuch activity abhi database se nahi padhi ja saki.'));
-  notes.push(dashT('Complaints filed without your email will not appear here — track those with their complaint ID.',
-    'Bina tumhare email ke ki gayi complaints yahan nahi dikhengi — unhe complaint ID se track karo.'));
+  notes.push(dashT('Your dashboard is linked to your login account — another user cannot see your private activity here.',
+    'तुम्हारा डैशबोर्ड तुम्हारे लॉगिन अकाउंट से जुड़ा है — कोई दूसरा उपयोगकर्ता यहाँ तुम्हारी निजी गतिविधि नहीं देख सकता।'));
   document.getElementById('dashNote').textContent=notes.join(' ');
 }
 function renderAdminUsers(){
@@ -1679,7 +2117,7 @@ function renderAdminUsers(){
   act.innerHTML=items.length?items.map(function(it){return dashItemHtml(it,true);}).join('')
     :'<div class="empty" style="padding:18px"><b>'+dashT('No coding/feedback activity yet','Abhi koi coding/feedback activity nahi')+'</b></div>';
   var notes=[];
-  ['coding','feedback','members'].forEach(function(k){
+  ['coding','feedback','members','hackathons'].forEach(function(k){
     if(dashData[k].error)notes.push(k+': '+dashT('database rules did not allow reading this right now.','database rules ne abhi ise padhne nahi diya.'));
   });
   document.getElementById('adminUsersNote').textContent=notes.join(' ');
