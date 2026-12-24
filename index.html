@@ -509,6 +509,29 @@ pre{overflow-x:auto}
 #crchat-panel{width:min(384px,calc(100vw - 24px))}
 @media(max-width:480px){#crchat-panel{width:auto}}
 </style>
+
+<style id="cr-topnav-css">
+/* top post-login dashboard nav: admin first, sticky, compact, scrollable pills */
+body.cr-app #appShell{top:39px;z-index:55}
+.app-shell-in{gap:8px 14px;padding-top:9px;padding-bottom:9px}
+.app-shell-brand{min-width:0;flex:1 1 240px;gap:9px}
+.app-shell-avatar{width:38px;height:38px;font-size:15px}
+.app-shell-brand b{font-size:15px;display:inline}
+.app-shell-brand small{font-size:12px}
+.app-role{margin:0 7px 0 0;padding:2px 8px;font-size:10px;vertical-align:2px}
+.app-nav{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-width:100%;padding:2px 1px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.app-nav::-webkit-scrollbar{display:none}
+.app-nav a,.app-nav button{flex:0 0 auto;white-space:nowrap;min-height:38px;padding:8px 13px;font-size:13px;gap:6px}
+.app-nav a.active,.app-nav button.active{background:var(--lime,#c6f24e);color:#141a05;border-color:var(--lime,#c6f24e);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+body.cr-admin .app-nav a.active,body.cr-admin .app-nav button.active{background:#37c8a9;color:#06251d;border-color:#37c8a9}
+.app-nav .app-logout{margin-left:auto}
+#appNavAdmin::before{content:"🛡️"}#appNavDashboard::before{content:"🏠"}#appNavCoding::before{content:"💻"}
+#appNavCampusFix::before{content:"🤖"}#appNavHackathons::before{content:"🏆"}#appNavLeaderboard::before{content:"📊"}
+#appNavFeedback::before{content:"💬"}#appLogout::before{content:"↩️"}
+body.cr-app section,body.cr-app .band,body.cr-app div[id]{scroll-margin-top:172px}
+body.cr-app{scroll-padding-top:172px}
+@media(max-width:640px){body.cr-app #appShell{top:38px}.app-shell-brand{flex-basis:100%}.app-nav a,.app-nav button{padding:7px 11px;font-size:12.5px;min-height:36px}body.cr-app section,body.cr-app .band,body.cr-app div[id]{scroll-margin-top:186px}}
+</style>
 </head>
 <body>
 
@@ -572,13 +595,13 @@ pre{overflow-x:auto}
       </div>
     </div>
     <nav class="app-nav" aria-label="App navigation">
+      <a href="#dashAdmin" id="appNavAdmin" style="display:none">Admin control</a>
       <a href="#dashboard" id="appNavDashboard">Dashboard</a>
       <a href="#coding" id="appNavCoding">Coding Arena</a>
       <a href="assets/campusfix-ai.html" id="appNavCampusFix">CampusFix AI</a>
       <a href="#hackathons" id="appNavHackathons">Hackathons</a>
       <a href="#leaderboard" id="appNavLeaderboard">Leaderboard</a>
       <a href="#feedback" id="appNavFeedback">Feedback</a>
-      <a href="#dashAdmin" id="appNavAdmin" style="display:none">Admin control</a>
       <button type="button" class="app-logout" id="appLogout">Logout</button>
     </nav>
   </div>
@@ -4129,6 +4152,35 @@ try{new MutationObserver(function(){clearTimeout(moTimer);moTimer=setTimeout(fun
 window.__crScaleTest={paginate:paginate,PAGE:PAGE};
 })();
 
+</script>
+
+<script id="cr-topnav-js">
+(function(){
+function navEl(){return document.querySelector('.app-nav')||document.querySelector('.cf-app-nav');}
+function setActive(id){var nav=navEl();if(!nav)return;nav.querySelectorAll('a,button').forEach(function(el){var on=el.id===id;el.classList.toggle('active',on);if(on){el.setAttribute('aria-current','page');try{el.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}}else el.removeAttribute('aria-current');});}
+var indexMap={'#dashAdmin':'appNavAdmin','#dashboard':'appNavDashboard','#coding':'appNavCoding','#hackathons':'appNavHackathons','#leaderboard':'appNavLeaderboard','#feedback':'appNavFeedback'};
+function fromHash(){var id=indexMap[location.hash];if(id)setActive(id);}
+document.addEventListener('click',function(e){var el=e.target&&e.target.closest?e.target.closest('.app-nav a,.app-nav button,.cf-app-nav a,.cf-app-nav button'):null;if(el&&el.id&&!/Logout$/.test(el.id))setActive(el.id);});
+window.addEventListener('hashchange',fromHash);
+function init(){
+  var nav=navEl();if(!nav)return;
+  if(document.querySelector('.app-nav')){
+    fromHash();
+    if(!location.hash){var adm=document.getElementById('appNavAdmin');setActive(adm&&adm.style.display!=='none'&&document.body.classList.contains('cr-admin')?'appNavAdmin':'appNavDashboard');}
+    if('IntersectionObserver' in window){
+      var spy=new IntersectionObserver(function(entries){entries.forEach(function(en){if(en.isIntersecting&&document.body.classList.contains('cr-app')){var id=indexMap['#'+en.target.id];if(id)setActive(id);}});},{rootMargin:'-180px 0px -55% 0px'});
+      ['dashAdmin','dashboard','coding','hackathons','leaderboard','feedback'].forEach(function(id){var el=document.getElementById(id);if(el)spy.observe(el);});
+    }
+    new MutationObserver(function(){if(document.body.classList.contains('cr-app')&&!nav.querySelector('.active'))fromHash();}).observe(document.body,{attributes:true,attributeFilter:['class']});
+  }else{
+    var viewMap={'view-admin':'cfAppAdmin','view-dashboard':'cfAppDash','view-report':'cfAppReport','view-track':'cfAppTrack','view-home':'cfAppCampusFix'};
+    function fromView(){var v=document.querySelector('.view.active');if(v&&viewMap[v.id]){var cur=nav.querySelector('.active');if(v.id==='view-dashboard'&&cur&&(cur.id==='cfAppHack'||cur.id==='cfAppBoard'))return;setActive(viewMap[v.id]);}}
+    fromView();
+    new MutationObserver(fromView).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
+  }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
 </script>
 </body>
 </html>
