@@ -239,6 +239,28 @@ nav.bottom button.on svg{stroke:var(--violet)}
 .dash-note{color:var(--muted);font-size:13px;font-weight:600;line-height:1.6;margin-top:12px}
 footer{margin:34px 0 8px;text-align:center;color:var(--muted);font-size:13px;line-height:1.7;font-weight:600}
 footer b{color:var(--ink)}
+
+/* app shell after login */
+#cfAppShell{display:none;margin:14px 0 4px;border-radius:22px;color:#fff;padding:16px 18px;background:linear-gradient(120deg,#221a4d,#6c3df4);box-shadow:var(--shadow)}
+body.cf-app #cfAppShell{display:block}
+body.cf-app.cf-admin #cfAppShell{background:linear-gradient(120deg,#10281f,#0d4a3a)}
+body.cf-app footer,body.cf-app .admin-chip{display:none!important}
+body.cf-app nav.bottom button[data-nav="home"]{display:none}
+body.cf-app:not(.cf-admin) nav.bottom button[data-nav="admin"]{display:none}
+body.cf-app nav.bottom .in{grid-template-columns:repeat(3,1fr)}
+body.cf-app.cf-admin nav.bottom .in{grid-template-columns:repeat(4,1fr)}
+.cf-app-in{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.cf-app-avatar{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--violet-d);font-weight:900;font-size:19px;flex:none}
+body.cf-admin .cf-app-avatar{color:#0d4a3a}
+.cf-app-brand{flex:1;min-width:190px}
+.cf-app-role{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 10px;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.cf-app-brand b{display:block;font-size:18px;line-height:1.2}
+.cf-app-brand small{display:block;opacity:.85;font-weight:600;margin-top:2px;word-break:break-all}
+.cf-app-nav{display:flex;gap:8px;flex-wrap:wrap}
+.cf-app-nav button{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:9px 14px;font-weight:800;font-size:13.5px;min-height:40px}
+.cf-app-nav button:hover{background:rgba(255,255,255,.24)}
+.cf-app-nav .cf-app-logout{background:#fff;color:#221a4d;border-color:#fff}
+body.cf-admin .cf-app-nav .cf-app-logout{color:#10281f}
 </style>
 </head>
 <body>
@@ -262,6 +284,25 @@ footer b{color:var(--ink)}
 </header>
 
 <main class="wrap">
+
+  <!-- APP SHELL (separate interface after login) -->
+  <div id="cfAppShell" aria-label="App">
+    <div class="cf-app-in">
+      <span class="cf-app-avatar" id="cfAppAvatar">?</span>
+      <div class="cf-app-brand">
+        <span class="cf-app-role" id="cfAppRole">Participant</span>
+        <b id="cfAppWelcome">Welcome</b>
+        <small id="cfAppEmail"></small>
+      </div>
+      <nav class="cf-app-nav" aria-label="App navigation">
+        <button type="button" id="cfAppDash" onclick="go('dashboard')">Dashboard</button>
+        <button type="button" id="cfAppReport" onclick="go('report')">Report</button>
+        <button type="button" id="cfAppTrack" onclick="go('track')">Track</button>
+        <button type="button" id="cfAppAdmin" onclick="go('admin')" style="display:none">Admin control</button>
+        <button type="button" class="cf-app-logout" id="cfAppLogout" onclick="adminSignOut()">Logout</button>
+      </nav>
+    </div>
+  </div>
 
   <!-- ============ HOME ============ -->
   <section class="view active" id="view-home">
@@ -569,6 +610,51 @@ var ADMIN_EMAIL='karma143love@gmail.com';
 var adminUser=null, adminAuthReady=false;
 function adminAuth(){ try{ return (window.firebase&&firebase.auth)?firebase.auth():null; }catch(e){ return null; } }
 function isAdminUser(u){ return !!(u&&u.email&&u.email.toLowerCase()===ADMIN_EMAIL); }
+
+var cfAppWasLoggedIn=false;
+function cfCurrentView(){
+  var active=document.querySelector('.view.active');
+  return active?active.id.replace('view-',''):'home';
+}
+function cfAppShellRender(){
+  var shell=document.getElementById('cfAppShell');
+  if(!shell)return;
+  if(!adminUser){
+    document.body.classList.remove('cf-app','cf-admin','cf-participant');
+    return;
+  }
+  var admin=isAdminUser(adminUser);
+  document.body.classList.add('cf-app');
+  document.body.classList.toggle('cf-admin',admin);
+  document.body.classList.toggle('cf-participant',!admin);
+  var email=adminUser.email||'';
+  var name=adminUser.displayName||email.split('@')[0]||'Rival';
+  var hi=(typeof LANG!=='undefined'&&LANG==='hi');
+  document.getElementById('cfAppAvatar').textContent=name.slice(0,1).toUpperCase();
+  document.getElementById('cfAppRole').textContent=admin?(hi?'एडमिन वर्कस्पेस':'Admin workspace'):(hi?'प्रतिभागी वर्कस्पेस':'Participant workspace');
+  document.getElementById('cfAppWelcome').textContent=admin?(hi?'स्वागत है, एडमिन':'Welcome, Admin'):((hi?'स्वागत है, ':'Welcome, ')+name);
+  document.getElementById('cfAppEmail').textContent=email;
+  document.getElementById('cfAppDash').textContent=hi?'डैशबोर्ड':'Dashboard';
+  document.getElementById('cfAppReport').textContent=hi?'रिपोर्ट':'Report';
+  document.getElementById('cfAppTrack').textContent=hi?'ट्रैक':'Track';
+  document.getElementById('cfAppAdmin').textContent=hi?'एडमिन नियंत्रण':'Admin control';
+  document.getElementById('cfAppAdmin').style.display=admin?'':'none';
+  document.getElementById('cfAppLogout').textContent=hi?'लॉगआउट':'Logout';
+}
+function cfApplyAppShell(user){
+  var was=cfAppWasLoggedIn;
+  cfAppWasLoggedIn=!!user;
+  cfAppShellRender();
+  if(user){
+    var view=cfCurrentView();
+    if(view==='home'||(!isAdminUser(user)&&view==='admin')){
+      go(isAdminUser(user)?'admin':'dashboard');
+    }
+  }else if(was){
+    go('home');
+  }
+}
+
 function gateMsg(text,kind){
   var el=document.getElementById('adminGateMsg'); if(!el)return;
   el.textContent=text||''; el.className='admin-gate-msg'+(text?' '+(kind||'ok'):'');
@@ -640,13 +726,15 @@ function adminSignOut(){
   var auth=adminAuth();
   if(auth)auth.signOut().catch(function(e){console.warn(e);});
   adminUser=null; renderAdminGate();
+  cfApplyAppShell(null);
+  if(typeof dashLoad==='function')dashLoad(true);
 }
 function initAdminAuth(){
   var auth=adminAuth();
   renderAdminGate();
   if(!auth){ gateMsg(t('adminAuthUnavailable'),'err'); return; }
   auth.onAuthStateChanged(function(u){
-    adminUser=u||null; adminAuthReady=true; renderAdminGate();
+    adminUser=u||null; adminAuthReady=true; renderAdminGate(); cfApplyAppShell(adminUser);
     var em=document.getElementById('fEmail');
     if(em&&adminUser&&adminUser.email&&!em.value)em.value=adminUser.email;
     if(typeof dashLoad==='function')dashLoad(true);
@@ -903,7 +991,7 @@ function setLang(l){
   document.getElementById('langHi').classList.toggle('on',l==='hi');
   document.querySelectorAll('[data-i18n]').forEach(function(el){el.textContent=t(el.getAttribute('data-i18n'));});
   document.querySelectorAll('[data-i18n-ph]').forEach(function(el){el.placeholder=t(el.getAttribute('data-i18n-ph'));});
-  renderAll(); updateAi();
+  renderAll(); updateAi(); if(typeof cfAppShellRender==='function')cfAppShellRender();
   if(typeof cloudNoteState!=='undefined'&&cloudNoteState!==null)cloudNote(cloudNoteState);
 }
 
@@ -1006,6 +1094,8 @@ function copyText(text){
   }else toast(text);
 }
 function go(view){
+  if(adminUser&&view==='home')view=isAdminUser(adminUser)?'admin':'dashboard';
+  if(adminUser&&!isAdminUser(adminUser)&&view==='admin')view='dashboard';
   if(view==='dashboard'&&typeof dashLoad==='function')dashLoad();
   document.querySelectorAll('.view').forEach(function(v){v.classList.toggle('active',v.id==='view-'+view);});
   document.querySelectorAll('nav.bottom button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-nav')===view);});
