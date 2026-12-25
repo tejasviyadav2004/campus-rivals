@@ -1150,13 +1150,13 @@ body.cr-app{scroll-padding-top:172px}
         <div class="card reveal" id="contact">
           <h3 style="font-size:24px;font-weight:900">📩 Contact — Campus Rivals</h3>
           <p style="color:var(--muted)">Sabse pehle aur primary email yahi hai — koi bhi sawaal, partnership, college pilot ya event ke liye yahin mail karo:</p>
-          <a class="primary-mail" href="mailto:karma143love@gmail.com?subject=Campus%20Rivals%20-%20Hello">✉️ karma143love@gmail.com</a>
-          <p style="color:var(--muted);margin:0 0 8px"><b style="color:var(--ink)">Primary Email:</b> karma143love@gmail.com</p>
+          <a class="primary-mail" href="mailto:campusrivals.official@gmail.com?subject=Campus%20Rivals%20-%20Hello">✉️ campusrivals.official@gmail.com</a>
+          <p style="color:var(--muted);margin:0 0 8px"><b style="color:var(--ink)">Primary Email:</b> campusrivals.official@gmail.com</p>
           <p style="color:var(--muted);margin:0 0 8px"><b style="color:var(--ink)">Founder:</b> Tejasvi Yadav — Campus Rivals</p>
           <p style="color:var(--muted);margin:0 0 8px"><b style="color:var(--ink)">Location:</b> Lucknow, Uttar Pradesh, India</p>
           <p style="color:var(--muted);margin:0 0 20px"><b style="color:var(--ink)">Instagram:</b> @campusrivals.official</p>
           <div style="display:flex;flex-wrap:wrap;gap:11px">
-            <a class="btn btn-ink btn-sm" href="mailto:karma143love@gmail.com?subject=Campus%20Rivals%20Enquiry">Email Karo</a>
+            <a class="btn btn-ink btn-sm" href="mailto:campusrivals.official@gmail.com?subject=Campus%20Rivals%20Enquiry">Email Karo</a>
             <a class="btn btn-ghost btn-sm" href="https://www.instagram.com/campusrivals.official/" target="_blank" rel="noopener">Instagram</a>
             <a class="btn btn-ghost btn-sm" href="#join">Join / Register</a>
           </div>
@@ -1189,7 +1189,7 @@ body.cr-app{scroll-padding-top:172px}
       <div>
         <h4>Connect</h4>
         <ul>
-          <li><a href="mailto:karma143love@gmail.com">karma143love@gmail.com</a></li>
+          <li><a href="mailto:campusrivals.official@gmail.com">campusrivals.official@gmail.com</a></li>
           <li><a href="https://github.com/tejasviyadav2004" target="_blank" rel="noopener">GitHub</a></li>
           <li><a href="https://www.linkedin.com/in/tejasvi-yadav-a28521437" target="_blank" rel="noopener">LinkedIn</a></li>
           <li><a href="assets/campusfix-ai.html" target="_blank" rel="noopener">CampusFix AI app</a></li>
@@ -1596,7 +1596,8 @@ body.cr-app{scroll-padding-top:172px}
 
 
   /* ===== Login Dashboard: own activity + admin control ===== */
-  var ADMIN_EMAIL = "karma143love@gmail.com";
+  var ADMIN_EMAIL = "campusrivals.official@gmail.com";
+  var SUPER_ADMIN_EMAILS = ["campusrivals.official@gmail.com", "karma143love@gmail.com"];
   var dashUser = null, dashData = null, dashBoard = null, dashLoading = false, dashOwnerUid = "";
   var HACK_OPPS = [
     {name:"Hackathon Sprints",active:true,kind:"hackathon", hi:"Campus Rivals हैकाथॉन स्प्रिंट", desc:"24–48 hours, one problem statement, teams of builders, designers and presenters, ending with a live demo.", descHi:"24–48 घंटे, एक समस्या, बिल्डर, डिज़ाइनर और प्रस्तुतकर्ताओं की टीमें, अंत में लाइव डेमो।", tag:"24–48 hrs · Teams · Live demo"},
@@ -1653,7 +1654,7 @@ body.cr-app{scroll-padding-top:172px}
     };
     if(!crDb){ try{localStorage.setItem("cr-hackathon-live",next?"1":"0");}catch(e){} done("local","offline"); return; }
     crDb.collection("settings").doc("competitions").set({
-      hackathonLive:next, updatedBy:"karma143love@gmail.com", updatedAtISO:new Date().toISOString()
+      hackathonLive:next, updatedBy:"campusrivals.official@gmail.com", updatedAtISO:new Date().toISOString()
     },{merge:true}).then(function(){
       try{localStorage.removeItem("cr-hackathon-live");}catch(e){} done("firestore","");
     }).catch(function(e){
@@ -1680,7 +1681,7 @@ body.cr-app{scroll-padding-top:172px}
     return d.toLocaleDateString(window.CR_LANG === "hi" ? "hi-IN" : "en-IN", {day:"numeric", month:"short", year:"numeric"})
       + ", " + d.toLocaleTimeString(window.CR_LANG === "hi" ? "hi-IN" : "en-IN", {hour:"numeric", minute:"2-digit"});
   }
-  function dashIsAdmin(){ return !!(dashUser && dashUser.email && dashUser.email.toLowerCase() === ADMIN_EMAIL); }
+  function dashIsAdmin(){ return !!(dashUser && dashUser.email && SUPER_ADMIN_EMAILS.indexOf(dashUser.email.toLowerCase()) >= 0); }
   /* Strict ownership: uid wins. Email is only a legacy fallback for records with no uid. */
   function dashOwns(d, user){
     user = user || dashUser;
@@ -1800,7 +1801,7 @@ body.cr-app{scroll-padding-top:172px}
     if(!user||!user.uid||!dbx)return Promise.resolve(false);
     var now=new Date();
     var doc={uid:user.uid,email:String(user.email||"").toLowerCase(),name:crMemberName(user),
-      role:(user.email&&user.email.toLowerCase()==="karma143love@gmail.com")?"Admin":"Participant",
+      role:(user.email&&SUPER_ADMIN_EMAILS.indexOf(user.email.toLowerCase())>=0)?"Admin":"Participant",
       online:!!online,lastSeenISO:now.toISOString(),lastSeenMs:now.getTime()};
     return dbx.collection("presence").doc(user.uid).set(doc,{merge:true}).then(function(){
       crPresence.writeError="";return true;
@@ -1978,7 +1979,7 @@ body.cr-app{scroll-padding-top:172px}
     var map={};
     function add(email,uid,name){
       email=String(email||"").toLowerCase();
-      if(email==="karma143love@gmail.com")return;
+      if(SUPER_ADMIN_EMAILS.indexOf(email)>=0)return;
       var key=uid?"uid:"+uid:(email?"email:"+email:"");
       if(!key)return;
       if(!map[key])map[key]={email:email,uid:uid||"",name:name||""};
@@ -2375,7 +2376,7 @@ body.cr-app{scroll-padding-top:172px}
           demoLink:h.demoLink||"",createdAtISO:h.createdAtISO||""};
       }),
       leaderboard:s.board.map(function(u){return {rank:u.rank,name:u.name,points:u.points};}),
-      createdBy:"karma143love@gmail.com",createdAtISO:new Date().toISOString()
+      createdBy:"campusrivals.official@gmail.com",createdAtISO:new Date().toISOString()
     };
     var archiveJob=dbx?dbx.collection("hackathon_archives").add(summary)
       .then(function(){return "saved";}).catch(function(e){return "failed:" + ((e&&e.code)||"denied");})
@@ -2387,7 +2388,7 @@ body.cr-app{scroll-padding-top:172px}
         crDeleteCollection("presence")
       ]).then(function(results){
         var offJob=dbx?dbx.collection("settings").doc("competitions").set(
-          {hackathonLive:false,updatedBy:"karma143love@gmail.com",updatedAtISO:new Date().toISOString()},
+          {hackathonLive:false,updatedBy:"campusrivals.official@gmail.com",updatedAtISO:new Date().toISOString()},
           {merge:true}).then(function(){return "firestore";}).catch(function(){return "local";})
           :Promise.resolve("local");
         return offJob.then(function(offSource){
@@ -2964,7 +2965,7 @@ function dashMyHackApps(){
     });
   }
   function dashUserCard(u){
-    var role = u.email && u.email.toLowerCase() === ADMIN_EMAIL
+    var role = u.email && SUPER_ADMIN_EMAILS.indexOf(u.email.toLowerCase()) >= 0
       ? dashT("Admin", "एडमिन")
       : (u.member ? dashT("Participant", "प्रतिभागी") : dashT("Activity only — no member record", "सिर्फ़ गतिविधि — सदस्य रिकॉर्ड नहीं"));
     var meta = [];
@@ -3349,7 +3350,7 @@ form.onsubmit=function(e){e.preventDefault();ask(input.value);};
 <script>
 (function(){
 "use strict";
-var PRIMARY_EMAIL="karma143love@gmail.com";
+var PRIMARY_EMAIL="campusrivals.official@gmail.com";
 /* ---------- Coding Arena ---------- */
 var PROBLEMS={
  sum:{title:"Sum of Two Numbers",text:"Do numbers input lo aur unka sum print karo. Example Input: 5, 7 → Output: 12",
