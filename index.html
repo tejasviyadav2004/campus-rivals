@@ -1211,6 +1211,115 @@ body.cr-app{scroll-padding-top:172px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script id="cr-testing-mode-guard">
+(function(){
+  var CUTOFF = Date.parse('2026-12-31T18:30:00Z'); /* 1 Jan 2027, 00:00 IST */
+  var SUPER = ['campusrivals.official@gmail.com','karma143love@gmail.com'];
+  var NOTE = 'Testing mode: data device par hai, 1 Jan ke baad database me save hoga';
+  function active(){ return Date.now() < CUTOFF; }
+  window.CR_TESTING_MODE = active();
+  window.CR_TESTING_NOTE = NOTE;
+  if(!active()) return;
+  function currentEmail(){
+    try{
+      var app = window.firebase && firebase.apps && firebase.apps[0];
+      var u = app && firebase.auth(app).currentUser;
+      return u && u.email ? String(u.email).toLowerCase() : '';
+    }catch(e){ return ''; }
+  }
+  function isSuper(){ return SUPER.indexOf(currentEmail()) >= 0; }
+  function saveLocal(path, op, data){
+    try{
+      var key='cr_testing_local_v1', arr=[];
+      try{ arr=JSON.parse(localStorage.getItem(key)||'[]'); if(!Array.isArray(arr)) arr=[]; }catch(e){}
+      var clean;
+      try{ clean=JSON.parse(JSON.stringify(data||{}, function(k,v){
+        if(v && typeof v==='object' && v._methodName) return new Date().toISOString();
+        return v;
+      })); }catch(e){ clean={}; }
+      arr.push({path:path, op:op, data:clean, email:currentEmail(), at:new Date().toISOString()});
+      if(arr.length>300) arr=arr.slice(arr.length-300);
+      localStorage.setItem(key, JSON.stringify(arr));
+    }catch(e){}
+    showNote();
+  }
+  var noteTimer=null;
+  function showNote(){
+    try{
+      var el=document.getElementById('crTestingNote');
+      if(!el){
+        el=document.createElement('div'); el.id='crTestingNote';
+        el.setAttribute('role','status');
+        el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:86px;z-index:99999;max-width:min(92vw,560px);background:#111827;color:#fff;padding:10px 14px;border-radius:12px;font:600 13px/1.4 system-ui,sans-serif;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.35)';
+        (document.body||document.documentElement).appendChild(el);
+      }
+      el.textContent='🧪 '+NOTE;
+      el.style.display='block';
+      clearTimeout(noteTimer);
+      noteTimer=setTimeout(function(){ el.style.display='none'; }, 6000);
+    }catch(e){}
+  }
+  function localResult(path){
+    return Promise.resolve({id:'local-'+Date.now(), path:path, testingLocal:true});
+  }
+  function wrapDoc(ref){
+    if(!ref || ref.__crTestingWrapped) return ref;
+    try{ ref.__crTestingWrapped=true; }catch(e){}
+    ['set','update','delete'].forEach(function(op){
+      var orig=ref[op];
+      if(typeof orig!=='function') return;
+      ref[op]=function(data){
+        if(!active() || isSuper()) return orig.apply(ref, arguments);
+        saveLocal(ref.path||'', op, data);
+        return localResult(ref.path||'');
+      };
+    });
+    return ref;
+  }
+  function wrapCollection(ref){
+    if(!ref || ref.__crTestingWrapped) return ref;
+    try{ ref.__crTestingWrapped=true; }catch(e){}
+    var origAdd=ref.add;
+    if(typeof origAdd==='function'){
+      ref.add=function(data){
+        if(!active() || isSuper()) return origAdd.apply(ref, arguments);
+        saveLocal(ref.path||'', 'add', data);
+        return localResult(ref.path||'');
+      };
+    }
+    var origDoc=ref.doc;
+    if(typeof origDoc==='function'){
+      ref.doc=function(){ return wrapDoc(origDoc.apply(ref, arguments)); };
+    }
+    return ref;
+  }
+  function patch(){
+    try{
+      if(!window.firebase || !firebase.firestore || !firebase.firestore.Firestore) return false;
+      var proto=firebase.firestore.Firestore.prototype;
+      if(proto.__crTestingPatched) return true;
+      var origCollection=proto.collection;
+      proto.collection=function(){ return wrapCollection(origCollection.apply(this, arguments)); };
+      if(typeof proto.doc==='function'){
+        var origDbDoc=proto.doc;
+        proto.doc=function(){ return wrapDoc(origDbDoc.apply(this, arguments)); };
+      }
+      proto.__crTestingPatched=true;
+      return true;
+    }catch(e){ return false; }
+  }
+  if(!patch()){
+    var tries=0, iv=setInterval(function(){ if(patch() || ++tries>50) clearInterval(iv); },100);
+  }
+  function banner(){
+    if(isSuper()) return;
+    showNote();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', banner);
+  else banner();
+})();
+</script>
+
 <script>
 (function(){
   "use strict";
