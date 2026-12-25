@@ -343,7 +343,7 @@ footer{border-top:1.5px solid var(--line);padding:44px 0 40px;margin-top:10px}
 .card{background:var(--surface);border:1.5px solid var(--line);border-radius:26px;padding:28px;box-shadow:var(--shadow);box-sizing:border-box;min-width:0;max-width:100%}
 .card textarea,.card select{width:100%;max-width:100%;min-width:0;box-sizing:border-box;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:12px 16px;min-height:52px;font-size:16px}
 .card textarea{min-height:130px}
-/* feedback: textarea sirf vertical resize, width kabhi card se bahar nahi — layout shift band */
+/* feedback: textarea resizes vertically only, width never exceeds the card */
 #feedback .field{min-width:0;max-width:100%}
 #feedback .field input,#feedback .field select{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
 #fbMsg{resize:vertical;width:100%;max-width:100%;min-width:0;height:130px;min-height:130px;max-height:320px;box-sizing:border-box;overflow:auto}
@@ -943,7 +943,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
         <p style="color:var(--muted);font-size:17.5px;margin:0">Tell us who you are and what you want to build. We will match you with a team before the next sprint — no experience needed, just intent.</p>
         <ol class="join-steps">
           <li><span class="s-num">1</span><div><b>Fill the card</b><p>Your name, college and interests — takes 20 seconds.</p></div></li>
-          <li><span class="s-num">2</span><div><b>Register / Login</b><p>Register tab se account banao, phir kabhi bhi Login tab se andar aao.</p></div></li>
+          <li><span class="s-num">2</span><div><b>Register / Login</b><p>Create an account from the Register tab, then log in anytime from the Login tab.</p></div></li>
           <li><span class="s-num">3</span><div><b>You are in</b><p>We will reach out before the next sprint. That is it — you are in the arena.</p></div></li>
         </ol>
       </div>
@@ -967,10 +967,10 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
           </div>
           <p class="forgot-row"><button type="button" id="forgotPasswordBtn">Forgot password?</button></p>
           <div class="join-actions">
-            <button class="btn btn-lime" id="loginBtn" type="button" style="flex:1">Login karo</button>
+            <button class="btn btn-lime" id="loginBtn" type="button" style="flex:1">Log in</button>
             <button class="btn btn-ghost" id="logoutBtn" type="button" style="display:none">Logout</button>
           </div>
-          <p class="auth-switch">Account nahi hai? <button type="button" data-auth-switch="register">Register karo</button></p>
+          <p class="auth-switch">Don't have an account? <button type="button" data-auth-switch="register">Register</button></p>
         </div>
 
         <div class="auth-panel" id="panelRegister">
@@ -984,7 +984,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
           </div>
           <div class="field">
             <label for="joinPassword">Password</label>
-            <input id="joinPassword" type="password" placeholder="Kam se kam 6 characters" autocomplete="new-password">
+            <input id="joinPassword" type="password" placeholder="At least 6 characters" autocomplete="new-password">
           </div>
           <div class="field">
             <label for="joinCollege">College &amp; branch</label>
@@ -999,10 +999,10 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
             <div class="interests" id="interestRow" role="group" aria-labelledby="interestLabel"></div>
           </div>
           <div class="join-actions">
-            <button class="btn btn-lime" id="joinSubmitBtn" type="button" style="flex:1">Register karo</button>
+            <button class="btn btn-lime" id="joinSubmitBtn" type="button" style="flex:1">Register</button>
           </div>
           <p class="auth-note" id="registerMailNote">After you register, we will send a verification email to your address. Please open it and tap the link — check your Inbox and Spam folder.</p>
-          <p class="auth-switch">Pehle se account hai? <button type="button" data-auth-switch="login">Login karo</button></p>
+          <p class="auth-switch">Already have an account? <button type="button" data-auth-switch="login">Log in</button></p>
         </div>
         <p id="joinStatus" aria-live="polite" style="display:none;font-weight:700;margin-top:14px"></p>
       </div>
@@ -1018,8 +1018,8 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
         <p id="dashSub">After login, Quiz & Coding Arenas is open. Your coding submissions, feedback and joining show here, with dates.</p>
       </div>
       <div class="card reveal" id="dashGate" style="padding:26px">
-        <h3 style="font-size:22px;font-weight:900;margin:0 0 8px" id="dashGateTitle">Pehle login karo</h3>
-        <p style="color:var(--muted);margin:0 0 18px" id="dashGateText">Dashboard sirf login ke baad khulta hai, taaki har user ko sirf apni activity dikhe.</p>
+        <h3 style="font-size:22px;font-weight:900;margin:0 0 8px" id="dashGateTitle">Please log in first</h3>
+        <p style="color:var(--muted);margin:0 0 18px" id="dashGateText">The dashboard opens only after login, so every user sees only their own activity.</p>
         <a class="btn btn-lime" href="#join" id="dashGateBtn">Login / Register</a>
       </div>
       <div id="dashContent" style="display:none">
@@ -1055,7 +1055,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
             <div><label for="hackMode" id="hackModeLabel">Team or solo *</label><select id="hackMode"><option value="Solo">Solo</option><option value="Team">Team</option></select></div>
             <div><label for="hackRole" id="hackRoleLabel">Your role *</label><input id="hackRole" required maxlength="100" autocomplete="off"></div>
             <div><label for="hackMobile" id="hackMobileLabel">Mobile number *</label><input id="hackMobile" type="tel" inputmode="numeric" required maxlength="13" autocomplete="tel" placeholder="98765 43210"></div>
-            <div class="wide"><p class="dash-note" id="hackMobileNote" style="margin:0">Competition ke liye verified email + mobile number chahiye. Mobile par OTP abhi nahi bheja jata — number sirf tumhare aur admin ke liye private rahega.</p></div>
+            <div class="wide"><p class="dash-note" id="hackMobileNote" style="margin:0">A verified email and mobile number are required for competitions. No OTP is sent to the mobile yet — the number stays private to you and the admin.</p></div>
             <div><label for="hackSkills" id="hackSkillsLabel">Skills *</label><input id="hackSkills" required maxlength="300" autocomplete="off"></div>
             <div class="wide"><label for="hackIdea" id="hackIdeaLabel">Project idea *</label><textarea id="hackIdea" required maxlength="1500"></textarea></div>
             <div class="wide"><label for="hackLink" id="hackLinkLabel">Project / profile link (optional)</label><input id="hackLink" type="url" maxlength="500" placeholder="https://"></div>
@@ -1095,7 +1095,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
         </div>
         <div class="card" id="dashAdmin" style="padding:22px;margin-top:16px;display:none">
           <h3 style="font-size:22px;font-weight:900;margin:0 0 6px" id="dashAdminTitle">Admin control — all users &amp; activity</h3>
-          <p style="color:var(--muted);margin:0 0 14px" id="dashAdminSub">Sab users, complaints, coding submissions aur feedback — yahin se control karo.</p>
+          <p style="color:var(--muted);margin:0 0 14px" id="dashAdminSub">All users, complaints, coding submissions and feedback — control everything from here.</p>
           <p id="dashAdminMsg" aria-live="polite" style="font-weight:800;display:none;margin:0 0 14px"></p>
           <div id="hackToggleBox" style="display:none;border:1px solid var(--line,#ddd);border-radius:14px;padding:14px;margin:0 0 16px">
             <h4 style="margin:0 0 4px;font-size:17px" id="hackToggleTitle">Hackathon control</h4>
@@ -1145,17 +1145,17 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
       <div class="sec-head reveal">
         <p class="sec-tag">Coding Arena</p>
         <h2>Run. Test. Submit.</h2>
-        <p>Daily practice yahin karo — Python (Pyodide, browser me chalta hai) aur JavaScript dono supported hain. Pehle <b>Run</b> karke output dekho, phir <b>Test</b> se hidden-style test cases check karo, sahi ho to <b>Submit</b> kar do.</p>
+        <p>Practice daily right here — Python, JavaScript, C, C++ and HTML are supported. First press <b>Run</b> to check the output, then check the test cases with <b>Test</b>, and if correct, press <b>Submit</b>.</p>
       </div>
       <div class="card reveal" id="codingLock" style="padding:22px"><h3 style="margin:0 0 8px">🔒 Quiz &amp; Coding Arenas</h3><p style="margin:0 0 14px">Login to unlock the Quiz &amp; Coding Arenas.</p><a class="btn btn-lime btn-sm" href="#join">Login to unlock</a></div><div class="code-shell reveal">
         <div class="code-bar">
-          <select id="codeProblem" aria-label="Problem chuno">
+          <select id="codeProblem" aria-label="Choose a problem">
             <option value="sum">Problem 1: Sum of Two Numbers</option>
             <option value="evenodd">Problem 2: Even or Odd</option>
             <option value="reverse">Problem 3: Reverse a String</option>
-            <option value="free">Free Practice (apna code)</option>
+            <option value="free">Free Practice (your own code)</option>
           </select>
-          <select id="codeLang" aria-label="Language chuno">
+          <select id="codeLang" aria-label="Choose language">
             <option value="python">Python</option>
             <option value="javascript">JavaScript</option>
             <option value="c">C</option>
@@ -1167,7 +1167,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
         <p id="problemText" style="color:#a7aec4;margin:0 0 14px"></p>
         <label for="codeEditor" style="font-weight:800;display:block;margin-bottom:8px">Your Code</label>
         <textarea id="codeEditor" spellcheck="false" aria-label="Code editor"></textarea>
-        <label for="codeStdin" style="font-weight:800;display:block;margin:16px 0 8px">Input (har line me ek input)</label>
+        <label for="codeStdin" style="font-weight:800;display:block;margin:16px 0 8px">Input (one input per line)</label>
         <textarea id="codeStdin" spellcheck="false" placeholder="5&#10;7"></textarea>
         <div class="code-actions">
           <button class="btn btn-lime" id="runBtn" type="button">▶ Run</button>
@@ -1177,7 +1177,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
           <span id="codeScore" style="align-self:center;font-weight:800;color:#c6f24e"></span>
         </div>
         <label style="font-weight:800;display:block;margin-bottom:8px">Output</label>
-        <pre id="codeOutput">Output yahan dikhega…</pre>
+        <pre id="codeOutput">Output will appear here…</pre>
         <div id="htmlPreviewWrap" style="display:none;margin-top:16px">
           <label style="font-weight:800;display:block;margin-bottom:8px">HTML Preview</label>
           <iframe id="htmlPreview" title="HTML preview" sandbox="allow-scripts" style="width:100%;height:420px;background:#fff;border:1px solid #333b5e;border-radius:16px"></iframe>
@@ -1193,32 +1193,32 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
     <div class="wrap">
       <div class="sec-head reveal">
         <p class="sec-tag">Feedback &amp; Contact</p>
-        <h2>Baatein karo, sudhaar lao.</h2>
-        <p>Website, CampusFix AI ya events — jo bhi mann me hai batao. Tumhara feedback hi Campus Rivals ko better banayega.</p>
+        <h2>Talk to us, bring improvement.</h2>
+        <p>Website, CampusFix AI or events — tell us whatever is on your mind. Your feedback will make Campus Rivals better.</p>
       </div>
       <div class="two-col">
         <div class="card reveal">
-          <h3 style="font-size:24px;font-weight:900;margin-bottom:18px">💬 Feedback bhejo</h3>
-          <div class="field"><label for="fbName">Naam</label><input id="fbName" type="text" placeholder="Tumhara naam" autocomplete="name"></div>
-          <div class="field"><label for="fbEmail">Email</label><input id="fbEmail" type="email" placeholder="tumhara@email.com" autocomplete="email"></div>
+          <h3 style="font-size:24px;font-weight:900;margin-bottom:18px">💬 Send Feedback</h3>
+          <div class="field"><label for="fbName">Name</label><input id="fbName" type="text" placeholder="Your name" autocomplete="name"></div>
+          <div class="field"><label for="fbEmail">Email</label><input id="fbEmail" type="email" placeholder="your@email.com" autocomplete="email"></div>
           <div class="field"><label for="fbType">Feedback type</label>
             <select id="fbType"><option>Website</option><option>CampusFix AI</option><option>Coding Arena</option><option>Events</option><option>Bug / Problem</option><option>Suggestion</option><option>Other</option></select></div>
           <div class="field"><label for="fbRating">Rating</label>
-            <select id="fbRating"><option value="5">★★★★★ Bahut badhiya</option><option value="4">★★★★ Achha</option><option value="3">★★★ Theek hai</option><option value="2">★★ Sudhaar chahiye</option><option value="1">★ Bahut sudhaar chahiye</option></select></div>
-          <div class="field"><label for="fbMsg">Message</label><textarea id="fbMsg" placeholder="Apna feedback likho…"></textarea></div>
-          <button class="btn btn-lime" id="fbSubmit" type="button" style="width:100%">Feedback Submit Karo</button>
+            <select id="fbRating"><option value="5">★★★★★ Excellent</option><option value="4">★★★★ Good</option><option value="3">★★★ Okay</option><option value="2">★★ Needs improvement</option><option value="1">★ Needs a lot of improvement</option></select></div>
+          <div class="field"><label for="fbMsg">Message</label><textarea id="fbMsg" placeholder="Write your feedback…"></textarea></div>
+          <button class="btn btn-lime" id="fbSubmit" type="button" style="width:100%">Submit Feedback</button>
           <p id="fbStatus" aria-live="polite" style="font-weight:700;margin-top:14px"></p>
         </div>
         <div class="card reveal" id="contact">
           <h3 style="font-size:24px;font-weight:900">📩 Contact — Campus Rivals</h3>
-          <p style="color:var(--muted)">Sabse pehle aur primary email yahi hai — koi bhi sawaal, partnership, college pilot ya event ke liye yahin mail karo:</p>
+          <p style="color:var(--muted)">This is our first and primary email — mail here for any question, partnership, college pilot or event:</p>
           <a class="primary-mail" href="mailto:campusrivals.official@gmail.com?subject=Campus%20Rivals%20-%20Hello">✉️ campusrivals.official@gmail.com</a>
           <p style="color:var(--muted);margin:0 0 8px"><b style="color:var(--ink)">Primary Email:</b> campusrivals.official@gmail.com</p>
           <p style="color:var(--muted);margin:0 0 8px"><b style="color:var(--ink)">Founder:</b> Tejasvi Yadav — Campus Rivals</p>
           <p style="color:var(--muted);margin:0 0 8px"><b style="color:var(--ink)">Location:</b> Lucknow, Uttar Pradesh, India</p>
           <p style="color:var(--muted);margin:0 0 20px"><b style="color:var(--ink)">Instagram:</b> @campusrivals.official</p>
           <div style="display:flex;flex-wrap:wrap;gap:11px">
-            <a class="btn btn-ink btn-sm" href="mailto:campusrivals.official@gmail.com?subject=Campus%20Rivals%20Enquiry">Email Karo</a>
+            <a class="btn btn-ink btn-sm" href="mailto:campusrivals.official@gmail.com?subject=Campus%20Rivals%20Enquiry">Email Us</a>
             <a class="btn btn-ghost btn-sm" href="https://www.instagram.com/campusrivals.official/" target="_blank" rel="noopener">Instagram</a>
             <a class="btn btn-ghost btn-sm" href="#join">Join / Register</a>
           </div>
@@ -1272,7 +1272,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
 (function(){
   var CUTOFF = Date.parse('2026-12-31T18:30:00Z'); /* 1 Jan 2027, 00:00 IST */
   var SUPER = ['campusrivals.official@gmail.com','karma143love@gmail.com'];
-  var NOTE = 'Testing mode: data device par hai, 1 Jan ke baad database me save hoga';
+  var NOTE = 'Testing mode: data stays on this device; it will save to the database after 1 January';
   function active(){ return Date.now() < CUTOFF; }
   window.CR_TESTING_MODE = active();
   window.CR_TESTING_NOTE = NOTE;
@@ -1533,7 +1533,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
   var loginBtn=document.getElementById("loginBtn"), logoutBtn=document.getElementById("logoutBtn");
   if (crAuth) crAuth.onAuthStateChanged(function(user){
     logoutBtn.style.display = user ? "" : "none";
-    if (user) { if (typeof closeAuth==="function" && !window.__crRegistering) closeAuth(); joinMsg(true, "Login ho gaya: " + (user.email || "") + " — Welcome to Campus Rivals!"); }
+    if (user) { if (typeof closeAuth==="function" && !window.__crRegistering) closeAuth(); joinMsg(true, "Logged in: " + (user.email || "") + " — Welcome to Campus Rivals!"); }
     if (typeof renderVerifyBanner === "function") renderVerifyBanner(user);
     if (user && user.reload) user.reload().then(function(){
       if (typeof renderVerifyBanner === "function") renderVerifyBanner(crAuth.currentUser || user);
@@ -1650,24 +1650,24 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
     if (!crAuth || !crAuth.isSignInWithEmailLink || !crAuth.isSignInWithEmailLink(location.href)) return false;
     var email = "";
     try { email = localStorage.getItem(EMAIL_OTP_KEY) || localStorage.getItem("campusfix_admin_email") || ""; } catch(e) {}
-    if (!email) email = window.prompt(authText("Confirm your email to finish verification:", "Verification pura karne ke liye apna email confirm karo:")) || "";
+    if (!email) email = window.prompt(authText("Confirm your email to finish verification:", "सत्यापन पूरा करने के लिए अपना ईमेल सत्यापित करो:")) || "";
     email = String(email).trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      joinMsg(false, authText("Please enter a valid email address to finish login.", "Login pura karne ke liye sahi email dalo."));
+      joinMsg(false, authText("Please enter a valid email address to finish login.", "लॉगिन पूरा करने के लिए सही ईमेल डालो।"));
       if (typeof openAuth === "function") openAuth("login");
       return true;
     }
     window.__crJustLoggedIn = true;
-    joinMsg(true, authText("Verification link checking… logging you in.", "Verification link check ho raha hai… login ho raha hai."));
+    joinMsg(true, authText("Verification link checking… logging you in.", "सत्यापन लिंक जाँचा जा रहा है… लॉगिन हो रहा है।"));
     crAuth.signInWithEmailLink(email, location.href).then(function(){
       try { localStorage.removeItem(EMAIL_OTP_KEY); localStorage.removeItem("campusfix_admin_email"); } catch(e) {}
       try { history.replaceState({}, document.title, location.pathname + "#dashboard"); } catch(e) {}
-      joinMsg(true, authText("✅ Email verify ho gaya, login ho gaya: " + email, "✅ Email verify ho gaya, login ho gaya: " + email));
+      joinMsg(true, authText("✅ Email verified, you are logged in: " + email, "✅ ईमेल सत्यापित हो गया, लॉगिन हो गया: " + email));
     }).catch(function(e){
       console.warn("Email OTP login failed", e && e.code);
       var code = (e && e.code) || "";
       joinMsg(false, (code === "auth/invalid-action-code" || code === "auth/expired-action-code")
-        ? authText("That verification link is invalid or expired. Please tap Verify Email again.", "Ye Email OTP login link galat hai ya expire ho gaya hai. Naya link mangao.")
+        ? authText("That verification link is invalid or expired. Please tap Verify Email again.", "यह ईमेल लॉगिन लिंक गलत है या समाप्त हो गया है। नया लिंक मँगाओ।")
         : authErrorMessage(e));
       if (typeof openAuth === "function") openAuth("login");
     });
@@ -1676,21 +1676,21 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
   var emailOtpBtn = document.getElementById("emailOtpBtn");
   if (emailOtpBtn) emailOtpBtn.addEventListener("click", function(){
     var email = document.getElementById("loginEmail").value.trim().toLowerCase();
-    if (!email) { joinMsg(false, authText("Enter your email above, then tap Verify Email.", "Upar apna email dalo, phir Verify Email dabao.")); document.getElementById("loginEmail").focus(); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { joinMsg(false, authText("Please enter a valid email address.", "Sahi email pata dalo.")); return; }
-    if (!crAuth || !crAuth.sendSignInLinkToEmail) { joinMsg(false, authText("Email verification could not connect right now. Please try again shortly.", "Email verification abhi jud nahi paya. Thodi der baad try karo.")); return; }
+    if (!email) { joinMsg(false, authText("Enter your email above, then tap Verify Email.", "ऊपर अपना ईमेल डालो, फिर ईमेल सत्यापित करो दबाओ।")); document.getElementById("loginEmail").focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { joinMsg(false, authText("Please enter a valid email address.", "सही ईमेल पता डालो।")); return; }
+    if (!crAuth || !crAuth.sendSignInLinkToEmail) { joinMsg(false, authText("Email verification could not connect right now. Please try again shortly.", "ईमेल सत्यापन अभी जुड़ नहीं पाया। थोड़ी देर बाद प्रयास करो।")); return; }
     emailOtpBtn.disabled = true;
-    joinMsg(true, authText("Sending verification email…", "Verification email bheja ja raha hai…"));
+    joinMsg(true, authText("Sending verification email…", "सत्यापन ईमेल भेजा जा रहा है…"));
     crAuth.sendSignInLinkToEmail(email, emailOtpSettings()).then(function(){
       try { localStorage.setItem(EMAIL_OTP_KEY, email); } catch(e) {}
       emailOtpBtn.disabled = false;
-      joinMsg(true, authText("📧 Email check karo, link tap karke verify karo — verification link sent to " + email + " — open your Inbox/Spam and tap the link on this device. Tap the link to verify and log in.",
-                             "📧 Email check karo, link tap karke verify karo — verification link " + email + " par bhej diya gaya hai — Inbox/Spam kholkar isi device par link tap karo. Link tap karte hi verify aur login ho jayega."));
+      joinMsg(true, authText("📧 Please check your email — a verification link has been sent to " + email + ". Open your Inbox/Spam and tap the link on this device to verify and log in.",
+                             "📧 अपना ईमेल जाँचो — सत्यापन लिंक " + email + " पर भेज दिया गया है। Inbox/Spam खोलकर इसी डिवाइस पर लिंक पर क्लिक करो। क्लिक करते ही सत्यापन और लॉगिन हो जाएगा।"));
     }).catch(function(e){
       emailOtpBtn.disabled = false; console.warn("Email OTP send failed", e && e.code);
       var code = (e && e.code) || "";
       joinMsg(false, (code === "auth/unauthorized-continue-uri" || code === "auth/invalid-continue-uri" || code === "auth/unauthorized-domain")
-        ? authText("This website domain is not yet allowed for Email OTP links in Firebase Authorized domains.", "Ye website domain abhi Firebase Authorized domains me Email OTP links ke liye allowed nahi hai.")
+        ? authText("This website domain is not yet allowed for Email OTP links in Firebase Authorized domains.", "यह वेबसाइट डोमेन अभी Firebase Authorized domains में ईमेल लिंक के लिए अनुमत नहीं है।")
         : authErrorMessage(e));
     });
   });
@@ -1700,7 +1700,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
     if (el) el.addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); loginBtn.click(); } });
   });
   logoutBtn.addEventListener("click", function(){
-    if (crAuth) crAuth.signOut().then(function(){ joinMsg(true, "Logout ho gaya."); });
+    if (crAuth) crAuth.signOut().then(function(){ joinMsg(true, "You have been logged out."); });
   });
 
   joinBtn.addEventListener("click", function(){
@@ -1711,21 +1711,21 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
     var picks = interests.filter(function(i){ return chosen[i]; });
     var password = document.getElementById("joinPassword").value;
     if (!name || !email || !college || !password) {
-      joinMsg(false, "Naam, email, password aur college bharo / Please fill name, email, password and college.");
+      joinMsg(false, "Please fill in your name, email, password and college.");
       return;
     }
-    if (password.length < 6) { joinMsg(false, "Password kam se kam 6 characters ka rakho."); return; }
+    if (password.length < 6) { joinMsg(false, "Password must be at least 6 characters."); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      joinMsg(false, "Sahi email daalo / Please enter a valid email.");
+      joinMsg(false, "Please enter a valid email.");
       return;
     }
     if (!crDb) {
-      joinMsg(false, "Database abhi connect nahi ho paya. Thodi der baad try karo.");
+      joinMsg(false, "The database could not connect right now. Please try again shortly.");
       return;
     }
     joinBtn.disabled = true;
     window.__crRegistering=true;
-    window.__crJustLoggedIn=true; joinMsg(true, "Account ban raha hai… / Creating your account…");
+    window.__crJustLoggedIn=true; joinMsg(true, "Creating your account…");
     var verificationSent = false;
     var authStep = crAuth ? crAuth.createUserWithEmailAndPassword(email, password) : Promise.resolve(null);
     authStep.then(function(cred){
@@ -2908,7 +2908,7 @@ function dashMyHackApps(){
     if (!dashHackathonLive()) { status.textContent = dashT("🔒 No hackathon live right now — opens when a hackathon starts.", "🔒 अभी कोई हैकाथॉन लाइव नहीं है — हैकाथॉन शुरू होने पर खुलेगा।"); return; }
     var name = "Hackathon Sprints";
     if (!dashUser.emailVerified) {
-      status.textContent = dashT("📧 Competition ke liye pehle apna email verify karo — dashboard par Resend verification email dabao, link tap karke refresh karo, phir apply karo.", "📧 प्रतियोगिता के लिए पहले अपना ईमेल सत्यापित करो — डैशबोर्ड पर सत्यापन ईमेल फिर भेजो दबाओ, लिंक पर क्लिक करके रिफ़्रेश करो, फिर आवेदन करो।");
+      status.textContent = dashT("📧 Please verify your email before applying for a competition — press Resend verification email on the dashboard, tap the link, refresh, then apply.", "📧 प्रतियोगिता के लिए पहले अपना ईमेल सत्यापित करो — डैशबोर्ड पर सत्यापन ईमेल फिर भेजो दबाओ, लिंक पर क्लिक करके रिफ़्रेश करो, फिर आवेदन करो।");
       if (typeof renderVerifyBanner === "function") renderVerifyBanner(dashUser);
       return;
     }
@@ -3467,7 +3467,7 @@ function dashMyHackApps(){
         rmBtn.disabled = false;
         rmBtn.textContent = rmLabel;
         console.warn("Remove user failed", err && err.code);
-        dashAdminMsg(false, dashT("User could NOT be removed — database refused it (" + ((err && err.code) || "error") + "). Firestore rules me members delete sirf Super Admin ko allow karna hoga.",
+        dashAdminMsg(false, dashT("User could NOT be removed — database refused it (" + ((err && err.code) || "error") + "). Firestore rules must allow only Super Admins to delete members.",
                                   "उपयोगकर्ता नहीं हट पाया — डेटाबेस ने मना किया (" + ((err && err.code) || "error") + ")। Firestore rules में members delete सिर्फ़ सुपर एडमिन को allow करना होगा।"));
       });
       return;
@@ -3522,14 +3522,14 @@ function dashMyHackApps(){
 #crchat-send{border:none;background:#2563eb;color:#fff;border-radius:999px;padding:10px 16px;font-size:14px;cursor:pointer;font-weight:600}
 @media(max-width:480px){#crchat-panel{right:8px;left:8px;width:auto;bottom:84px;max-height:min(76vh,580px)}#crchat-btn{right:14px;bottom:14px}}
 </style>
-<button id="crchat-btn" aria-label="AI Assistant kholo" title="Campus Rivals AI Assistant">
+<button id="crchat-btn" aria-label="Open AI Assistant" title="Campus Rivals AI Assistant">
 <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
 </button>
 <div id="crchat-panel" role="dialog" aria-label="Campus Rivals AI Assistant">
   <div class="crchat-head"><b>Campus Rivals AI Assistant</b><span>CampusFix AI • Events • Coding help — Hindi / English</span></div>
   <div id="crchat-msgs"></div>
   <div id="crchat-chips"></div>
-  <form id="crchat-form"><input id="crchat-input" type="text" placeholder="Kuch bhi puchho... / Ask anything..." autocomplete="off"><button id="crchat-send" type="submit">Send</button></form>
+  <form id="crchat-form"><input id="crchat-input" type="text" placeholder="Ask anything..." autocomplete="off"><button id="crchat-send" type="submit">Send</button></form>
 </div>
 <script>
 (function(){
@@ -3537,49 +3537,49 @@ function dashMyHackApps(){
 var btn=document.getElementById('crchat-btn'),panel=document.getElementById('crchat-panel'),
 msgs=document.getElementById('crchat-msgs'),chipsEl=document.getElementById('crchat-chips'),
 form=document.getElementById('crchat-form'),input=document.getElementById('crchat-input'),opened=false;
-var CHIPS=['Complaint kaise karun?','Complaint track kaise karun?','Campus Rivals join karna hai','Python error aa raha hai','Hackathon kab hoga?'];
+var CHIPS=['How do I file a complaint?','How do I track a complaint?','I want to join Campus Rivals','I am getting a Python error','When will the hackathon happen?'];
 var KB=[
-{k:['namaste','hello','hi ','hey','hii','namaskar'],hi:'Namaste! Main Campus Rivals AI Assistant hoon. CampusFix AI, complaint, events ya coding error — kuch bhi puchho.',en:'Hello! I am the Campus Rivals AI Assistant. Ask me about CampusFix AI, complaints, events, or coding errors.'},
-{k:['campusfix kya','what is campusfix','campus fix kya','ye app kya','is app'],hi:'CampusFix AI ek campus complaint platform hai. Student phone se complaint karta hai (bijli, paani, safai, hostel, lab aadi), turant CF-2026-XXXX ID milti hai, AI category/priority/department suggest karta hai, aur status live track hota hai. Data real Firebase database me save hota hai.',en:'CampusFix AI is a campus complaint platform. Students report issues (electricity, water, cleaning, hostel, lab) from their phone, instantly get a CF-2026-XXXX ID, AI suggests category/priority/department, and status is tracked live. Data is saved in a real Firebase database.'},
-{k:['complaint kaise','report kaise','complaint karna','complaint submit','how to complain','how to report','shikayat'],hi:'Complaint karne ke steps:\n1. CampusFix AI kholo, Report tab par jao\n2. Title aur problem detail me likho\n3. Category chuno (AI khud bhi suggest karega)\n4. Building/location likho, chaaho to photo lagao\n5. Submit karo — turant CF-2026-XXXX ID milegi, use note kar lo',en:'To file a complaint:\n1. Open CampusFix AI, go to the Report tab\n2. Write a title and describe the problem\n3. Pick a category (AI also suggests one)\n4. Add building/location, photo optional\n5. Submit — you instantly get a CF-2026-XXXX ID, note it down'},
-{k:['track','status check','meri complaint','complaint kaha','id se'],hi:'Track karne ke liye Track tab kholo aur apni complaint ID (CF-2026-XXXX) daalo. Status dikhega: Pending (mila hai), In Progress (kaam chal raha hai), Resolved (solve ho gaya). ID kisi bhi phone se track ho sakti hai.',en:'Open the Track tab and enter your complaint ID (CF-2026-XXXX). Statuses: Pending (received), In Progress (being worked on), Resolved (fixed). You can track from any phone.'},
-{k:['pending','in progress','resolved','status ka matlab'],hi:'Status ka matlab:\n• Pending — complaint mil gayi, kaam shuru nahi hua\n• In Progress — team kaam kar rahi hai\n• Resolved — problem solve ho gayi\n• Expired/Closed — 7 din me solve nahi hui, nayi complaint daalni hogi',en:'Status meanings:\n• Pending — received, not started\n• In Progress — team is working on it\n• Resolved — fixed\n• Expired/Closed — not solved in 7 days, file a fresh complaint'},
-{k:['7 din','saat din','expire','archive','purani complaint'],hi:'Agar complaint 7 din me solve na ho to wo auto-expire ho jati hai, lekin pehle uska short note Archived Reports me save ho jata hai (admin ke paas). Student ko nayi complaint daalni hoti hai taaki problem phir se notice ho.',en:'If a complaint is not resolved in 7 days it auto-expires, but first a short note is saved in Archived Reports for the admin. The student files a fresh complaint so the issue gets noticed again.'},
-{k:['admin','dashboard'],hi:'Admin dashboard me saari complaints, analytics, hotspots (kis jagah sabse zyada problem), weekly report aur Archived Reports dikhte hain. Admin wahan se status badal sakta hai. Admin hai Tejasvi Yadav, Founder — Campus Rivals.',en:'The admin dashboard shows all complaints, analytics, hotspots (where problems repeat most), weekly reports and Archived Reports. The admin updates statuses there. Admin: Tejasvi Yadav, Founder — Campus Rivals.'},
-{k:['founder','tejasvi','kisne banaya','who made','owner'],hi:'Campus Rivals aur CampusFix AI ke Founder hain Tejasvi Yadav — B.Tech AI & ML student.',en:'Campus Rivals and CampusFix AI were founded by Tejasvi Yadav — a B.Tech AI & ML student.'},
-{k:['campus rivals kya','what is campus rivals','community'],hi:'Campus Rivals ek student tech community hai — hackathons, coding competitions, workshops aur projects ke liye. Motto: Build. Compete. Rise Together. CampusFix AI iska flagship project hai.',en:'Campus Rivals is a student tech community for hackathons, coding competitions, workshops and projects. Motto: Build. Compete. Rise Together. CampusFix AI is its flagship project.'},
-{k:['join','member','kaise jude','registration'],hi:'Campus Rivals join karne ke liye website ke Join section me jao aur form bharo, ya events me participate karo. Koi fees nahi hai — students ke liye bilkul free hai.',en:'To join Campus Rivals, use the Join section on the website or participate in an event. There is no fee — it is completely free for students.'},
-{k:['hackathon','event','competition','workshop','kab hoga'],hi:'Campus Rivals me hackathons, coding battles, ideathons, workshops aur project showcases hote hain. Latest event ki jaankari website ke Events section me milti hai. Team bana kar ya solo — dono chalega.',en:'Campus Rivals runs hackathons, coding battles, ideathons, workshops and project showcases. Check the Events section on the website for the latest one. Solo or team — both work.'},
-{k:['syntaxerror','syntax error'],hi:'SyntaxError matlab code likhne ke rules toote hain. Common karan: bracket/quote band na karna, colon (:) bhoolna (if/for/def ke baad), galat spelling. Error wali line aur usse pehle wali line dhyaan se dekho.',en:'SyntaxError means a writing rule of the language is broken. Common causes: unclosed bracket/quote, missing colon (:) after if/for/def, wrong spelling. Check the error line and the one before it.'},
-{k:['indentation','indent'],hi:'IndentationError: Python me spaces ka alignment galat hai. if/for/def ke andar ki lines ek jaise spaces (4) se shuru karo. Tab aur space mix mat karo.',en:'IndentationError: spacing alignment is wrong in Python. Lines inside if/for/def must start with the same spaces (4). Do not mix tabs and spaces.'},
-{k:['nameerror','name error','not defined'],hi:'NameError: jo variable/function use kar rahe ho wo bana hi nahi, ya spelling alag hai. Python me Name aur name alag hain (case-sensitive). Pehle variable banao, phir use karo.',en:'NameError: the variable/function you used does not exist or is spelled differently. Python is case-sensitive (Name ≠ name). Create the variable before using it.'},
-{k:['typeerror','type error'],hi:'TypeError: galat type par operation ho raha hai, jaise "5" + 5 (string + number). Fix: int("5") + 5 ya str(5) jodna. type() se check karo variable kis type ka hai.',en:'TypeError: an operation on the wrong type, e.g. "5" + 5 (string + number). Fix with int("5") + 5 or str(). Use type() to check a variable.'},
-{k:['indexerror','index error','out of range'],hi:'IndexError: list me utne items nahi hain jitna index maang rahe ho. List ki length 3 hai to index 0,1,2 chalega, 3 nahi. len(list) se check karo.',en:'IndexError: the list has fewer items than the index you asked for. A list of length 3 allows indexes 0,1,2 — not 3. Check with len(list).'},
-{k:['keyerror','key error'],hi:'KeyError: dictionary me wo key hai hi nahi. dict.get("key") use karo, ye error ki jagah None deta hai. Pehle print(dict.keys()) karke dekho keys kya hain.',en:'KeyError: that key does not exist in the dictionary. Use dict.get("key") — it returns None instead of error. Print dict.keys() to see available keys.'},
-{k:['zerodivision','division by zero','divide'],hi:'ZeroDivisionError: kisi number ko 0 se divide kar rahe ho. Divide se pehle check lagao: if b != 0: result = a / b.',en:'ZeroDivisionError: you are dividing by 0. Guard it: if b != 0: result = a / b.'},
-{k:['modulenotfound','module not found','no module','importerror','import error'],hi:'ModuleNotFoundError: wo library install nahi hai ya naam galat hai. Fix: pip install library-naam. Apni file ka naam library jaisa (jaise random.py) mat rakho.',en:'ModuleNotFoundError: the library is not installed or the name is wrong. Fix: pip install library-name. Do not name your own file like a library (e.g. random.py).'},
-{k:['segmentation','segfault'],hi:'Segmentation fault (C/C++): galat memory access — array ke bahar jaana, NULL pointer use karna, ya scanf me & bhoolna. Array size aur pointer check karo.',en:'Segmentation fault (C/C++): invalid memory access — going out of array bounds, using a NULL pointer, or forgetting & in scanf. Check array sizes and pointers.'},
-{k:['semicolon','printf','c program','c language error'],hi:'C me common galtiyan: line ke end me semicolon (;) bhoolna, printf me %d/%f galat lagana, scanf me & na lagana, main ke baad {} band na karna. Compiler pehli error wali line batata hai — wahi se shuru karo.',en:'Common C mistakes: missing semicolon (;), wrong %d/%f in printf, missing & in scanf, unclosed {} in main. The compiler points at the first error line — start there.'},
-{k:['html','css','website nahi','page blank'],hi:'HTML/CSS problem ho to: tag band kiya? (</div>), file .html save hai?, CSS file link sahi hai? Browser me F12 dabakar Console me error dekho — wahi asal wajah batata hai.',en:'For HTML/CSS issues: are tags closed (</div>)? Is the file saved as .html? Is the CSS link correct? Press F12 in the browser and read the Console error.'},
-{k:['python seekh','learn python','coding seekh','programming start','kaise seekhu','roadmap'],hi:'Coding shuruaat ka simple roadmap:\n1. Ek language chuno — Python sabse asaan hai\n2. Basics: variables, if-else, loops, functions (2 hafte)\n3. Roz 5 chhote programs khud likho\n4. Phir chhota project banao (calculator, to-do app)\n5. Hackathon me hissa lo — Campus Rivals isi ke liye hai!',en:'Simple roadmap to start coding:\n1. Pick one language — Python is easiest\n2. Basics: variables, if-else, loops, functions (2 weeks)\n3. Write 5 small programs daily yourself\n4. Build a small project (calculator, to-do app)\n5. Join a hackathon — that is what Campus Rivals is for!'},
-{k:['error aa','error hai','code nahi chal','program nahi','bug'],hi:'Error solve karne ka tareeka:\n1. Error ka naam padho (SyntaxError, NameError aadi)\n2. Line number dekho — wahi line aur ek upar wali check karo\n3. Error ka naam mujhe yahan likh kar bhejo, main matlab aur fix bataunga\nExample: "Python me IndentationError aa raha hai"',en:'How to fix an error:\n1. Read the error name (SyntaxError, NameError, etc.)\n2. Note the line number — check that line and one above\n3. Type the error name here and I will explain the fix\nExample: "I get IndentationError in Python"'},
-{k:['internship','job','placement'],hi:'Internship ke liye: ek skill achhi karo (Python/web), 2-3 projects GitHub par dalo (CampusFix AI jaisa project bahut kaam aata hai), LinkedIn profile complete rakho, aur free platforms (Internshala, Unstop) par part-time WFH roles me apply karo. Fees mangne walo se bacho — asli internship paisa deti hai, leti nahi.',en:'For internships: get good at one skill (Python/web), put 2-3 projects on GitHub (a project like CampusFix AI helps a lot), complete your LinkedIn, and apply to part-time WFH roles on free platforms (Internshala, Unstop). Avoid anyone asking for fees — real internships pay you.'},
-{k:['college','your college','mera college','apna college'],hi:'CampusFix AI aapke college me lag sakta hai — pilot ke liye admin se sampark karo.',en:'CampusFix AI can be set up for your college — contact the admin for a pilot.'},
-{k:['dhanyavaad','thank','shukriya','great','badhiya'],hi:'Dhanyavaad! Kuch aur puchna ho to main yahin hoon. Campus Rivals — Build. Compete. Rise Together!',en:'Thank you! Ask me anything else anytime. Campus Rivals — Build. Compete. Rise Together!'},
-{k:['bye','alvida','good night'],hi:'Alvida! Dhyaan rakho, aur coding karte raho.',en:'Goodbye! Take care, and keep coding.'}
+{k:['namaste','hello','hi ','hey','hii','namaskar'],hi:'नमस्ते! मैं Campus Rivals AI सहायक हूँ। CampusFix AI, शिकायत, कार्यक्रम या कोडिंग त्रुटि — कुछ भी पूछो।',en:'Hello! I am the Campus Rivals AI Assistant. Ask me about CampusFix AI, complaints, events, or coding errors.'},
+{k:['campusfix kya','what is campusfix','campus fix kya','ye app kya','is app'],hi:'CampusFix AI एक कैंपस शिकायत प्लेटफ़ॉर्म है। छात्र फ़ोन से शिकायत दर्ज करता है (बिजली, पानी, सफ़ाई, छात्रावास, लैब आदि), तुरंत CF-2026-XXXX ID मिलती है, AI श्रेणी/प्राथमिकता/विभाग सुझाता है, और स्थिति लाइव ट्रैक होती है। डेटा असली Firebase डेटाबेस में सहेजा जाता है।',en:'CampusFix AI is a campus complaint platform. Students report issues (electricity, water, cleaning, hostel, lab) from their phone, instantly get a CF-2026-XXXX ID, AI suggests category/priority/department, and status is tracked live. Data is saved in a real Firebase database.'},
+{k:['complaint kaise','report kaise','complaint karna','complaint submit','how to complain','how to report','shikayat'],hi:'शिकायत दर्ज करने के चरण:\n1. CampusFix AI खोलो, रिपोर्ट टैब पर जाओ\n2. शीर्षक और समस्या विस्तार से लिखो\n3. श्रेणी चुनो (AI खुद भी सुझाएगा)\n4. इमारत/स्थान लिखो, चाहो तो फ़ोटो लगाओ\n5. जमा करो — तुरंत CF-2026-XXXX ID मिलेगी, उसे नोट कर लो',en:'To file a complaint:\n1. Open CampusFix AI, go to the Report tab\n2. Write a title and describe the problem\n3. Pick a category (AI also suggests one)\n4. Add building/location, photo optional\n5. Submit — you instantly get a CF-2026-XXXX ID, note it down'},
+{k:['track','status check','meri complaint','complaint kaha','id se'],hi:'ट्रैक करने के लिए ट्रैक टैब खोलो और अपनी शिकायत ID (CF-2026-XXXX) डालो। स्थिति दिखेगी: लंबित (मिल गई है), काम चल रहा है, हल हो गई। ID किसी भी फ़ोन से ट्रैक हो सकती है।',en:'Open the Track tab and enter your complaint ID (CF-2026-XXXX). Statuses: Pending (received), In Progress (being worked on), Resolved (fixed). You can track from any phone.'},
+{k:['pending','in progress','resolved','status ka matlab'],hi:'स्थिति का मतलब:\n• लंबित — शिकायत मिल गई, काम शुरू नहीं हुआ\n• काम चल रहा है — टीम काम कर रही है\n• हल हो गई — समस्या हल हो गई\n• समाप्त/बंद — 7 दिन में हल नहीं हुई, नई शिकायत डालनी होगी',en:'Status meanings:\n• Pending — received, not started\n• In Progress — team is working on it\n• Resolved — fixed\n• Expired/Closed — not solved in 7 days, file a fresh complaint'},
+{k:['7 din','saat din','expire','archive','purani complaint'],hi:'यदि शिकायत 7 दिन में हल न हो तो वह अपने आप समाप्त हो जाती है, लेकिन पहले उसका छोटा नोट संग्रहीत रिपोर्ट में सहेजा जाता है (एडमिन के पास)। छात्र को नई शिकायत डालनी होती है ताकि समस्या फिर से ध्यान में आए।',en:'If a complaint is not resolved in 7 days it auto-expires, but first a short note is saved in Archived Reports for the admin. The student files a fresh complaint so the issue gets noticed again.'},
+{k:['admin','dashboard'],hi:'एडमिन डैशबोर्ड में सभी शिकायतें, विश्लेषण, समस्या वाले स्थान, साप्ताहिक रिपोर्ट और संग्रहीत रिपोर्ट दिखती हैं। एडमिन वहाँ से स्थिति बदल सकता है। एडमिन हैं Tejasvi Yadav, संस्थापक — Campus Rivals।',en:'The admin dashboard shows all complaints, analytics, hotspots (where problems repeat most), weekly reports and Archived Reports. The admin updates statuses there. Admin: Tejasvi Yadav, Founder — Campus Rivals.'},
+{k:['founder','tejasvi','kisne banaya','who made','owner'],hi:'Campus Rivals और CampusFix AI के संस्थापक हैं Tejasvi Yadav — B.Tech AI और ML छात्र।',en:'Campus Rivals and CampusFix AI were founded by Tejasvi Yadav — a B.Tech AI & ML student.'},
+{k:['campus rivals kya','what is campus rivals','community'],hi:'Campus Rivals एक छात्र तकनीकी समुदाय है — हैकाथॉन, कोडिंग प्रतियोगिता, कार्यशाला और प्रोजेक्ट के लिए। आदर्श वाक्य: बनाओ। मुकाबला करो। साथ मिलकर आगे बढ़ो। CampusFix AI इसका प्रमुख प्रोजेक्ट है।',en:'Campus Rivals is a student tech community for hackathons, coding competitions, workshops and projects. Motto: Build. Compete. Rise Together. CampusFix AI is its flagship project.'},
+{k:['join','member','kaise jude','registration'],hi:'Campus Rivals से जुड़ने के लिए वेबसाइट के जुड़ें भाग में जाओ और फ़ॉर्म भरो, या कार्यक्रमों में भाग लो। कोई शुल्क नहीं है — छात्रों के लिए बिल्कुल मुफ़्त है।',en:'To join Campus Rivals, use the Join section on the website or participate in an event. There is no fee — it is completely free for students.'},
+{k:['hackathon','event','competition','workshop','kab hoga'],hi:'Campus Rivals में हैकाथॉन, कोडिंग मुकाबले, आइडियाथॉन, कार्यशाला और प्रोजेक्ट प्रदर्शन होते हैं। नवीनतम कार्यक्रम की जानकारी वेबसाइट के कार्यक्रम भाग में मिलती है। टीम बनाकर या अकेले — दोनों चलेगा।',en:'Campus Rivals runs hackathons, coding battles, ideathons, workshops and project showcases. Check the Events section on the website for the latest one. Solo or team — both work.'},
+{k:['syntaxerror','syntax error'],hi:'SyntaxError मतलब कोड लिखने के नियम टूटे हैं। आम कारण: ब्रैकेट/उद्धरण बंद न करना, colon (:) भूलना (if/for/def के बाद), गलत वर्तनी। त्रुटि वाली पंक्ति और उससे पहले वाली पंक्ति ध्यान से देखो।',en:'SyntaxError means a writing rule of the language is broken. Common causes: unclosed bracket/quote, missing colon (:) after if/for/def, wrong spelling. Check the error line and the one before it.'},
+{k:['indentation','indent'],hi:'IndentationError: Python में स्थानों का संरेखण गलत है। if/for/def के अंदर की पंक्तियाँ एक जैसे स्थानों (4) से शुरू करो। टैब और स्थान मिलाओ मत।',en:'IndentationError: spacing alignment is wrong in Python. Lines inside if/for/def must start with the same spaces (4). Do not mix tabs and spaces.'},
+{k:['nameerror','name error','not defined'],hi:'NameError: जो चर/फ़ंक्शन उपयोग कर रहे हो वह बना ही नहीं, या वर्तनी अलग है। Python में Name और name अलग हैं। पहले चर बनाओ, फिर उपयोग करो।',en:'NameError: the variable/function you used does not exist or is spelled differently. Python is case-sensitive (Name ≠ name). Create the variable before using it.'},
+{k:['typeerror','type error'],hi:'TypeError: गलत प्रकार पर क्रिया हो रही है, जैसे "5" + 5 (स्ट्रिंग + संख्या)। ठीक करो: int("5") + 5 या str(5) जोड़ना। type() से जाँचो चर किस प्रकार का है।',en:'TypeError: an operation on the wrong type, e.g. "5" + 5 (string + number). Fix with int("5") + 5 or str(). Use type() to check a variable.'},
+{k:['indexerror','index error','out of range'],hi:'IndexError: सूची में उतने आइटम नहीं हैं जितना सूचकांक माँग रहे हो। सूची की लंबाई 3 है तो सूचकांक 0,1,2 चलेगा, 3 नहीं। len(list) से जाँचो।',en:'IndexError: the list has fewer items than the index you asked for. A list of length 3 allows indexes 0,1,2 — not 3. Check with len(list).'},
+{k:['keyerror','key error'],hi:'KeyError: शब्दकोश में वह कुंजी है ही नहीं। dict.get("key") उपयोग करो, यह त्रुटि की जगह None देता है। पहले print(dict.keys()) करके देखो कुंजियाँ क्या हैं।',en:'KeyError: that key does not exist in the dictionary. Use dict.get("key") — it returns None instead of error. Print dict.keys() to see available keys.'},
+{k:['zerodivision','division by zero','divide'],hi:'ZeroDivisionError: किसी संख्या को 0 से भाग दे रहे हो। भाग से पहले जाँच लगाओ: if b != 0: result = a / b।',en:'ZeroDivisionError: you are dividing by 0. Guard it: if b != 0: result = a / b.'},
+{k:['modulenotfound','module not found','no module','importerror','import error'],hi:'ModuleNotFoundError: वह लाइब्रेरी स्थापित नहीं है या नाम गलत है। ठीक करो: pip install library-name। अपनी फ़ाइल का नाम लाइब्रेरी जैसा (जैसे random.py) मत रखो।',en:'ModuleNotFoundError: the library is not installed or the name is wrong. Fix: pip install library-name. Do not name your own file like a library (e.g. random.py).'},
+{k:['segmentation','segfault'],hi:'Segmentation fault (C/C++): गलत मेमोरी पहुँच — सरणी के बाहर जाना, NULL पॉइंटर उपयोग करना, या scanf में & भूलना। सरणी आकार और पॉइंटर जाँचो।',en:'Segmentation fault (C/C++): invalid memory access — going out of array bounds, using a NULL pointer, or forgetting & in scanf. Check array sizes and pointers.'},
+{k:['semicolon','printf','c program','c language error'],hi:'C में आम गलतियाँ: पंक्ति के अंत में अर्धविराम (;) भूलना, printf में %d/%f गलत लगाना, scanf में & न लगाना, main के बाद {} बंद न करना। कंपाइलर पहली त्रुटि वाली पंक्ति बताता है — वहीं से शुरू करो।',en:'Common C mistakes: missing semicolon (;), wrong %d/%f in printf, missing & in scanf, unclosed {} in main. The compiler points at the first error line — start there.'},
+{k:['html','css','website nahi','page blank'],hi:'HTML/CSS समस्या हो तो: टैग बंद किया? (</div>), फ़ाइल .html सहेजी है?, CSS फ़ाइल लिंक सही है? ब्राउज़र में F12 दबाकर कंसोल में त्रुटि देखो — वही असली वजह बताता है।',en:'For HTML/CSS issues: are tags closed (</div>)? Is the file saved as .html? Is the CSS link correct? Press F12 in the browser and read the Console error.'},
+{k:['python seekh','learn python','coding seekh','programming start','kaise seekhu','roadmap'],hi:'कोडिंग शुरुआत का सरल रोडमैप:\n1. एक भाषा चुनो — Python सबसे आसान है\n2. मूल बातें: चर, if-else, लूप, फ़ंक्शन (2 सप्ताह)\n3. रोज़ 5 छोटे प्रोग्राम खुद लिखो\n4. फिर छोटा प्रोजेक्ट बनाओ (कैलकुलेटर, कार्य सूची ऐप)\n5. हैकाथॉन में हिस्सा लो — Campus Rivals इसी के लिए है!',en:'Simple roadmap to start coding:\n1. Pick one language — Python is easiest\n2. Basics: variables, if-else, loops, functions (2 weeks)\n3. Write 5 small programs daily yourself\n4. Build a small project (calculator, to-do app)\n5. Join a hackathon — that is what Campus Rivals is for!'},
+{k:['error aa','error hai','code nahi chal','program nahi','bug'],hi:'त्रुटि हल करने का तरीका:\n1. त्रुटि का नाम पढ़ो (SyntaxError, NameError आदि)\n2. पंक्ति संख्या देखो — वही पंक्ति और एक ऊपर वाली जाँचो\n3. त्रुटि का नाम मुझे यहाँ लिखकर भेजो, मैं मतलब और समाधान बताऊँगा\nउदाहरण: "Python में IndentationError आ रहा है"',en:'How to fix an error:\n1. Read the error name (SyntaxError, NameError, etc.)\n2. Note the line number — check that line and one above\n3. Type the error name here and I will explain the fix\nExample: "I get IndentationError in Python"'},
+{k:['internship','job','placement'],hi:'इंटर्नशिप के लिए: एक कौशल अच्छा करो (Python/वेब), 2-3 प्रोजेक्ट GitHub पर डालो (CampusFix AI जैसा प्रोजेक्ट बहुत काम आता है), LinkedIn प्रोफ़ाइल पूरी रखो, और मुफ़्त प्लेटफ़ॉर्म (Internshala, Unstop) पर अंशकालिक घर से काम वाली भूमिकाओं में आवेदन करो। शुल्क माँगने वालों से बचो — असली इंटर्नशिप पैसा देती है, लेती नहीं।',en:'For internships: get good at one skill (Python/web), put 2-3 projects on GitHub (a project like CampusFix AI helps a lot), complete your LinkedIn, and apply to part-time WFH roles on free platforms (Internshala, Unstop). Avoid anyone asking for fees — real internships pay you.'},
+{k:['college','your college','mera college','apna college'],hi:'CampusFix AI आपके कॉलेज में लग सकता है — पायलट के लिए एडमिन से संपर्क करो।',en:'CampusFix AI can be set up for your college — contact the admin for a pilot.'},
+{k:['dhanyavaad','thank','shukriya','great','badhiya'],hi:'धन्यवाद! कुछ और पूछना हो तो मैं यहीं हूँ। Campus Rivals — बनाओ। मुकाबला करो। साथ मिलकर आगे बढ़ो!',en:'Thank you! Ask me anything else anytime. Campus Rivals — Build. Compete. Rise Together!'},
+{k:['bye','alvida','good night'],hi:'अलविदा! ध्यान रखो, और कोडिंग करते रहो।',en:'Goodbye! Take care, and keep coding.'}
 ];
 function isHindi(t){return /[\u0900-\u097F]/.test(t)||/\b(kaise|kya|hai|hain|karna|karo|mujhe|mera|meri|nahi|kyu|kyun|kab|kaha|batao|chahiye|wala|wali|aa raha|ho gaya)\b/i.test(t);}
 function answer(q){
  var t=' '+q.toLowerCase()+' ',hindi=isHindi(q),best=null,score=0;
  for(var i=0;i<KB.length;i++){var s=0;for(var j=0;j<KB[i].k.length;j++){if(t.indexOf(KB[i].k[j])>-1)s+=KB[i].k[j].length;}if(s>score){score=s;best=KB[i];}}
  if(best)return hindi?best.hi:best.en;
- return hindi?'Samajh gaya, lekin iska exact jawab mere paas nahi hai. In topics par puchho to turant bataunga: CampusFix AI complaint/track, Campus Rivals events/join, Python/C/HTML errors (error ka naam likho), coding roadmap, internship tips.':'I do not have an exact answer for that yet. Ask me about: CampusFix AI complaints/tracking, Campus Rivals events/joining, Python/C/HTML errors (type the error name), coding roadmap, or internship tips.';
+ return hindi?'समझ गया, लेकिन इसका सही जवाब अभी मेरे पास नहीं है। इन विषयों पर पूछो तो तुरंत बताऊँगा: CampusFix AI शिकायत/ट्रैक, Campus Rivals कार्यक्रम/जुड़ना, Python/C/HTML त्रुटियाँ (त्रुटि का नाम लिखो), कोडिंग रोडमैप, इंटर्नशिप सुझाव।':'I do not have an exact answer for that yet. Ask me about: CampusFix AI complaints/tracking, Campus Rivals events/joining, Python/C/HTML errors (type the error name), coding roadmap, or internship tips.';
 }
 function addMsg(text,who){var d=document.createElement('div');d.className='crchat-msg '+(who==='user'?'crchat-user':'crchat-bot');d.textContent=text;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}
 function ask(q){
  if(!q.trim())return;
  addMsg(q,'user');input.value='';
- var typing=addMsg(isHindi(q)?'Soch raha hoon...':'Thinking...','bot');typing.classList.add('crchat-typing');
+ var typing=addMsg(isHindi(q)?'सोच रहा हूँ...':'Thinking...','bot');typing.classList.add('crchat-typing');
  setTimeout(function(){typing.remove();addMsg(answer(q),'bot');},650);
 }
 CHIPS.forEach(function(c){var b=document.createElement('button');b.type='button';b.className='crchat-chip';b.textContent=c;b.onclick=function(){ask(c);};chipsEl.appendChild(b);});
@@ -3599,28 +3599,28 @@ form.onsubmit=function(e){e.preventDefault();ask(input.value);};
 var PRIMARY_EMAIL="campusrivals.official@gmail.com";
 /* ---------- Coding Arena ---------- */
 var PROBLEMS={
- sum:{title:"Sum of Two Numbers",text:"Do numbers input lo aur unka sum print karo. Example Input: 5, 7 → Output: 12",
+ sum:{title:"Sum of Two Numbers",text:"Take two numbers as input and print their sum. Example Input: 5, 7 → Output: 12",
   python:"# Do numbers ka sum\na = int(input())\nb = int(input())\nprint(a + b)",
   javascript:"// Do numbers ka sum\nlet a = Number(input());\nlet b = Number(input());\nconsole.log(a + b);",
   c:"#include <stdio.h>\nint main() {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    printf(\"%d\\n\", a + b);\n    return 0;\n}",
   cpp:"#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    long long a, b;\n    if (!(cin >> a >> b)) return 0;\n    cout << a + b << '\\n';\n    return 0;\n}",
   html:"<!doctype html>\n<html><head><meta charset='utf-8'><title>Sum</title></head>\n<body style='font-family:sans-serif;padding:24px'>\n<h1>Sum of Two Numbers</h1>\n<input id='a' type='number' value='5'> + <input id='b' type='number' value='7'>\n<button onclick=\"document.getElementById('ans').textContent = Number(a.value) + Number(b.value)\">Add</button>\n<h2 id='ans'>12</h2>\n</body></html>",
   stdin:"5\n7",tests:[{stdin:"5\n7",expected:"12"},{stdin:"10\n20",expected:"30"},{stdin:"-3\n3",expected:"0"}]},
- evenodd:{title:"Even or Odd",text:"Ek number input lo. Even ho to 'Even', odd ho to 'Odd' print karo. Example: 4 → Even",
+ evenodd:{title:"Even or Odd",text:"Take one number as input. Print 'Even' if it is even and 'Odd' if it is odd. Example: 4 → Even",
   python:"n = int(input())\nif n % 2 == 0:\n    print('Even')\nelse:\n    print('Odd')",
   javascript:"let n = Number(input());\nconsole.log(n % 2 === 0 ? 'Even' : 'Odd');",
   c:"#include <stdio.h>\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    printf(n % 2 == 0 ? \"Even\\n\" : \"Odd\\n\");\n    return 0;\n}",
   cpp:"#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    long long n;\n    if (!(cin >> n)) return 0;\n    cout << (n % 2 == 0 ? \"Even\" : \"Odd\") << '\\n';\n    return 0;\n}",
   html:"<!doctype html>\n<html><head><meta charset='utf-8'><title>Even or Odd</title></head>\n<body style='font-family:sans-serif;padding:24px'>\n<h1>Even or Odd</h1>\n<input id='n' type='number' value='4'>\n<button onclick=\"ans.textContent = Number(n.value) % 2 === 0 ? 'Even' : 'Odd'\">Check</button>\n<h2 id='ans'>Even</h2>\n</body></html>",
   stdin:"4",tests:[{stdin:"4",expected:"Even"},{stdin:"7",expected:"Odd"},{stdin:"0",expected:"Even"}]},
- reverse:{title:"Reverse a String",text:"Ek string input lo aur use ulta karke print karo. Example: campus → supmac",
+ reverse:{title:"Reverse a String",text:"Take a string as input and print it reversed. Example: campus → supmac",
   python:"s = input()\nprint(s[::-1])",
   javascript:"let s = input();\nconsole.log(s.split('').reverse().join(''));",
   c:"#include <stdio.h>\n#include <string.h>\nint main() {\n    char s[1000];\n    if (!fgets(s, sizeof(s), stdin)) return 0;\n    s[strcspn(s, \"\\n\")] = '\\0';\n    for (int i = (int)strlen(s) - 1; i >= 0; i--) putchar(s[i]);\n    putchar('\\n');\n    return 0;\n}",
   cpp:"#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    string s;\n    if (!getline(cin, s)) return 0;\n    reverse(s.begin(), s.end());\n    cout << s << '\\n';\n    return 0;\n}",
   html:"<!doctype html>\n<html><head><meta charset='utf-8'><title>Reverse String</title></head>\n<body style='font-family:sans-serif;padding:24px'>\n<h1>Reverse a String</h1>\n<input id='s' value='campus'>\n<button onclick=\"ans.textContent = s.value.split('').reverse().join('')\">Reverse</button>\n<h2 id='ans'>supmac</h2>\n</body></html>",
   stdin:"campus",tests:[{stdin:"campus",expected:"supmac"},{stdin:"abc",expected:"cba"},{stdin:"Rivals",expected:"slaviR"}]},
- free:{title:"Free Practice",text:"Apna koi bhi code likho, Run karke output dekho. Test cases sirf upar wale problems ke liye hain.",
+ free:{title:"Free Practice",text:"Write any code and run it to see the output or preview. Test cases are only for the problems above.",
   python:"print('Hello Campus Rivals!')",
   javascript:"console.log('Hello Campus Rivals!');",
   c:"#include <stdio.h>\nint main() {\n    printf(\"Hello Campus Rivals!\\n\");\n    return 0;\n}",
@@ -3633,11 +3633,11 @@ editor=document.getElementById("codeEditor"),stdinEl=document.getElementById("co
 outEl=document.getElementById("codeOutput"),scoreEl=document.getElementById("codeScore"),
 resultsEl=document.getElementById("testResults"),submitStatus=document.getElementById("submitStatus");
 var LANG_NOTES={
- python:"Python browser me Pyodide se chalta hai — pehli baar load hone me thoda time lagega.",
- javascript:"JavaScript browser me turant chalta hai.",
- c:"C editor note: Browser me C direct compile nahi hota. Code likho, Download karo, phir laptop/online compiler me gcc se chalao: gcc main.c -o main && ./main",
- cpp:"C++ editor note: Browser me C++ direct compile nahi hota. Code likho, Download karo, phir laptop/online compiler me g++ se chalao: g++ main.cpp -o main && ./main",
- html:"HTML preview: Run dabate hi tumhara page neeche live preview me dikhega."
+ python:"Python runs in your browser with Pyodide — the first load may take a little time.",
+ javascript:"JavaScript runs instantly in your browser.",
+ c:"C editor note: C does not compile directly in the browser. Write your code, download it, then run it with gcc on a laptop/online compiler: gcc main.c -o main && ./main",
+ cpp:"C++ editor note: C++ does not compile directly in the browser. Write your code, download it, then run it with g++ on a laptop/online compiler: g++ main.cpp -o main && ./main",
+ html:"HTML preview: press Run and your page will appear in the live preview below."
 };
 function setProblem(){
  var p=PROBLEMS[probSel.value];
@@ -3646,7 +3646,7 @@ function setProblem(){
  editor.value=p[langSel.value]||p.python; stdinEl.value=p.stdin;
  document.getElementById("htmlPreviewWrap").style.display="none";
  resultsEl.innerHTML=""; scoreEl.textContent=""; submitStatus.textContent="";
- outEl.textContent="Output yahan dikhega…";
+ outEl.textContent="Output will appear here…";
 }
 probSel.addEventListener("change",setProblem);
 langSel.addEventListener("change",setProblem);
@@ -3667,12 +3667,12 @@ function runJS(code,stdinText){
 var pyodideReady=null;
 function loadPyodideOnce(){
  if(pyodideReady)return pyodideReady;
- outEl.textContent="Python load ho raha hai (pehli baar thoda time lagega)…";
+ outEl.textContent="Loading Python (the first load may take a little time)…";
  pyodideReady=new Promise(function(resolve,reject){
   var s=document.createElement("script");
   s.src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js";
   s.onload=function(){ window.loadPyodide({indexURL:"https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"}).then(resolve,reject); };
-  s.onerror=function(){reject(new Error("Python load nahi ho paya — internet check karo."));};
+  s.onerror=function(){reject(new Error("Python could not load — please check your internet."));};
   document.head.appendChild(s);
  });
  return pyodideReady;
@@ -3697,15 +3697,15 @@ document.getElementById("runBtn").addEventListener("click",function(){
   var wrap=document.getElementById("htmlPreviewWrap");
   wrap.style.display="block";
   document.getElementById("htmlPreview").srcdoc=editor.value;
-  outEl.textContent="HTML preview neeche ready hai — page waisa hi dikhega jaisa browser me khulega.";
+  outEl.textContent="HTML preview is ready below — the page will look just as it opens in the browser.";
   return;
  }
  if(langSel.value==="c"||langSel.value==="cpp"){
   outEl.textContent=LANG_NOTES[langSel.value];
   return;
  }
- outEl.textContent="Chal raha hai…";
- runCode(stdinEl.value).then(function(o){outEl.textContent=o||"(koi output nahi)";})
+ outEl.textContent="Running…";
+ runCode(stdinEl.value).then(function(o){outEl.textContent=o||"(no output)";})
   .catch(function(e){outEl.textContent="Error: "+e.message;});
 });
 document.getElementById("downloadCodeBtn").addEventListener("click",function(){
@@ -3723,29 +3723,29 @@ function runTests(){
   resultsEl.innerHTML="";
   var row=document.createElement("div");row.className="test-row";
   row.textContent=langSel.value==="html"
-   ? "HTML ke test cases nahi hote — Run dabakar live preview dekho, phir Submit kar do."
-   : "C/C++ test browser me compile nahi hota — code Download karke gcc/g++ ya online compiler me test karo, phir Submit kar do.";
+   ? "HTML has no test cases — press Run to see the live preview, then submit."
+   : "C/C++ tests do not compile in the browser — download the code, test it with gcc/g++ or an online compiler, then submit.";
   resultsEl.appendChild(row);
   scoreEl.textContent=langSel.value==="html"?"Preview mode":"Editor mode";
   return Promise.resolve({passed:0,total:0});
  }
- if(!p.tests.length){resultsEl.innerHTML='<div class="test-row"><span>Free Practice me test cases nahi hain — upar se problem chuno.</span></div>';return Promise.resolve({passed:0,total:0});}
+ if(!p.tests.length){resultsEl.innerHTML='<div class="test-row"><span>Free Practice has no test cases — choose a problem above.</span></div>';return Promise.resolve({passed:0,total:0});}
  resultsEl.innerHTML=""; var passed=0,chain=Promise.resolve();
  p.tests.forEach(function(t,i){
   chain=chain.then(function(){return runCode(t.stdin).then(function(o){
    var ok=o.trim()===t.expected.trim(); if(ok)passed++;
    var row=document.createElement("div");row.className="test-row";
-   row.innerHTML="<span>Test "+(i+1)+": Input ["+t.stdin.replace(/\n/g,", ")+"] → Expected: "+t.expected+" | Tumhara: "+(o.trim()||"(khali)")+"</span><span class='"+(ok?"pass":"fail")+"'>"+(ok?"PASS ✓":"FAIL ✗")+"</span>";
+   row.innerHTML="<span>Test "+(i+1)+": Input ["+t.stdin.replace(/\n/g,", ")+"] → Expected: "+t.expected+" | Yours: "+(o.trim()||"(empty)")+"</span><span class='"+(ok?"pass":"fail")+"'>"+(ok?"PASS ✓":"FAIL ✗")+"</span>";
    resultsEl.appendChild(row);
   });});
  });
  return chain.then(function(){
   scoreEl.textContent="Score: "+passed+"/"+p.tests.length;
-  outEl.textContent=passed===p.tests.length?"🎉 Saare test cases pass! Ab Submit kar do.":"Kuch test fail hue — code theek karke phir Test karo.";
+  outEl.textContent=passed===p.tests.length?"🎉 All test cases passed! Now submit.":"Some tests failed — fix the code and test again.";
   return {passed:passed,total:p.tests.length};
  });
 }
-document.getElementById("testBtn").addEventListener("click",function(){outEl.textContent="Test cases chal rahe hain…";runTests();});
+document.getElementById("testBtn").addEventListener("click",function(){outEl.textContent="Running test cases…";runTests();});
 function saveToFirestore(collection,data){
  try{
   if(window.firebase&&firebase.firestore&&firebase.apps&&firebase.apps.length)
@@ -3754,7 +3754,7 @@ function saveToFirestore(collection,data){
  return Promise.resolve(false);
 }
 document.getElementById("submitCodeBtn").addEventListener("click",function(){
- submitStatus.textContent="Submit ho raha hai…";
+ submitStatus.textContent="Submitting…";
  runTests().then(function(r){
   var email="";
   try{ if(window.firebase&&firebase.auth&&firebase.auth().currentUser)email=firebase.auth().currentUser.email||""; }catch(e){}
@@ -3766,10 +3766,10 @@ document.getElementById("submitCodeBtn").addEventListener("click",function(){
   return saveToFirestore("coding_submissions",sub).then(function(saved){
    try{window.dispatchEvent(new CustomEvent("cr-activity"));}catch(e){}
    submitStatus.textContent=r.total===0
-    ? (saved?"✅ Code submit ho gaya! Badhaai ho Rival! 🎉":"✅ Code is device par save ho gaya. Review ke liye code "+PRIMARY_EMAIL+" par bhi bhej sakte ho.")
+    ? (saved?"✅ Code submitted! Congratulations, Rival! 🎉":"✅ Code saved on this device. You can also email it to "+PRIMARY_EMAIL+" for review.")
     : (saved?
-    "✅ Submit ho gaya! Score: "+r.passed+"/"+r.total+" — Badhaai ho Rival! 🎉":
-    "✅ Submit save ho gaya is device par. Score: "+r.passed+"/"+r.total+". Review ke liye code "+PRIMARY_EMAIL+" par bhi bhej sakte ho.");
+    "✅ Submitted! Score: "+r.passed+"/"+r.total+" — Congratulations, Rival! 🎉":
+    "✅ Submission saved on this device. Score: "+r.passed+"/"+r.total+". You can also email the code to "+PRIMARY_EMAIL+" for review.");
   });
  });
 });
@@ -3783,141 +3783,141 @@ document.getElementById("fbSubmit").addEventListener("click",function(){
      rating=document.getElementById("fbRating").value,
      msg=document.getElementById("fbMsg").value.trim(),
      status=document.getElementById("fbStatus");
- if(!msg){status.style.color="#c0392b";status.textContent="Pehle apna feedback message likho.";return;}
- status.style.color="var(--muted)";status.textContent="Bhej raha hai…";
+ if(!msg){status.style.color="#c0392b";status.textContent="Please write your feedback message first.";return;}
+ status.style.color="var(--muted)";status.textContent="Sending…";
  var fbUid="",fbEmail=email;
  try{ var cu=window.firebase&&firebase.auth&&firebase.auth().currentUser; if(cu){fbUid=cu.uid||""; if(!fbEmail)fbEmail=cu.email||""; if(!name&&cu.displayName)name=cu.displayName;} }catch(e){}
  var data={name:name.slice(0,100),email:fbEmail.slice(0,150),uid:fbUid,type:type,rating:Number(rating),
   message:msg.slice(0,2000),source:"campus-rivals-website",createdAtISO:new Date().toISOString()};
  saveToFirestore("feedback",data).then(function(saved){
   try{window.dispatchEvent(new CustomEvent("cr-activity"));}catch(e){}
-  if(saved){status.style.color="var(--lime-ink)";status.textContent="✅ Dhanyavaad! Tumhara feedback mil gaya. 🎉";
+  if(saved){status.style.color="var(--lime-ink)";status.textContent="✅ Thank you! Your feedback has been received. 🎉";
    document.getElementById("fbMsg").value="";}
   else{
-   var body=encodeURIComponent("Naam: "+name+"\nEmail: "+email+"\nType: "+type+"\nRating: "+rating+"/5\n\n"+msg);
+   var body=encodeURIComponent("Name: "+name+"\nEmail: "+email+"\nType: "+type+"\nRating: "+rating+"/5\n\n"+msg);
    status.style.color="var(--ink)";
-   status.innerHTML='Feedback taiyaar hai — <a href="mailto:'+PRIMARY_EMAIL+'?subject='+encodeURIComponent("Campus Rivals Feedback - "+type)+'&body='+body+'" style="color:var(--violet);font-weight:900">yahan tap karke '+PRIMARY_EMAIL+' par bhej do</a> ✉️';
+   status.innerHTML='Your feedback is ready — <a href="mailto:'+PRIMARY_EMAIL+'?subject='+encodeURIComponent("Campus Rivals Feedback - "+type)+'&body='+body+'" style="color:var(--violet);font-weight:900">tap here to email it to '+PRIMARY_EMAIL+'</a> ✉️';
   }
  });
 });
 
 /* ---------- Daily National / International Day + Festival Blessings Popup ---------- */
 var DAYS={
-"01-01":["🎉 Naya Saal / New Year","Naye saal ki dher saari shubhkamnayein! Ye saal tumhare sapno, coding aur kamyabi ka saal ho."],
-"01-12":["🇮🇳 National Youth Day (Swami Vivekananda Jayanti)","Yuva shakti hi desh ki taakat hai. Utho, jago aur lakshya tak ruko mat!"],
-"01-15":["🇮🇳 Army Day","Hamare veer jawanon ko salaam. Unke sahas se hum surakshit hain. Jai Hind!"],
-"01-23":["🇮🇳 Netaji Subhas Chandra Bose Jayanti","'Tum mujhe khoon do, main tumhe aazadi dunga.' Netaji ke sahas ko naman."],
-"01-24":["🇮🇳 National Girl Child Day","Har beti ek sapna, har beti ek shakti. Betiyon ko padhao, aage badhao."],
-"01-25":["🇮🇳 National Voters' Day","Vote tumhara adhikar, vote tumhari taakat. Loktantra ko majboot banao."],
-"01-26":["🇮🇳 Republic Day / Gantantra Diwas","Gantantra Diwas ki shubhkamnayein! Samvidhan ka samman, desh ka abhimaan. Jai Hind!"],
-"01-30":["🇮🇳 Martyrs' Day / Shaheed Diwas","Shaheedon ko shat-shat naman. Unki kurbani hamesha yaad rahegi."],
-"02-04":["🌍 World Cancer Day","Himmat aur ilaaj se cancer ko haraya ja sakta hai. Jagrukta hi bachav hai."],
-"02-13":["🌍 World Radio Day","Radio ki awaaz, har dil tak. Sangeet aur khabar ka saathi."],
-"02-14":["❤️ Valentine's Day","Pyaar aur dosti ka din. Apno ko batao ki wo kitne khaas hain."],
-"02-21":["🌍 International Mother Language Day","Maa ki bhasha, dil ki bhasha. Apni bhasha par garv karo."],
-"02-28":["🇮🇳 National Science Day","Vigyaan se vikas! Sir C.V. Raman ko naman. Sawal puchho, khoj karo."],
-"03-08":["🌍 International Women's Day","Nari shakti ko naman! Har mahila ke sapno ko salaam."],
-"03-14":["🌍 Pi Day","3.14159… Maths ka jadoo! Aaj pi ke naam ek problem solve karo."],
-"03-15":["🌍 World Consumer Rights Day","Upbhokta ke adhikar, sabki suraksha. Jagruk graahak, majboot bazaar."],
-"03-20":["🌍 International Day of Happiness","Khushi baantne se badhti hai. Aaj kisi ko muskurahat do! 😊"],
-"03-21":["🌍 World Poetry Day","Shabdon ka jadoo, dil ki awaaz. Aaj ek kavita zaroor padho."],
-"03-22":["🌍 World Water Day","Paani hai to kal hai. Har boond bachao, jeevan bachao. 💧"],
-"03-23":["🇮🇳 Shaheed Diwas (Bhagat Singh, Rajguru, Sukhdev)","In veeron ki kurbani ko naman. Inquilab Zindabad!"],
-"04-05":["🇮🇳 National Maritime Day","Samundar ki lehren, desh ki shaan. Nausena ko salaam."],
-"04-07":["🌍 World Health Day","Sehat hi sabse badi daulat hai. Apna aur apno ka dhyaan rakho."],
-"04-14":["🇮🇳 Dr. B.R. Ambedkar Jayanti","Samvidhan nirmata ko naman. Shikshit bano, sangathit raho, sangharsh karo."],
-"04-22":["🌍 Earth Day","Dharti maa ka din. Ped lagao, prakriti bachao. 🌍"],
-"04-23":["🌍 World Book Day","Kitaabein sabse achhi dost hain. Aaj ek nayi kitaab shuru karo. 📚"],
-"05-01":["🌍 International Labour Day","Mehnat ka samman, mazdoor ka abhimaan. Har haath ko salaam."],
-"05-03":["🌍 World Press Freedom Day","Sach ki awaaz buland rahe. Patrakarita ki aazadi ko salaam."],
-"05-11":["🇮🇳 National Technology Day","Technology se tarakki! Pokhran ke vaigyanikon ko naman."],
-"05-15":["🌍 International Day of Families","Parivaar hi sabse badi taakat hai. Apno ke saath samay bitao."],
-"05-21":["🇮🇳 Anti-Terrorism Day","Shanti aur ekta hi hamari pehchan hai."],
-"06-05":["🌍 World Environment Day","Paryavaran bachao, bhavishya bachao. Aaj ek ped zaroor lagao. 🌱"],
-"06-08":["🌍 World Oceans Day","Samundar jeevan ka aadhar hai. Use saaf rakho. 🌊"],
-"06-14":["🌍 World Blood Donor Day","Rakt daan, mahaan daan. Tumhara khoon kisi ki zindagi bacha sakta hai."],
-"06-21":["🧘 International Yoga Day","Yoga karo, swasth raho. Mann aur shareer dono ko shanti mile."],
-"06-23":["🌍 International Olympic Day","Khel bhavna, jeet ka jazba. Khelo aur aage badho!"],
-"07-01":["🇮🇳 National Doctors' Day","Doctors ko dhanyavaad — aap zindagiyan bachate hain."],
-"07-11":["🌍 World Population Day","Santulit parivaar, sukhi bhavishya."],
-"07-18":["🌍 Nelson Mandela Day","Shanti aur nyay ke pratik ko naman."],
-"07-26":["🇮🇳 Kargil Vijay Diwas","Kargil ke veeron ko salaam. Jai Hind!"],
-"07-28":["🌍 World Nature Conservation Day","Prakriti ki raksha, hamari raksha."],
-"08-07":["🇮🇳 National Handloom Day","Haath ke bane kapde, Bharat ki pehchan. Bunkaron ko salaam."],
-"08-12":["🌍 International Youth Day","Yuvaon ke sapne, desh ka bhavishya. Aage badho Rivals!"],
-"08-15":["🇮🇳 Independence Day / Swatantrata Diwas","Swatantrata Diwas ki shubhkamnayein! Aazadi ka jashn, veeron ko naman. Jai Hind! 🇮🇳"],
-"08-19":["🌍 World Photography Day","Har tasveer ek kahani. Aaj ek khoobsurat pal capture karo. 📸"],
-"08-29":["🇮🇳 National Sports Day","Major Dhyan Chand ko naman. Khelo, jeeto, chamko!"],
-"09-05":["🇮🇳 Teachers' Day","Guru ka aashirwad, jeevan ka prakash. Sabhi teachers ko dhanyavaad! 🙏"],
-"09-08":["🌍 International Literacy Day","Padhai hi pragati hai. Har koi padhe, har koi badhe."],
-"09-14":["🇮🇳 Hindi Diwas","Hindi hamari pehchan hai. Hindi Diwas ki shubhkamnayein!"],
-"09-15":["🇮🇳 Engineers' Day","Sir M. Visvesvaraya ko naman. Engineers duniya banate hain!"],
-"09-21":["🌍 International Day of Peace","Shanti hi sabse badi jeet hai. 🕊️"],
-"09-27":["🌍 World Tourism Day","Ghoomo, dekho, seekho — duniya bahut khoobsurat hai."],
-"10-01":["🌍 International Day of Older Persons","Buzurgon ka aashirwad, ghar ki shaan. Unka samman karo."],
-"10-02":["🇮🇳 Gandhi Jayanti","Ahinsa aur satya ke pujari Mahatma Gandhi ko naman."],
-"10-04":["🌍 World Animal Day","Janwaron se pyaar karo, ve bhi is dharti ke hain. 🐾"],
-"10-08":["🇮🇳 Indian Air Force Day","Aakash ke rakshakon ko salaam. Jai Hind!"],
-"10-10":["🌍 World Mental Health Day","Mann ki sehat bhi sehat hai. Baat karo, madad lo, muskurayo."],
-"10-15":["🇮🇳 Dr. A.P.J. Abdul Kalam Jayanti","Sapne wo nahi jo neend me aayein, sapne wo hain jo neend na aane dein. Kalam sir ko naman."],
-"10-16":["🌍 World Food Day","Ann ka samman karo, barbaadi roko."],
-"10-24":["🌍 United Nations Day","Vishwa shanti aur sahyog ka din."],
-"10-31":["🇮🇳 National Unity Day (Sardar Patel Jayanti)","Ekta hi taakat hai. Sardar Patel ko naman."],
-"11-07":["🇮🇳 National Cancer Awareness Day","Jagrukta aur samay par jaanch hi bachav hai."],
-"11-11":["🇮🇳 National Education Day","Shiksha se hi bhavishya banta hai. Maulana Azad ko naman."],
-"11-14":["🇮🇳 Children's Day / Bal Diwas","Bachche desh ka bhavishya hain. Bal Diwas ki shubhkamnayein! 🎈"],
-"11-19":["🌍 International Men's Day","Har us insaan ko salaam jo parivaar ke liye khada hai."],
-"11-26":["🇮🇳 Constitution Day / Samvidhan Diwas","Samvidhan hamari shaan hai. Uska samman karo."],
-"12-01":["🌍 World AIDS Day","Jagrukta hi bachav hai. Bhedbhaav nahi, sahyog karo."],
-"12-03":["🌍 International Day of Persons with Disabilities","Har insaan khaas hai. Samavesh aur samman sabka adhikar hai."],
-"12-04":["🇮🇳 Indian Navy Day","Samundar ke rakshakon ko salaam. Jai Hind!"],
-"12-07":["🇮🇳 Armed Forces Flag Day","Sainikon ke parivaaron ke saath khade ho. Jai Hind!"],
-"12-10":["🌍 Human Rights Day","Har insaan ke adhikar, har insaan ka samman."],
-"12-14":["🇮🇳 National Energy Conservation Day","Urja bachao, bhavishya bachao."],
-"12-22":["🇮🇳 National Mathematics Day","Srinivasa Ramanujan ko naman. Maths ka jadoo har jagah hai!"],
-"12-23":["🇮🇳 Kisan Diwas / Farmers' Day","Kisan hi annadata hai. Unki mehnat ko salaam. 🌾"],
-"12-24":["🇮🇳 National Consumer Rights Day","Jagruk upbhokta, surakshit upbhokta. Apne adhikar jaano."],
-"12-25":["🎄 Christmas & Good Governance Day","Merry Christmas! 🎄 Shanti, pyaar aur khushiyon se bhara din ho. Aaj Good Governance Day bhi hai — achha shasan, sabka vikas."],
-"12-31":["🎉 Saal ka Aakhiri Din","Purane saal ko dhanyavaad, naye saal ka swagat! Kal se nayi shuruaat, naye sapne."]
+"01-01":["🎉 New Year","Happy New Year! May this year be a year of your dreams, coding and success."],
+"01-12":["🇮🇳 National Youth Day (Swami Vivekananda Jayanti)","Youth power is the strength of the nation. Arise, awake, and stop not until the goal is reached!"],
+"01-15":["🇮🇳 Army Day","Salute to our brave soldiers. We are safe because of their courage. Jai Hind!"],
+"01-23":["🇮🇳 Netaji Subhas Chandra Bose Jayanti","'Give me blood, and I shall give you freedom.' Salute to Netaji's courage."],
+"01-24":["🇮🇳 National Girl Child Day","Every daughter is a dream, every daughter is a strength. Educate daughters, help them move forward."],
+"01-25":["🇮🇳 National Voters' Day","Your vote is your right, your vote is your strength. Make democracy stronger."],
+"01-26":["🇮🇳 Republic Day","Happy Republic Day! Respect for the Constitution, pride in the nation. Jai Hind!"],
+"01-30":["🇮🇳 Martyrs' Day","Salute to the martyrs. Their sacrifice will always be remembered."],
+"02-04":["🌍 World Cancer Day","Cancer can be defeated with courage and treatment. Awareness is protection."],
+"02-13":["🌍 World Radio Day","The voice of radio, reaching every heart. A companion of music and news."],
+"02-14":["❤️ Valentine's Day","A day of love and friendship. Tell your loved ones how special they are."],
+"02-21":["🌍 International Mother Language Day","Mother tongue, language of the heart. Be proud of your language."],
+"02-28":["🇮🇳 National Science Day","Progress through science! Salute to Sir C.V. Raman. Ask questions, explore."],
+"03-08":["🌍 International Women's Day","Salute to women's power! Salute to every woman's dreams."],
+"03-14":["🌍 Pi Day","3.14159… The magic of maths! Solve one problem today in the name of pi."],
+"03-15":["🌍 World Consumer Rights Day","Consumer rights, everyone's safety. An aware consumer, a strong market."],
+"03-20":["🌍 International Day of Happiness","Happiness grows when shared. Give someone a smile today! 😊"],
+"03-21":["🌍 World Poetry Day","The magic of words, the voice of the heart. Read a poem today."],
+"03-22":["🌍 World Water Day","If there is water, there is tomorrow. Save every drop, save life. 💧"],
+"03-23":["🇮🇳 Martyrs' Day (Bhagat Singh, Rajguru, Sukhdev)","Salute to the sacrifice of these brave heroes. Long live the revolution!"],
+"04-05":["🇮🇳 National Maritime Day","The waves of the sea, the pride of the nation. Salute to the Navy."],
+"04-07":["🌍 World Health Day","Health is the greatest wealth. Take care of yourself and your loved ones."],
+"04-14":["🇮🇳 Dr. B.R. Ambedkar Jayanti","Salute to the maker of the Constitution. Be educated, be organised, keep struggling."],
+"04-22":["🌍 Earth Day","Earth's day. Plant trees, save nature. 🌍"],
+"04-23":["🌍 World Book Day","Books are the best friends. Start a new book today. 📚"],
+"05-01":["🌍 International Labour Day","Respect for hard work, pride of the worker. Salute to every hand."],
+"05-03":["🌍 World Press Freedom Day","May the voice of truth stay strong. Salute to press freedom."],
+"05-11":["🇮🇳 National Technology Day","Progress through technology! Salute to the scientists of Pokhran."],
+"05-15":["🌍 International Day of Families","Family is the greatest strength. Spend time with your loved ones."],
+"05-21":["🇮🇳 Anti-Terrorism Day","Peace and unity are our identity."],
+"06-05":["🌍 World Environment Day","Save the environment, save the future. Plant a tree today. 🌱"],
+"06-08":["🌍 World Oceans Day","The ocean is the basis of life. Keep it clean. 🌊"],
+"06-14":["🌍 World Blood Donor Day","Blood donation is a great donation. Your blood can save someone's life."],
+"06-21":["🧘 International Yoga Day","Do yoga, stay healthy. May mind and body both find peace."],
+"06-23":["🌍 International Olympic Day","Sportsmanship, the spirit of victory. Play and move forward!"],
+"07-01":["🇮🇳 National Doctors' Day","Thank you to doctors — you save lives."],
+"07-11":["🌍 World Population Day","A balanced family, a happy future."],
+"07-18":["🌍 Nelson Mandela Day","Salute to the symbol of peace and justice."],
+"07-26":["🇮🇳 Kargil Vijay Diwas","Salute to the heroes of Kargil. Jai Hind!"],
+"07-28":["🌍 World Nature Conservation Day","Protecting nature is protecting ourselves."],
+"08-07":["🇮🇳 National Handloom Day","Handwoven clothes, India's identity. Salute to weavers."],
+"08-12":["🌍 International Youth Day","Dreams of the youth, future of the nation. Move forward, Rivals!"],
+"08-15":["🇮🇳 Independence Day","Happy Independence Day! A celebration of freedom, salute to the heroes. Jai Hind! 🇮🇳"],
+"08-19":["🌍 World Photography Day","Every picture is a story. Capture a beautiful moment today. 📸"],
+"08-29":["🇮🇳 National Sports Day","Salute to Major Dhyan Chand. Play, win, shine!"],
+"09-05":["🇮🇳 Teachers' Day","A teacher's blessings, the light of life. Thank you to all teachers! 🙏"],
+"09-08":["🌍 International Literacy Day","Education is progress. May everyone study, may everyone grow."],
+"09-14":["🇮🇳 Hindi Day","Hindi is our identity. Happy Hindi Day!"],
+"09-15":["🇮🇳 Engineers' Day","Salute to Sir M. Visvesvaraya. Engineers build the world!"],
+"09-21":["🌍 International Day of Peace","Peace is the greatest victory. 🕊️"],
+"09-27":["🌍 World Tourism Day","Travel, see, learn — the world is very beautiful."],
+"10-01":["🌍 International Day of Older Persons","Blessings of elders, pride of the home. Respect them."],
+"10-02":["🇮🇳 Gandhi Jayanti","Salute to Mahatma Gandhi, devotee of non-violence and truth."],
+"10-04":["🌍 World Animal Day","Love animals, they too belong to this earth. 🐾"],
+"10-08":["🇮🇳 Indian Air Force Day","Salute to the guardians of the sky. Jai Hind!"],
+"10-10":["🌍 World Mental Health Day","Mental health is health too. Talk, seek help, smile."],
+"10-15":["🇮🇳 Dr. A.P.J. Abdul Kalam Jayanti","Dreams are not what you see in sleep, dreams are what do not let you sleep. Salute to Kalam sir."],
+"10-16":["🌍 World Food Day","Respect food, stop wastage."],
+"10-24":["🌍 United Nations Day","A day of world peace and cooperation."],
+"10-31":["🇮🇳 National Unity Day (Sardar Patel Jayanti)","Unity is strength. Salute to Sardar Patel."],
+"11-07":["🇮🇳 National Cancer Awareness Day","Awareness and timely testing are protection."],
+"11-11":["🇮🇳 National Education Day","The future is built through education. Salute to Maulana Azad."],
+"11-14":["🇮🇳 Children's Day","Children are the future of the nation. Happy Children's Day! 🎈"],
+"11-19":["🌍 International Men's Day","Salute to every person who stands for their family."],
+"11-26":["🇮🇳 Constitution Day","The Constitution is our pride. Respect it."],
+"12-01":["🌍 World AIDS Day","Awareness is protection. No discrimination, cooperate."],
+"12-03":["🌍 International Day of Persons with Disabilities","Every person is special. Inclusion and respect are everyone's right."],
+"12-04":["🇮🇳 Indian Navy Day","Salute to the guardians of the sea. Jai Hind!"],
+"12-07":["🇮🇳 Armed Forces Flag Day","Stand with the families of soldiers. Jai Hind!"],
+"12-10":["🌍 Human Rights Day","Every person's rights, every person's respect."],
+"12-14":["🇮🇳 National Energy Conservation Day","Save energy, save the future."],
+"12-22":["🇮🇳 National Mathematics Day","Salute to Srinivasa Ramanujan. The magic of maths is everywhere!"],
+"12-23":["🇮🇳 Farmers' Day","The farmer is the food provider. Salute to their hard work. 🌾"],
+"12-24":["🇮🇳 National Consumer Rights Day","An aware consumer is a safe consumer. Know your rights."],
+"12-25":["🎄 Christmas & Good Governance Day","Merry Christmas! 🎄 May your day be filled with peace, love and happiness. Today is also Good Governance Day — good governance, progress for all."],
+"12-31":["🎉 Last Day of the Year","Thank you to the old year, welcome to the new year! A new beginning, new dreams from tomorrow."]
 };
 /* Festivals with changing dates (2026-2027) + fixed-date festivals */
 var FESTIVALS={
-"2026-01-14":["🪁 Makar Sankranti / Pongal","Makar Sankranti ki shubhkamnayein! Patang udao, til-gud khao, meetha bolo."],
-"2026-03-03":["🎨 Holi","Holi hai! Rangon ka tyohar mubarak ho. Zindagi me khushiyon ke rang bhar jayein!"],
-"2026-03-20":["🌙 Eid-ul-Fitr","Eid Mubarak! Allah aapki zindagi me sukh, shanti aur barkat de."],
-"2026-03-26":["🙏 Ram Navami","Ram Navami ki shubhkamnayein! Bhagwan Ram ka aashirwad sada bana rahe."],
-"2026-05-27":["🌙 Eid-ul-Adha (Bakrid)","Bakrid Mubarak! Kurbaani aur daya ka tyohar aapke liye khushiyan laaye."],
-"2026-08-28":["🧵 Raksha Bandhan","Raksha Bandhan ki shubhkamnayein! Bhai-behen ka pyaar sada bana rahe."],
-"2026-09-04":["🦚 Janmashtami","Janmashtami ki shubhkamnayein! Nand ke aanand bhayo, Jai Kanhaiya Lal ki!"],
-"2026-09-14":["🐘 Ganesh Chaturthi","Ganpati Bappa Morya! Vighnaharta aapke saare vighn door karein."],
-"2026-10-20":["🏹 Dussehra / Vijayadashami","Dussehra ki shubhkamnayein! Burai par achhai ki jeet hamesha ho."],
-"2026-11-08":["🪔 Diwali / Deepavali","Diwali ki dher saari shubhkamnayein! 🪔 Roshni, khushi aur samriddhi aapke ghar aaye."],
-"2026-11-09":["🪔 Govardhan Puja","Govardhan Puja ki shubhkamnayein! Krishna ji ka aashirwad bana rahe."],
-"2026-11-10":["🪔 Bhai Dooj","Bhai Dooj ki shubhkamnayein! Bhai-behen ka rishta sada majboot rahe."],
-"2026-11-24":["🙏 Guru Nanak Jayanti","Guru Nanak Dev ji ke prakash parv ki lakh-lakh badhaiyan!"],
-"2027-01-14":["🪁 Makar Sankranti / Pongal","Makar Sankranti ki shubhkamnayein! Patang udao, meetha bolo."],
-"2027-03-10":["🌙 Eid-ul-Fitr","Eid Mubarak! Sukh, shanti aur barkat aapke saath ho."],
-"2027-03-22":["🎨 Holi","Holi hai! Rangon se bhari zindagi ki shubhkamnayein!"],
-"2027-05-17":["🌙 Eid-ul-Adha (Bakrid)","Bakrid Mubarak! Khushiyan aur barkat aapke ghar aaye."],
-"2027-08-17":["🧵 Raksha Bandhan","Raksha Bandhan ki shubhkamnayein! Bhai-behen ka pyaar bana rahe."],
-"2027-10-09":["🏹 Dussehra / Vijayadashami","Dussehra ki shubhkamnayein! Achhai ki jeet ho."],
-"2027-10-28":["🪔 Diwali / Deepavali","Diwali ki shubhkamnayein! 🪔 Roshni aur khushiyan aapke jeevan me aayein."],
-"12-25":["🎄 Christmas","Merry Christmas! 🎄 Shanti, pyaar aur khushiyan aapke saath hon."],
-"01-01":["🎉 New Year","Naye saal ki shubhkamnayein! Naye sapne, nayi jeet."],
-"02-14":["❤️ Valentine's Day","Pyaar aur dosti ka din mubarak ho!"],
-"04-13":["🌾 Baisakhi","Baisakhi diyan lakh-lakh vadhaiyan! Fasal aur khushhali ka tyohar."],
-"04-14":["🌾 Baisakhi / Vishu / Puthandu","Naye fasal saal ki shubhkamnayein! Khushhali aapke ghar aaye."],
-"08-16":["🎉 Parsi New Year / Navroz","Navroz Mubarak! Naya saal khushiyon se bhara ho."],
-"08-26":["🌸 Onam","Onam ki shubhkamnayein! Phoolon aur khushiyon ka tyohar."],
-"10-31":["🎃 Halloween","Happy Halloween! Thoda dar, bahut masti!"]
+"2026-01-14":["🪁 Makar Sankranti / Pongal","Happy Makar Sankranti! Fly kites, eat sesame-jaggery, speak sweetly."],
+"2026-03-03":["🎨 Holi","Happy Holi! Best wishes for the festival of colours. May your life fill with colours of happiness!"],
+"2026-03-20":["🌙 Eid-ul-Fitr","Eid Mubarak! May Allah bless your life with happiness, peace and prosperity."],
+"2026-03-26":["🙏 Ram Navami","Happy Ram Navami! May Lord Ram's blessings always remain."],
+"2026-05-27":["🌙 Eid-ul-Adha (Bakrid)","Bakrid Mubarak! May the festival of sacrifice and compassion bring you happiness."],
+"2026-08-28":["🧵 Raksha Bandhan","Happy Raksha Bandhan! May the love of brother and sister always remain."],
+"2026-09-04":["🦚 Janmashtami","Happy Janmashtami! Joy at Nand's home, hail Lord Krishna!"],
+"2026-09-14":["🐘 Ganesh Chaturthi","Ganpati Bappa Morya! May the remover of obstacles remove all your obstacles."],
+"2026-10-20":["🏹 Dussehra / Vijayadashami","Happy Dussehra! May good always triumph over evil."],
+"2026-11-08":["🪔 Diwali / Deepavali","Happy Diwali! 🪔 May light, happiness and prosperity come to your home."],
+"2026-11-09":["🪔 Govardhan Puja","Happy Govardhan Puja! May Lord Krishna's blessings remain."],
+"2026-11-10":["🪔 Bhai Dooj","Happy Bhai Dooj! May the bond of brother and sister always stay strong."],
+"2026-11-24":["🙏 Guru Nanak Jayanti","Many congratulations on Guru Nanak Dev ji's Prakash Parv!"],
+"2027-01-14":["🪁 Makar Sankranti / Pongal","Happy Makar Sankranti! Fly kites, speak sweetly."],
+"2027-03-10":["🌙 Eid-ul-Fitr","Eid Mubarak! May happiness, peace and prosperity be with you."],
+"2027-03-22":["🎨 Holi","Happy Holi! Best wishes for a life full of colours!"],
+"2027-05-17":["🌙 Eid-ul-Adha (Bakrid)","Bakrid Mubarak! May happiness and prosperity come to your home."],
+"2027-08-17":["🧵 Raksha Bandhan","Happy Raksha Bandhan! May the love of brother and sister remain."],
+"2027-10-09":["🏹 Dussehra / Vijayadashami","Happy Dussehra! May good triumph."],
+"2027-10-28":["🪔 Diwali / Deepavali","Happy Diwali! 🪔 May light and happiness come into your life."],
+"12-25":["🎄 Christmas","Merry Christmas! 🎄 May peace, love and happiness be with you."],
+"01-01":["🎉 New Year","Happy New Year! New dreams, new victories."],
+"02-14":["❤️ Valentine's Day","Happy day of love and friendship!"],
+"04-13":["🌾 Baisakhi","Many congratulations on Baisakhi! A festival of harvest and prosperity."],
+"04-14":["🌾 Baisakhi / Vishu / Puthandu","Happy new harvest year! May prosperity come to your home."],
+"08-16":["🎉 Parsi New Year / Navroz","Happy Navroz! May the new year be full of happiness."],
+"08-26":["🌸 Onam","Happy Onam! A festival of flowers and happiness."],
+"10-31":["🎃 Halloween","Happy Halloween! A little fear, lots of fun!"]
 };
 function pad(n){return (n<10?"0":"")+n;}
 var now=new Date();
 var ymd=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
 var md=pad(now.getMonth()+1)+"-"+pad(now.getDate());
-var todayInfo=FESTIVALS[ymd]||FESTIVALS[md]||DAYS[md]||["🌟 Aaj Ka Din Khaas Hai!","Har din ek naya mauka hai seekhne ka, badhne ka aur jeetne ka. Campus Rivals ki taraf se aapko dher saari shubhkamnayein — Build. Compete. Rise Together! 🎉"];
+var todayInfo=FESTIVALS[ymd]||FESTIVALS[md]||DAYS[md]||["🌟 Today Is Special!","Every day is a new chance to learn, grow and win. Best wishes from Campus Rivals — Build. Compete. Rise Together! 🎉"];
 var todayEl=document.getElementById("todayDay");
-if(todayEl)todayEl.textContent="Aaj: "+todayInfo[0];
+if(todayEl)todayEl.textContent="Today: "+todayInfo[0];
 var seenKey="cr-day-"+ymd,already=false;
 try{already=localStorage.getItem(seenKey)==="1";}catch(e){}
 if(!already){
@@ -3928,8 +3928,8 @@ if(!already){
  for(var i=0;i<12;i++){confetti+='<span class="confetti" style="left:'+(Math.random()*96)+'%;animation-delay:'+(Math.random()*1.2)+'s">'+emojis[i%emojis.length]+'</span>';}
  pop.innerHTML='<div class="day-card">'+confetti+
   '<div class="big-emoji">🎉</div><h2>'+todayInfo[0]+'</h2><p>'+todayInfo[1]+'</p>'+
-  '<p style="font-weight:700;color:#6c3df4">— Campus Rivals parivaar ki taraf se 🙏</p>'+
-  '<button class="btn btn-lime" id="dayPopClose" type="button" style="margin-top:10px">Dhanyavaad! 🙏</button></div>';
+  '<p style="font-weight:700;color:#6c3df4">— From the Campus Rivals family 🙏</p>'+
+  '<button class="btn btn-lime" id="dayPopClose" type="button" style="margin-top:10px">Thank you! 🙏</button></div>';
  document.body.appendChild(pop);
  function closePop(){pop.remove();try{localStorage.setItem(seenKey,"1");}catch(e){}}
  document.getElementById("dayPopClose").addEventListener("click",closePop);
@@ -4022,73 +4022,206 @@ var PAIRS=[
 ["mess & food quality","मेस और खाने की गुणवत्ता"],["concern. Summarised and routed to the mess committee for review.","से जुड़ी चिंता है। सार बनाकर समीक्षा के लिए मेस समिति को भेजा गया है।"],
 ["classroom facility","कक्षा सुविधा"],["issue. Assigned to the academic block maintenance team.","समस्या है। शैक्षणिक ब्लॉक की रखरखाव टीम को सौंपा गया है।"],
 ["Web development","वेब डेवलपमेंट"],["Open source","ओपन सोर्स"],["DSA & coding","DSA और कोडिंग"],["Design","डिज़ाइन"],
-["Thank you! 🙏","धन्यवाद! 🙏"]
+["Thank you! 🙏","धन्यवाद! 🙏"],
+["Please log in first", "पहले लॉगिन करो"],
+["The dashboard opens only after login, so every user sees only their own activity.", "डैशबोर्ड सिर्फ़ लॉगिन के बाद खुलता है, ताकि हर उपयोगकर्ता को सिर्फ़ अपनी गतिविधि दिखे।"],
+["A verified email and mobile number are required for competitions. No OTP is sent to the mobile yet — the number stays private to you and the admin.", "प्रतियोगिता के लिए सत्यापित ईमेल और मोबाइल नंबर चाहिए। मोबाइल पर अभी OTP नहीं भेजा जाता — नंबर सिर्फ़ तुम्हारे और एडमिन के लिए निजी रहेगा।"],
+["All users, complaints, coding submissions and feedback — control everything from here.", "सभी उपयोगकर्ता, शिकायतें, कोडिंग जमा और प्रतिक्रिया — सब यहीं से नियंत्रित करो।"],
+["Practice daily right here — Python, JavaScript, C, C++ and HTML are supported. First press", "रोज़ यहीं अभ्यास करो — Python, JavaScript, C, C++ और HTML समर्थित हैं। पहले दबाओ"],
+["to check the output, then check the test cases with", "चलाकर आउटपुट देखो, फिर टेस्ट केस जाँचो"],
+[", and if correct, press", ", सही हो तो दबाओ"],
+["Name", "नाम"],
+["Your name", "तुम्हारा नाम"],
+["your@email.com", "तुम्हारा@email.com"],
+["Testing mode: data stays on this device; it will save to the database after 1 January", "परीक्षण मोड: डेटा इस डिवाइस पर है; 1 जनवरी के बाद डेटाबेस में सहेजा जाएगा"],
+["Loading Python (the first load may take a little time)…", "Python लोड हो रहा है (पहली बार थोड़ा समय लगेगा)…"],
+["HTML preview is ready below — the page will look just as it opens in the browser.", "HTML पूर्वावलोकन नीचे तैयार है — पेज वैसा ही दिखेगा जैसा ब्राउज़र में खुलेगा।"],
+["(no output)", "(कोई आउटपुट नहीं)"],
+["You have been logged out.", "लॉगआउट हो गया।"],
+["Creating your account…", "तुम्हारा खाता बन रहा है…"],
+["🎉 New Year", "🎉 नया साल"],
+["Happy New Year! May this year be a year of your dreams, coding and success.", "नए साल की ढेर सारी शुभकामनाएँ! यह साल तुम्हारे सपनों, कोडिंग और सफलता का साल हो।"],
+["Youth power is the strength of the nation. Arise, awake, and stop not until the goal is reached!", "युवा शक्ति ही देश की ताकत है। उठो, जागो और लक्ष्य तक रुको मत!"],
+["Salute to our brave soldiers. We are safe because of their courage. Jai Hind!", "हमारे वीर जवानों को सलाम। उनके साहस से हम सुरक्षित हैं। जय हिंद!"],
+["'Give me blood, and I shall give you freedom.' Salute to Netaji's courage.", "'तुम मुझे खून दो, मैं तुम्हें आज़ादी दूँगा।' नेताजी के साहस को नमन।"],
+["Every daughter is a dream, every daughter is a strength. Educate daughters, help them move forward.", "हर बेटी एक सपना, हर बेटी एक शक्ति। बेटियों को पढ़ाओ, आगे बढ़ाओ।"],
+["Your vote is your right, your vote is your strength. Make democracy stronger.", "वोट तुम्हारा अधिकार, वोट तुम्हारी ताकत। लोकतंत्र को मज़बूत बनाओ।"],
+["🇮🇳 Republic Day", "🇮🇳 गणतंत्र दिवस"],
+["Happy Republic Day! Respect for the Constitution, pride in the nation. Jai Hind!", "गणतंत्र दिवस की शुभकामनाएँ! संविधान का सम्मान, देश का अभिमान। जय हिंद!"],
+["🇮🇳 Martyrs' Day", "🇮🇳 शहीद दिवस"],
+["Salute to the martyrs. Their sacrifice will always be remembered.", "शहीदों को शत-शत नमन। उनकी कुर्बानी हमेशा याद रहेगी।"],
+["Cancer can be defeated with courage and treatment. Awareness is protection.", "हिम्मत और इलाज से कैंसर को हराया जा सकता है। जागरूकता ही बचाव है।"],
+["The voice of radio, reaching every heart. A companion of music and news.", "रेडियो की आवाज़, हर दिल तक। संगीत और ख़बर का साथी।"],
+["A day of love and friendship. Tell your loved ones how special they are.", "प्यार और दोस्ती का दिन। अपनों को बताओ कि वे कितने खास हैं।"],
+["Mother tongue, language of the heart. Be proud of your language.", "माँ की भाषा, दिल की भाषा। अपनी भाषा पर गर्व करो।"],
+["Progress through science! Salute to Sir C.V. Raman. Ask questions, explore.", "विज्ञान से विकास! सर सी.वी. रमन को नमन। सवाल पूछो, खोज करो।"],
+["Salute to women's power! Salute to every woman's dreams.", "नारी शक्ति को नमन! हर महिला के सपनों को सलाम।"],
+["3.14159… The magic of maths! Solve one problem today in the name of pi.", "3.14159… गणित का जादू! आज पाई के नाम एक समस्या हल करो।"],
+["Consumer rights, everyone's safety. An aware consumer, a strong market.", "उपभोक्ता के अधिकार, सबकी सुरक्षा। जागरूक ग्राहक, मज़बूत बाज़ार।"],
+["Happiness grows when shared. Give someone a smile today! 😊", "खुशी बाँटने से बढ़ती है। आज किसी को मुस्कुराहट दो! 😊"],
+["The magic of words, the voice of the heart. Read a poem today.", "शब्दों का जादू, दिल की आवाज़। आज एक कविता ज़रूर पढ़ो।"],
+["If there is water, there is tomorrow. Save every drop, save life. 💧", "पानी है तो कल है। हर बूँद बचाओ, जीवन बचाओ। 💧"],
+["🇮🇳 Martyrs' Day (Bhagat Singh, Rajguru, Sukhdev)", "🇮🇳 शहीद दिवस (भगत सिंह, राजगुरु, सुखदेव)"],
+["Salute to the sacrifice of these brave heroes. Long live the revolution!", "इन वीरों की कुर्बानी को नमन। इंक़लाब ज़िंदाबाद!"],
+["The waves of the sea, the pride of the nation. Salute to the Navy.", "समुद्र की लहरें, देश की शान। नौसेना को सलाम।"],
+["Health is the greatest wealth. Take care of yourself and your loved ones.", "सेहत ही सबसे बड़ी दौलत है। अपना और अपनों का ध्यान रखो।"],
+["Salute to the maker of the Constitution. Be educated, be organised, keep struggling.", "संविधान निर्माता को नमन। शिक्षित बनो, संगठित रहो, संघर्ष करो।"],
+["Earth's day. Plant trees, save nature. 🌍", "धरती माँ का दिन। पेड़ लगाओ, प्रकृति बचाओ। 🌍"],
+["Books are the best friends. Start a new book today. 📚", "किताबें सबसे अच्छी दोस्त हैं। आज एक नई किताब शुरू करो। 📚"],
+["Respect for hard work, pride of the worker. Salute to every hand.", "मेहनत का सम्मान, मज़दूर का अभिमान। हर हाथ को सलाम।"],
+["May the voice of truth stay strong. Salute to press freedom.", "सच की आवाज़ बुलंद रहे। पत्रकारिता की आज़ादी को सलाम।"],
+["Progress through technology! Salute to the scientists of Pokhran.", "तकनीक से तरक्की! पोखरण के वैज्ञानिकों को नमन।"],
+["Family is the greatest strength. Spend time with your loved ones.", "परिवार ही सबसे बड़ी ताकत है। अपनों के साथ समय बिताओ।"],
+["Peace and unity are our identity.", "शांति और एकता ही हमारी पहचान है।"],
+["Save the environment, save the future. Plant a tree today. 🌱", "पर्यावरण बचाओ, भविष्य बचाओ। आज एक पेड़ ज़रूर लगाओ। 🌱"],
+["The ocean is the basis of life. Keep it clean. 🌊", "समुद्र जीवन का आधार है। उसे साफ़ रखो। 🌊"],
+["Blood donation is a great donation. Your blood can save someone's life.", "रक्तदान, महादान। तुम्हारा खून किसी की ज़िंदगी बचा सकता है।"],
+["Do yoga, stay healthy. May mind and body both find peace.", "योग करो, स्वस्थ रहो। मन और शरीर दोनों को शांति मिले।"],
+["Sportsmanship, the spirit of victory. Play and move forward!", "खेल भावना, जीत का जज़्बा। खेलो और आगे बढ़ो!"],
+["Thank you to doctors — you save lives.", "डॉक्टरों को धन्यवाद — आप ज़िंदगियाँ बचाते हैं।"],
+["A balanced family, a happy future.", "संतुलित परिवार, सुखी भविष्य।"],
+["Salute to the symbol of peace and justice.", "शांति और न्याय के प्रतीक को नमन।"],
+["Salute to the heroes of Kargil. Jai Hind!", "कारगिल के वीरों को सलाम। जय हिंद!"],
+["Protecting nature is protecting ourselves.", "प्रकृति की रक्षा, हमारी रक्षा।"],
+["Handwoven clothes, India's identity. Salute to weavers.", "हाथ के बने कपड़े, भारत की पहचान। बुनकरों को सलाम।"],
+["Dreams of the youth, future of the nation. Move forward, Rivals!", "युवाओं के सपने, देश का भविष्य। आगे बढ़ो Rivals!"],
+["🇮🇳 Independence Day", "🇮🇳 स्वतंत्रता दिवस"],
+["Happy Independence Day! A celebration of freedom, salute to the heroes. Jai Hind! 🇮🇳", "स्वतंत्रता दिवस की शुभकामनाएँ! आज़ादी का जश्न, वीरों को नमन। जय हिंद! 🇮🇳"],
+["Every picture is a story. Capture a beautiful moment today. 📸", "हर तस्वीर एक कहानी। आज एक खूबसूरत पल कैद करो। 📸"],
+["Salute to Major Dhyan Chand. Play, win, shine!", "मेजर ध्यानचंद को नमन। खेलो, जीतो, चमको!"],
+["A teacher's blessings, the light of life. Thank you to all teachers! 🙏", "गुरु का आशीर्वाद, जीवन का प्रकाश। सभी शिक्षकों को धन्यवाद! 🙏"],
+["Education is progress. May everyone study, may everyone grow.", "पढ़ाई ही प्रगति है। हर कोई पढ़े, हर कोई बढ़े।"],
+["🇮🇳 Hindi Day", "🇮🇳 हिंदी दिवस"],
+["Hindi is our identity. Happy Hindi Day!", "हिंदी हमारी पहचान है। हिंदी दिवस की शुभकामनाएँ!"],
+["Salute to Sir M. Visvesvaraya. Engineers build the world!", "सर एम. विश्वेश्वरैया को नमन। इंजीनियर दुनिया बनाते हैं!"],
+["Peace is the greatest victory. 🕊️", "शांति ही सबसे बड़ी जीत है। 🕊️"],
+["Travel, see, learn — the world is very beautiful.", "घूमो, देखो, सीखो — दुनिया बहुत खूबसूरत है।"],
+["Blessings of elders, pride of the home. Respect them.", "बुज़ुर्गों का आशीर्वाद, घर की शान। उनका सम्मान करो।"],
+["Salute to Mahatma Gandhi, devotee of non-violence and truth.", "अहिंसा और सत्य के पुजारी महात्मा गांधी को नमन।"],
+["Love animals, they too belong to this earth. 🐾", "जानवरों से प्यार करो, वे भी इस धरती के हैं। 🐾"],
+["Salute to the guardians of the sky. Jai Hind!", "आकाश के रक्षकों को सलाम। जय हिंद!"],
+["Mental health is health too. Talk, seek help, smile.", "मन की सेहत भी सेहत है। बात करो, मदद लो, मुस्कुराओ।"],
+["Dreams are not what you see in sleep, dreams are what do not let you sleep. Salute to Kalam sir.", "सपने वो नहीं जो नींद में आएँ, सपने वो हैं जो नींद न आने दें। कलाम सर को नमन।"],
+["Respect food, stop wastage.", "अन्न का सम्मान करो, बर्बादी रोको।"],
+["A day of world peace and cooperation.", "विश्व शांति और सहयोग का दिन।"],
+["Unity is strength. Salute to Sardar Patel.", "एकता ही ताकत है। सरदार पटेल को नमन।"],
+["Awareness and timely testing are protection.", "जागरूकता और समय पर जाँच ही बचाव है।"],
+["The future is built through education. Salute to Maulana Azad.", "शिक्षा से ही भविष्य बनता है। मौलाना आज़ाद को नमन।"],
+["🇮🇳 Children's Day", "🇮🇳 बाल दिवस"],
+["Children are the future of the nation. Happy Children's Day! 🎈", "बच्चे देश का भविष्य हैं। बाल दिवस की शुभकामनाएँ! 🎈"],
+["Salute to every person who stands for their family.", "हर उस इंसान को सलाम जो परिवार के लिए खड़ा है।"],
+["🇮🇳 Constitution Day", "🇮🇳 संविधान दिवस"],
+["The Constitution is our pride. Respect it.", "संविधान हमारी शान है। उसका सम्मान करो।"],
+["Awareness is protection. No discrimination, cooperate.", "जागरूकता ही बचाव है। भेदभाव नहीं, सहयोग करो।"],
+["Every person is special. Inclusion and respect are everyone's right.", "हर इंसान खास है। समावेश और सम्मान सबका अधिकार है।"],
+["Salute to the guardians of the sea. Jai Hind!", "समुद्र के रक्षकों को सलाम। जय हिंद!"],
+["Stand with the families of soldiers. Jai Hind!", "सैनिकों के परिवारों के साथ खड़े हो। जय हिंद!"],
+["Every person's rights, every person's respect.", "हर इंसान के अधिकार, हर इंसान का सम्मान।"],
+["Save energy, save the future.", "ऊर्जा बचाओ, भविष्य बचाओ।"],
+["Salute to Srinivasa Ramanujan. The magic of maths is everywhere!", "श्रीनिवास रामानुजन को नमन। गणित का जादू हर जगह है!"],
+["🇮🇳 Farmers' Day", "🇮🇳 किसान दिवस"],
+["The farmer is the food provider. Salute to their hard work. 🌾", "किसान ही अन्नदाता है। उनकी मेहनत को सलाम। 🌾"],
+["An aware consumer is a safe consumer. Know your rights.", "जागरूक उपभोक्ता, सुरक्षित उपभोक्ता। अपने अधिकार जानो।"],
+["Merry Christmas! 🎄 May your day be filled with peace, love and happiness. Today is also Good Governance Day — good governance, progress for all.", "क्रिसमस की शुभकामनाएँ! 🎄 तुम्हारा दिन शांति, प्रेम और खुशियों से भरा हो। आज सुशासन दिवस भी है — अच्छा शासन, सबका विकास।"],
+["🎉 Last Day of the Year", "🎉 साल का आखिरी दिन"],
+["Thank you to the old year, welcome to the new year! A new beginning, new dreams from tomorrow.", "पुराने साल को धन्यवाद, नए साल का स्वागत! कल से नई शुरुआत, नए सपने।"],
+["Happy Makar Sankranti! Fly kites, eat sesame-jaggery, speak sweetly.", "मकर संक्रांति की शुभकामनाएँ! पतंग उड़ाओ, तिल-गुड़ खाओ, मीठा बोलो।"],
+["Happy Holi! Best wishes for the festival of colours. May your life fill with colours of happiness!", "होली है! रंगों का त्योहार मुबारक हो। ज़िंदगी में खुशियों के रंग भर जाएँ!"],
+["Eid Mubarak! May Allah bless your life with happiness, peace and prosperity.", "ईद मुबारक! अल्लाह आपकी ज़िंदगी में सुख, शांति और बरकत दे।"],
+["Happy Ram Navami! May Lord Ram's blessings always remain.", "राम नवमी की शुभकामनाएँ! भगवान राम का आशीर्वाद सदा बना रहे।"],
+["Bakrid Mubarak! May the festival of sacrifice and compassion bring you happiness.", "बकरीद मुबारक! कुर्बानी और दया का त्योहार आपके लिए खुशियाँ लाए।"],
+["Happy Raksha Bandhan! May the love of brother and sister always remain.", "रक्षा बंधन की शुभकामनाएँ! भाई-बहन का प्यार सदा बना रहे।"],
+["Happy Janmashtami! Joy at Nand's home, hail Lord Krishna!", "जन्माष्टमी की शुभकामनाएँ! नंद के आनंद भयो, जय कन्हैया लाल की!"],
+["Ganpati Bappa Morya! May the remover of obstacles remove all your obstacles.", "गणपति बप्पा मोरया! विघ्नहर्ता आपके सारे विघ्न दूर करें।"],
+["Happy Dussehra! May good always triumph over evil.", "दशहरा की शुभकामनाएँ! बुराई पर अच्छाई की जीत हमेशा हो।"],
+["Happy Diwali! 🪔 May light, happiness and prosperity come to your home.", "दीवाली की ढेर सारी शुभकामनाएँ! 🪔 रोशनी, खुशी और समृद्धि आपके घर आए।"],
+["Happy Govardhan Puja! May Lord Krishna's blessings remain.", "गोवर्धन पूजा की शुभकामनाएँ! कृष्ण जी का आशीर्वाद बना रहे।"],
+["Happy Bhai Dooj! May the bond of brother and sister always stay strong.", "भाई दूज की शुभकामनाएँ! भाई-बहन का रिश्ता सदा मज़बूत रहे।"],
+["Many congratulations on Guru Nanak Dev ji's Prakash Parv!", "गुरु नानक देव जी के प्रकाश पर्व की लाख-लाख बधाइयाँ!"],
+["Happy Makar Sankranti! Fly kites, speak sweetly.", "मकर संक्रांति की शुभकामनाएँ! पतंग उड़ाओ, मीठा बोलो।"],
+["Eid Mubarak! May happiness, peace and prosperity be with you.", "ईद मुबारक! सुख, शांति और बरकत आपके साथ हो।"],
+["Happy Holi! Best wishes for a life full of colours!", "होली है! रंगों से भरी ज़िंदगी की शुभकामनाएँ!"],
+["Bakrid Mubarak! May happiness and prosperity come to your home.", "बकरीद मुबारक! खुशियाँ और बरकत आपके घर आए।"],
+["Happy Raksha Bandhan! May the love of brother and sister remain.", "रक्षा बंधन की शुभकामनाएँ! भाई-बहन का प्यार बना रहे।"],
+["Happy Dussehra! May good triumph.", "दशहरा की शुभकामनाएँ! अच्छाई की जीत हो।"],
+["Happy Diwali! 🪔 May light and happiness come into your life.", "दीवाली की शुभकामनाएँ! 🪔 रोशनी और खुशियाँ आपके जीवन में आएँ।"],
+["Merry Christmas! 🎄 May peace, love and happiness be with you.", "क्रिसमस की शुभकामनाएँ! 🎄 शांति, प्यार और खुशियाँ आपके साथ हों।"],
+["Happy New Year! New dreams, new victories.", "नए साल की शुभकामनाएँ! नए सपने, नई जीत।"],
+["Happy day of love and friendship!", "प्यार और दोस्ती का दिन मुबारक हो!"],
+["Many congratulations on Baisakhi! A festival of harvest and prosperity.", "बैसाखी की लाख-लाख बधाइयाँ! फ़सल और खुशहाली का त्योहार।"],
+["Happy new harvest year! May prosperity come to your home.", "नए फ़सल साल की शुभकामनाएँ! खुशहाली आपके घर आए।"],
+["Happy Navroz! May the new year be full of happiness.", "नवरोज़ मुबारक! नया साल खुशियों से भरा हो।"],
+["Happy Onam! A festival of flowers and happiness.", "ओणम की शुभकामनाएँ! फूलों और खुशियों का त्योहार।"],
+["Happy Halloween! A little fear, lots of fun!", "हैलोवीन की शुभकामनाएँ! थोड़ा डर, बहुत मस्ती!"],
+["🌟 Today Is Special!", "🌟 आज का दिन खास है!"],
+["Every day is a new chance to learn, grow and win. Best wishes from Campus Rivals — Build. Compete. Rise Together! 🎉", "हर दिन सीखने, बढ़ने और जीतने का नया अवसर है। Campus Rivals की ओर से ढेर सारी शुभकामनाएँ — बनाओ। मुकाबला करो। साथ मिलकर आगे बढ़ो! 🎉"],
+["Today:", "आज:"]
 ];
 var ALIASES={
-"Register tab se account banao, phir kabhi bhi Login tab se andar aao.":["Create an account from the Register tab, then log in anytime from the Login tab.","पंजीकरण टैब से खाता बनाओ, फिर कभी भी लॉगिन टैब से प्रवेश करो।"],
-"Login karo":["Log in","लॉगिन करो"],"Register karo":["Register","पंजीकरण करो"],
-"Account nahi hai?":["Don't have an account?","खाता नहीं है?"],"Pehle se account hai?":["Already have an account?","पहले से खाता है?"],
-"Daily practice yahin karo — Python (Pyodide, browser me chalta hai) aur JavaScript dono supported hain. Pehle":["Practice daily right here — Python, JavaScript, C, C++ and HTML are supported. First","रोज़ यहीं अभ्यास करो — Python, JavaScript, C, C++ और HTML समर्थित हैं। पहले"],
-"karke output dekho, phir":["check the output, then","चलाकर आउटपुट देखो, फिर"],
-"se hidden-style test cases check karo, sahi ho to":["check the test cases, and if correct,","से टेस्ट केस जाँचो, सही हो तो"],
-"kar do.":["submit it.","जमा कर दो।"],
-"Free Practice (apna code)":["Free Practice (your own code)","मुक्त अभ्यास (अपना कोड)"],
-"Input (har line me ek input)":["Input (one input per line)","इनपुट (हर पंक्ति में एक इनपुट)"],
-"Output yahan dikhega…":["Output will appear here…","आउटपुट यहाँ दिखेगा…"],
-"Baatein karo, sudhaar lao.":["Talk to us, bring improvement.","बात करो, सुधार लाओ।"],
-"Website, CampusFix AI ya events — jo bhi mann me hai batao. Tumhara feedback hi Campus Rivals ko better banayega.":["Website, CampusFix AI or events — tell us whatever is on your mind. Your feedback will make Campus Rivals better.","वेबसाइट, CampusFix AI या कार्यक्रम — जो भी मन में है बताओ। तुम्हारी प्रतिक्रिया ही Campus Rivals को बेहतर बनाएगी।"],
-"💬 Feedback bhejo":["💬 Send Feedback","💬 प्रतिक्रिया भेजो"],"Naam":["Name","नाम"],
-"★★★★★ Bahut badhiya":["★★★★★ Excellent","★★★★★ बहुत बढ़िया"],"★★★★ Achha":["★★★★ Good","★★★★ अच्छा"],
-"★★★ Theek hai":["★★★ Okay","★★★ ठीक है"],"★★ Sudhaar chahiye":["★★ Needs improvement","★★ सुधार चाहिए"],"★ Bahut sudhaar chahiye":["★ Needs a lot of improvement","★ बहुत सुधार चाहिए"],
-"Feedback Submit Karo":["Submit Feedback","प्रतिक्रिया जमा करो"],
+"Create an account from the Register tab, then log in anytime from the Login tab.":["Create an account from the Register tab, then log in anytime from the Login tab.","पंजीकरण टैब से खाता बनाओ, फिर कभी भी लॉगिन टैब से प्रवेश करो।"],
+"Log in":["Log in","लॉगिन करो"],"Register":["Register","पंजीकरण करो"],
+"Don't have an account?":["Don't have an account?","खाता नहीं है?"],"Already have an account?":["Already have an account?","पहले से खाता है?"],
+"Practice daily right here — Python, JavaScript, C, C++ and HTML are supported. First":["Practice daily right here — Python, JavaScript, C, C++ and HTML are supported. First","रोज़ यहीं अभ्यास करो — Python, JavaScript, C, C++ और HTML समर्थित हैं। पहले"],
+"check the output, then":["check the output, then","चलाकर आउटपुट देखो, फिर"],
+"check the test cases, and if correct,":["check the test cases, and if correct,","से टेस्ट केस जाँचो, सही हो तो"],
+"submit it.":["submit it.","जमा कर दो।"],
+"Free Practice (your own code)":["Free Practice (your own code)","मुक्त अभ्यास (अपना कोड)"],
+"Input (one input per line)":["Input (one input per line)","इनपुट (हर पंक्ति में एक इनपुट)"],
+"Output will appear here…":["Output will appear here…","आउटपुट यहाँ दिखेगा…"],
+"Talk to us, bring improvement.":["Talk to us, bring improvement.","बात करो, सुधार लाओ।"],
+"Website, CampusFix AI or events — tell us whatever is on your mind. Your feedback will make Campus Rivals better.":["Website, CampusFix AI or events — tell us whatever is on your mind. Your feedback will make Campus Rivals better.","वेबसाइट, CampusFix AI या कार्यक्रम — जो भी मन में है बताओ। तुम्हारी प्रतिक्रिया ही Campus Rivals को बेहतर बनाएगी।"],
+"💬 Send Feedback":["💬 Send Feedback","💬 प्रतिक्रिया भेजो"],"Name":["Name","नाम"],
+"★★★★★ Excellent":["★★★★★ Excellent","★★★★★ बहुत बढ़िया"],"★★★★ Good":["★★★★ Good","★★★★ अच्छा"],
+"★★★ Okay":["★★★ Okay","★★★ ठीक है"],"★★ Needs improvement":["★★ Needs improvement","★★ सुधार चाहिए"],"★ Needs a lot of improvement":["★ Needs a lot of improvement","★ बहुत सुधार चाहिए"],
+"Submit Feedback":["Submit Feedback","प्रतिक्रिया जमा करो"],
 "📩 Contact — Campus Rivals":["📩 Contact — Campus Rivals","📩 संपर्क — Campus Rivals"],
-"Sabse pehle aur primary email yahi hai — koi bhi sawaal, partnership, college pilot ya event ke liye yahin mail karo:":["This is our first and primary email — mail here for any question, partnership, college pilot or event:","सबसे पहला और मुख्य ईमेल यही है — किसी भी सवाल, साझेदारी, कॉलेज पायलट या कार्यक्रम के लिए यहीं मेल करो:"],
-"Email Karo":["Email Us","ईमेल करो"],
+"This is our first and primary email — mail here for any question, partnership, college pilot or event:":["This is our first and primary email — mail here for any question, partnership, college pilot or event:","सबसे पहला और मुख्य ईमेल यही है — किसी भी सवाल, साझेदारी, कॉलेज पायलट या कार्यक्रम के लिए यहीं मेल करो:"],
+"Email Us":["Email Us","ईमेल करो"],
 "CampusFix AI • Events • Coding help — Hindi / English":["CampusFix AI • Events • Coding help — Hindi / English","CampusFix AI • कार्यक्रम • कोडिंग सहायता — हिंदी / अंग्रेज़ी"],
 "e.g. aarav@gmail.com":["e.g. aarav@gmail.com","उदाहरण: aarav@gmail.com"],
 "e.g. Aarav Singh":["e.g. Aarav Singh","उदाहरण: Aarav Singh"],
-"Kam se kam 6 characters":["At least 6 characters","कम से कम 6 अक्षर"],
+"At least 6 characters":["At least 6 characters","कम से कम 6 अक्षर"],
 "e.g. Your college, B.Tech CSE 1st year":["e.g. Your college, B.Tech CSE 1st year","उदाहरण: आपका कॉलेज, B.Tech CSE प्रथम वर्ष"],
 "e.g. Python, HTML/CSS, Figma":["e.g. Python, HTML/CSS, Figma","उदाहरण: Python, HTML/CSS, Figma"],
-"Problem chuno":["Choose a problem","समस्या चुनो"],"Language chuno":["Choose language","भाषा चुनो"],
-"Tumhara naam":["Your name","तुम्हारा नाम"],"tumhara@email.com":["your@email.com","तुम्हारा@email.com"],
-"Apna feedback likho…":["Write your feedback…","अपनी प्रतिक्रिया लिखो…"],
-"AI Assistant kholo":["Open AI Assistant","AI सहायक खोलो"],
-"Kuch bhi puchho... / Ask anything...":["Ask anything...","कुछ भी पूछो..."],
-"Do numbers input lo aur unka sum print karo. Example Input: 5, 7 → Output: 12":["Take two numbers as input and print their sum. Example Input: 5, 7 → Output: 12","दो संख्याएँ इनपुट लो और उनका योग छापो। उदाहरण इनपुट: 5, 7 → आउटपुट: 12"],
-"Ek number input lo. Even ho to 'Even', odd ho to 'Odd' print karo. Example: 4 → Even":["Take one number as input. Print 'Even' if it is even and 'Odd' if it is odd. Example: 4 → Even","एक संख्या इनपुट लो। सम हो तो 'Even', विषम हो तो 'Odd' छापो। उदाहरण: 4 → Even"],
-"Ek string input lo aur use ulta karke print karo. Example: campus → supmac":["Take a string as input and print it reversed. Example: campus → supmac","एक स्ट्रिंग इनपुट लो और उसे उल्टा करके छापो। उदाहरण: campus → supmac"],
-"Apna koi bhi code likho, Run karke output dekho. Test cases sirf upar wale problems ke liye hain.":["Write any code and run it to see the output or preview. Test cases are only for the problems above.","कोई भी कोड लिखो और चलाकर आउटपुट या पूर्वावलोकन देखो। टेस्ट केस केवल ऊपर वाली समस्याओं के लिए हैं।"],
-"Complaint kaise karun?":["How do I file a complaint?","शिकायत कैसे करूँ?"],
-"Complaint track kaise karun?":["How do I track a complaint?","शिकायत कैसे ट्रैक करूँ?"],
-"Campus Rivals join karna hai":["I want to join Campus Rivals","Campus Rivals से जुड़ना है"],
-"Python error aa raha hai":["I am getting a Python error","Python में त्रुटि आ रही है"],
-"Hackathon kab hoga?":["When will the hackathon happen?","हैकाथॉन कब होगा?"],
-"🌟 Aaj Ka Din Khaas Hai!":["🌟 Today Is Special!","🌟 आज का दिन खास है!"],
-"Har din ek naya mauka hai seekhne ka, badhne ka aur jeetne ka. Campus Rivals ki taraf se aapko dher saari shubhkamnayein — Build. Compete. Rise Together! 🎉":["Every day is a new chance to learn, grow and win. Best wishes from Campus Rivals — Build. Compete. Rise Together! 🎉","हर दिन सीखने, बढ़ने और जीतने का नया अवसर है। Campus Rivals की ओर से ढेर सारी शुभकामनाएँ — बनाओ। मुकाबला करो। साथ मिलकर आगे बढ़ो! 🎉"],
-"— Campus Rivals parivaar ki taraf se 🙏":["— From the Campus Rivals family 🙏","— Campus Rivals परिवार की ओर से 🙏"],
-"Dhanyavaad! 🙏":["Thank you! 🙏","धन्यवाद! 🙏"],
+"Choose a problem":["Choose a problem","समस्या चुनो"],"Choose language":["Choose language","भाषा चुनो"],
+"Your name":["Your name","तुम्हारा नाम"],"your@email.com":["your@email.com","तुम्हारा@email.com"],
+"Write your feedback…":["Write your feedback…","अपनी प्रतिक्रिया लिखो…"],
+"Open AI Assistant":["Open AI Assistant","AI सहायक खोलो"],
+"Ask anything...":["Ask anything...","कुछ भी पूछो..."],
+"Take two numbers as input and print their sum. Example Input: 5, 7 → Output: 12":["Take two numbers as input and print their sum. Example Input: 5, 7 → Output: 12","दो संख्याएँ इनपुट लो और उनका योग छापो। उदाहरण इनपुट: 5, 7 → आउटपुट: 12"],
+"Take one number as input. Print 'Even' if it is even and 'Odd' if it is odd. Example: 4 → Even":["Take one number as input. Print 'Even' if it is even and 'Odd' if it is odd. Example: 4 → Even","एक संख्या इनपुट लो। सम हो तो 'Even', विषम हो तो 'Odd' छापो। उदाहरण: 4 → Even"],
+"Take a string as input and print it reversed. Example: campus → supmac":["Take a string as input and print it reversed. Example: campus → supmac","एक स्ट्रिंग इनपुट लो और उसे उल्टा करके छापो। उदाहरण: campus → supmac"],
+"Write any code and run it to see the output or preview. Test cases are only for the problems above.":["Write any code and run it to see the output or preview. Test cases are only for the problems above.","कोई भी कोड लिखो और चलाकर आउटपुट या पूर्वावलोकन देखो। टेस्ट केस केवल ऊपर वाली समस्याओं के लिए हैं।"],
+"How do I file a complaint?":["How do I file a complaint?","शिकायत कैसे करूँ?"],
+"How do I track a complaint?":["How do I track a complaint?","शिकायत कैसे ट्रैक करूँ?"],
+"I want to join Campus Rivals":["I want to join Campus Rivals","Campus Rivals से जुड़ना है"],
+"I am getting a Python error":["I am getting a Python error","Python में त्रुटि आ रही है"],
+"When will the hackathon happen?":["When will the hackathon happen?","हैकाथॉन कब होगा?"],
+"🌟 Today Is Special!":["🌟 Today Is Special!","🌟 आज का दिन खास है!"],
+"Every day is a new chance to learn, grow and win. Best wishes from Campus Rivals — Build. Compete. Rise Together! 🎉":["Every day is a new chance to learn, grow and win. Best wishes from Campus Rivals — Build. Compete. Rise Together! 🎉","हर दिन सीखने, बढ़ने और जीतने का नया अवसर है। Campus Rivals की ओर से ढेर सारी शुभकामनाएँ — बनाओ। मुकाबला करो। साथ मिलकर आगे बढ़ो! 🎉"],
+"— From the Campus Rivals family 🙏":["— From the Campus Rivals family 🙏","— Campus Rivals परिवार की ओर से 🙏"],
+"Thank you! 🙏":["Thank you! 🙏","धन्यवाद! 🙏"],
 "🇮🇳 National Consumer Rights Day":["🇮🇳 National Consumer Rights Day","🇮🇳 राष्ट्रीय उपभोक्ता अधिकार दिवस"],
-"Jagruk upbhokta, surakshit upbhokta. Apne adhikar jaano.":["An aware consumer is a safe consumer. Know your rights.","जागरूक उपभोक्ता, सुरक्षित उपभोक्ता। अपने अधिकार जानो।"],
+"An aware consumer is a safe consumer. Know your rights.":["An aware consumer is a safe consumer. Know your rights.","जागरूक उपभोक्ता, सुरक्षित उपभोक्ता। अपने अधिकार जानो।"],
 "🎄 Christmas & Good Governance Day":["🎄 Christmas & Good Governance Day","🎄 क्रिसमस और सुशासन दिवस"],
-"Merry Christmas! 🎄 Shanti, pyaar aur khushiyon se bhara din ho. Aaj Good Governance Day bhi hai — achha shasan, sabka vikas.":["Merry Christmas! 🎄 May your day be filled with peace, love and happiness. Today is also Good Governance Day — good governance, progress for all.","क्रिसमस की शुभकामनाएँ! 🎄 तुम्हारा दिन शांति, प्रेम और खुशियों से भरा हो। आज सुशासन दिवस भी है — अच्छा शासन, सबका विकास।"]
+"Merry Christmas! 🎄 May your day be filled with peace, love and happiness. Today is also Good Governance Day — good governance, progress for all.":["Merry Christmas! 🎄 May your day be filled with peace, love and happiness. Today is also Good Governance Day — good governance, progress for all.","क्रिसमस की शुभकामनाएँ! 🎄 तुम्हारा दिन शांति, प्रेम और खुशियों से भरा हो। आज सुशासन दिवस भी है — अच्छा शासन, सबका विकास।"]
 ,
-"Python browser me Pyodide se chalta hai — pehli baar load hone me thoda time lagega.":["Python runs in your browser with Pyodide — the first load may take a little time.","Python ब्राउज़र में Pyodide से चलता है — पहली बार लोड होने में थोड़ा समय लगेगा।"],
-"JavaScript browser me turant chalta hai.":["JavaScript runs instantly in your browser.","JavaScript ब्राउज़र में तुरंत चलता है।"],
-"C editor note: Browser me C direct compile nahi hota. Code likho, Download karo, phir laptop/online compiler me gcc se chalao: gcc main.c -o main && ./main":["C editor note: C does not compile directly in the browser. Write your code, download it, then run it with gcc on a laptop/online compiler: gcc main.c -o main && ./main","C एडिटर नोट: ब्राउज़र में C सीधे compile नहीं होता। कोड लिखो, डाउनलोड करो, फिर लैपटॉप/ऑनलाइन compiler में gcc से चलाओ: gcc main.c -o main && ./main"],
-"C++ editor note: Browser me C++ direct compile nahi hota. Code likho, Download karo, phir laptop/online compiler me g++ se chalao: g++ main.cpp -o main && ./main":["C++ editor note: C++ does not compile directly in the browser. Write your code, download it, then run it with g++ on a laptop/online compiler: g++ main.cpp -o main && ./main","C++ एडिटर नोट: ब्राउज़र में C++ सीधे compile नहीं होता। कोड लिखो, डाउनलोड करो, फिर लैपटॉप/ऑनलाइन compiler में g++ से चलाओ: g++ main.cpp -o main && ./main"],
-"HTML preview: Run dabate hi tumhara page neeche live preview me dikhega.":["HTML preview: press Run and your page will appear in the live preview below.","HTML पूर्वावलोकन: चलाओ दबाते ही तुम्हारा पेज नीचे लाइव पूर्वावलोकन में दिखेगा।"],
-"HTML ke test cases nahi hote — Run dabakar live preview dekho, phir Submit kar do.":["HTML has no test cases — press Run to see the live preview, then submit.","HTML के टेस्ट केस नहीं होते — चलाओ दबाकर लाइव पूर्वावलोकन देखो, फिर जमा कर दो।"],
-"C/C++ test browser me compile nahi hota — code Download karke gcc/g++ ya online compiler me test karo, phir Submit kar do.":["C/C++ tests do not compile in the browser — download the code, test it with gcc/g++ or an online compiler, then submit.","C/C++ टेस्ट ब्राउज़र में compile नहीं होता — कोड डाउनलोड करके gcc/g++ या ऑनलाइन compiler में टेस्ट करो, फिर जमा कर दो।"],
+"Python runs in your browser with Pyodide — the first load may take a little time.":["Python runs in your browser with Pyodide — the first load may take a little time.","Python ब्राउज़र में Pyodide से चलता है — पहली बार लोड होने में थोड़ा समय लगेगा।"],
+"JavaScript runs instantly in your browser.":["JavaScript runs instantly in your browser.","JavaScript ब्राउज़र में तुरंत चलता है।"],
+"C editor note: C does not compile directly in the browser. Write your code, download it, then run it with gcc on a laptop/online compiler: gcc main.c -o main && ./main":["C editor note: C does not compile directly in the browser. Write your code, download it, then run it with gcc on a laptop/online compiler: gcc main.c -o main && ./main","C एडिटर नोट: ब्राउज़र में C सीधे compile नहीं होता। कोड लिखो, डाउनलोड करो, फिर लैपटॉप/ऑनलाइन compiler में gcc से चलाओ: gcc main.c -o main && ./main"],
+"C++ editor note: C++ does not compile directly in the browser. Write your code, download it, then run it with g++ on a laptop/online compiler: g++ main.cpp -o main && ./main":["C++ editor note: C++ does not compile directly in the browser. Write your code, download it, then run it with g++ on a laptop/online compiler: g++ main.cpp -o main && ./main","C++ एडिटर नोट: ब्राउज़र में C++ सीधे compile नहीं होता। कोड लिखो, डाउनलोड करो, फिर लैपटॉप/ऑनलाइन compiler में g++ से चलाओ: g++ main.cpp -o main && ./main"],
+"HTML preview: press Run and your page will appear in the live preview below.":["HTML preview: press Run and your page will appear in the live preview below.","HTML पूर्वावलोकन: चलाओ दबाते ही तुम्हारा पेज नीचे लाइव पूर्वावलोकन में दिखेगा।"],
+"HTML has no test cases — press Run to see the live preview, then submit.":["HTML has no test cases — press Run to see the live preview, then submit.","HTML के टेस्ट केस नहीं होते — चलाओ दबाकर लाइव पूर्वावलोकन देखो, फिर जमा कर दो।"],
+"C/C++ tests do not compile in the browser — download the code, test it with gcc/g++ or an online compiler, then submit.":["C/C++ tests do not compile in the browser — download the code, test it with gcc/g++ or an online compiler, then submit.","C/C++ टेस्ट ब्राउज़र में compile नहीं होता — कोड डाउनलोड करके gcc/g++ या ऑनलाइन compiler में टेस्ट करो, फिर जमा कर दो।"],
 "Preview mode":["Preview mode","पूर्वावलोकन मोड"],"Editor mode":["Editor mode","एडिटर मोड"],
-"Free Practice me test cases nahi hain — upar se problem chuno.":["Free Practice has no test cases — choose a problem above.","मुक्त अभ्यास में टेस्ट केस नहीं हैं — ऊपर से समस्या चुनो।"],
-"🎉 Saare test cases pass! Ab Submit kar do.":["🎉 All test cases passed! Now submit.","🎉 सभी टेस्ट केस पास! अब जमा कर दो।"],
-"Kuch test fail hue — code theek karke phir Test karo.":["Some tests failed — fix the code and test again.","कुछ टेस्ट असफल हुए — कोड ठीक करके फिर टेस्ट करो।"],
-"Pehle apna feedback message likho.":["Please write your feedback message first.","पहले अपनी प्रतिक्रिया लिखो।"],
-"Bhej raha hai…":["Sending…","भेजा जा रहा है…"],
-"✅ Dhanyavaad! Tumhara feedback mil gaya. 🎉":["✅ Thank you! Your feedback has been received. 🎉","✅ धन्यवाद! तुम्हारी प्रतिक्रिया मिल गई। 🎉"],
-"✅ Code submit ho gaya! Badhaai ho Rival! 🎉":["✅ Code submitted! Congratulations, Rival! 🎉","✅ कोड जमा हो गया! बधाई हो Rival! 🎉"],
-"Submit ho raha hai…":["Submitting…","जमा किया जा रहा है…"]
+"Free Practice has no test cases — choose a problem above.":["Free Practice has no test cases — choose a problem above.","मुक्त अभ्यास में टेस्ट केस नहीं हैं — ऊपर से समस्या चुनो।"],
+"🎉 All test cases passed! Now submit.":["🎉 All test cases passed! Now submit.","🎉 सभी टेस्ट केस पास! अब जमा कर दो।"],
+"Some tests failed — fix the code and test again.":["Some tests failed — fix the code and test again.","कुछ टेस्ट असफल हुए — कोड ठीक करके फिर टेस्ट करो।"],
+"Please write your feedback message first.":["Please write your feedback message first.","पहले अपनी प्रतिक्रिया लिखो।"],
+"Sending…":["Sending…","भेजा जा रहा है…"],
+"✅ Thank you! Your feedback has been received. 🎉":["✅ Thank you! Your feedback has been received. 🎉","✅ धन्यवाद! तुम्हारी प्रतिक्रिया मिल गई। 🎉"],
+"✅ Code submitted! Congratulations, Rival! 🎉":["✅ Code submitted! Congratulations, Rival! 🎉","✅ कोड जमा हो गया! बधाई हो Rival! 🎉"],
+"Submitting…":["Submitting…","जमा किया जा रहा है…"]
 };
 var EN_TO_HI={}, HI_TO_EN={};
 PAIRS.forEach(function(pair){ EN_TO_HI[pair[0]]=pair[1]; HI_TO_EN[pair[1]]=pair[0]; });
@@ -4122,23 +4255,20 @@ function translateCoreRaw(core){
   if(lang==="hi" && EN_TO_HI[core]) return EN_TO_HI[core];
   if(lang==="en" && HI_TO_EN[core]) return HI_TO_EN[core];
   var m;
-  if((m=core.match(/^Aaj: (.+)$/)) && lang==="en") return "Today: "+translateCore(m[1]);
   if((m=core.match(/^आज: (.+)$/)) && lang==="hi") return "आज: "+translateCore(m[1]);
   if((m=core.match(/^Today: (.+)$/)) && lang==="hi") return "आज: "+translateCore(m[1]);
   if((m=core.match(/^Score: (\d+)\/(\d+)$/))) return (lang==="hi"?"अंक: ":"Score: ")+m[1]+"/"+m[2];
-  if((m=core.match(/^Test (\d+): Input \[(.*)\] → Expected: (.*) \| Tumhara: (.*)$/)) && lang==="en")
-    return "Test "+m[1]+": Input ["+m[2]+"] → Expected: "+m[3]+" | Yours: "+m[4];
   if((m=core.match(/^Test (\d+): Input \[(.*)\] → Expected: (.*) \| Yours: (.*)$/)) && lang==="hi")
     return "टेस्ट "+m[1]+": इनपुट ["+m[2]+"] → अपेक्षित: "+m[3]+" | तुम्हारा: "+m[4];
-  if((m=core.match(/^Login ho gaya: (.+) — Welcome to Campus Rivals!$/)))
+  if((m=core.match(/^Logged in: (.+) — Welcome to Campus Rivals!$/)))
     return lang==="hi" ? "लॉगिन हो गया: "+m[1]+" — Campus Rivals में स्वागत है!" : "Logged in: "+m[1]+" — Welcome to Campus Rivals!";
-  if((m=core.match(/^Badhaai ho (.+)! Account ban gaya aur tum Campus Rivals ke member ban gaye\. \/ Welcome to Campus Rivals!$/)))
-    return lang==="hi" ? "बधाई हो "+m[1]+"! खाता बन गया और तुम Campus Rivals के सदस्य बन गए।" : "Congratulations "+m[1]+"! Your account is ready and you are now a Campus Rivals member.";
-  if((m=core.match(/^✅ Submit ho gaya! Score: (\d+)\/(\d+) — Badhaai ho Rival! 🎉$/)))
+  if((m=core.match(/^Welcome (.+)! Your account is ready\.$/)))
+    return lang==="hi" ? "स्वागत है "+m[1]+"! तुम्हारा खाता बन गया है।" : "Welcome "+m[1]+"! Your account is ready.";
+  if((m=core.match(/^✅ Submitted! Score: (\d+)\/(\d+) — Congratulations, Rival! 🎉$/)))
     return lang==="hi" ? "✅ जमा हो गया! अंक: "+m[1]+"/"+m[2]+" — बधाई हो Rival! 🎉" : "✅ Submitted! Score: "+m[1]+"/"+m[2]+" — Congratulations, Rival! 🎉";
-  if((m=core.match(/^✅ Submit save ho gaya is device par\. Score: (\d+)\/(\d+)\. Review ke liye code (.+) par bhi bhej sakte ho\.$/)))
+  if((m=core.match(/^✅ Submission saved on this device\. Score: (\d+)\/(\d+)\. You can also email the code to (.+) for review\.$/)))
     return lang==="hi" ? "✅ इस डिवाइस पर जमा सहेजा गया। अंक: "+m[1]+"/"+m[2]+"। समीक्षा के लिए कोड "+m[3]+" पर भी भेज सकते हो।" : "✅ Submission saved on this device. Score: "+m[1]+"/"+m[2]+". You can also email the code to "+m[3]+" for review.";
-  if((m=core.match(/^✅ Code is device par save ho gaya\. Review ke liye code (.+) par bhi bhej sakte ho\.$/)))
+  if((m=core.match(/^✅ Code saved on this device\. You can also email it to (.+) for review\.$/)))
     return lang==="hi" ? "✅ कोड इस डिवाइस पर सहेजा गया। समीक्षा के लिए कोड "+m[1]+" पर भी भेज सकते हो।" : "✅ Code saved on this device. You can also email it to "+m[1]+" for review.";
   return core;
 }
@@ -4191,13 +4321,13 @@ function applyAttrEntry(entry){
   if(entry.el.getAttribute(entry.attr)!==next) entry.el.setAttribute(entry.attr,next);
 }
 var OUTPUT_STATES={
-  "Output yahan dikhega…":["Output will appear here…","आउटपुट यहाँ दिखेगा…"],
+  "Output will appear here…":["Output will appear here…","आउटपुट यहाँ दिखेगा…"],
   "Output will appear here…":["Output will appear here…","आउटपुट यहाँ दिखेगा…"],
   "आउटपुट यहाँ दिखेगा…":["Output will appear here…","आउटपुट यहाँ दिखेगा…"],
-  "Chal raha hai…":["Running…","चल रहा है…"],
+  "Running…":["Running…","चल रहा है…"],
   "Running…":["Running…","चल रहा है…"],
   "चल रहा है…":["Running…","चल रहा है…"],
-  "Test cases chal rahe hain…":["Running test cases…","टेस्ट केस चल रहे हैं…"],
+  "Running test cases…":["Running test cases…","टेस्ट केस चल रहे हैं…"],
   "Running test cases…":["Running test cases…","टेस्ट केस चल रहे हैं…"],
   "टेस्ट केस चल रहे हैं…":["Running test cases…","टेस्ट केस चल रहे हैं…"]
 };
