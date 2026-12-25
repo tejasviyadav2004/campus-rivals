@@ -37,7 +37,19 @@ pre,code,table{max-width:100%}
 pre{overflow-x:auto}
 </style>
 
-<style id="cf-perf-css">:root{--shadow:0 3px 12px rgba(60,40,140,.06)}body.perf-hidden *{animation-play-state:paused!important}.complaint{content-visibility:auto;contain-intrinsic-size:auto 190px}@media(max-width:560px){header.top,nav.bottom{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}header.top{background:rgba(244,242,251,.97)}nav.bottom{background:rgba(255,255,255,.98)}#crchat-panel{box-shadow:0 10px 28px rgba(0,0,0,.22)!important}#crchat-btn{box-shadow:0 5px 14px rgba(37,99,235,.35)!important}}@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}html{scroll-behavior:auto!important}}</style>
+<style id="cf-perf-css">/* desktop lag hard-optimize */
+:root{--shadow:0 2px 8px rgba(60,40,140,.06)}
+*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+header.top{background:rgba(244,242,251,.98)!important}
+nav.bottom{background:rgba(255,255,255,.98)!important}
+body.perf-hidden *{animation-play-state:paused!important}
+.complaint,.card,section{content-visibility:auto;contain-intrinsic-size:auto 500px}
+#crchat-panel{box-shadow:0 8px 24px rgba(0,0,0,.2)!important}
+#crchat-btn{box-shadow:0 4px 12px rgba(37,99,235,.35)!important}
+*{transition-duration:.12s!important}
+html{scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
 </head>
 <body>
 <header class=top>
