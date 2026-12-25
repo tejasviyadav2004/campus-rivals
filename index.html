@@ -907,9 +907,9 @@ body.cr-app{scroll-padding-top:172px}
             <button class="btn btn-lime" id="loginBtn" type="button" style="flex:1">Login karo</button>
             <button class="btn btn-ghost" id="logoutBtn" type="button" style="display:none">Logout</button>
           </div>
-          <button class="btn btn-ghost" id="emailOtpBtn" type="button" style="width:100%;margin-top:10px">📧 Email OTP / Login link bhejo (Free)</button>
+          <button class="btn btn-ghost" id="emailOtpBtn" type="button" style="width:100%;margin-top:10px">📧 Send Email OTP / Login link (Free)</button>
           <p class="auth-switch">Account nahi hai? <button type="button" data-auth-switch="register">Register karo</button></p>
-          <p class="auth-note" id="loginMailNote">Password login par koi email nahi aata. Ya upar Email OTP / Login link dabao — hum free me ek secure login link email karenge (numeric code nahi, link par tap karte hi login). Mobile OTP abhi nahi hai; wo baad me aayega.</p>
+          <p class="auth-note" id="loginMailNote">Password login sends no email. Or tap Email OTP / Login link above — we will email a secure free login link (no numeric code; tap the link to log in). Mobile OTP is not available yet.</p>
         </div>
 
         <div class="auth-panel" id="panelRegister">
@@ -1654,7 +1654,7 @@ body.cr-app{scroll-padding-top:172px}
     };
     if(!crDb){ try{localStorage.setItem("cr-hackathon-live",next?"1":"0");}catch(e){} done("local","offline"); return; }
     crDb.collection("settings").doc("competitions").set({
-      hackathonLive:next, updatedBy:"campusrivals.official@gmail.com", updatedAtISO:new Date().toISOString()
+      hackathonLive:next, updatedBy:(dashUser&&dashUser.email)||"campusrivals.official@gmail.com", updatedAtISO:new Date().toISOString()
     },{merge:true}).then(function(){
       try{localStorage.removeItem("cr-hackathon-live");}catch(e){} done("firestore","");
     }).catch(function(e){
@@ -2376,7 +2376,7 @@ body.cr-app{scroll-padding-top:172px}
           demoLink:h.demoLink||"",createdAtISO:h.createdAtISO||""};
       }),
       leaderboard:s.board.map(function(u){return {rank:u.rank,name:u.name,points:u.points};}),
-      createdBy:"campusrivals.official@gmail.com",createdAtISO:new Date().toISOString()
+      createdBy:(dashUser&&dashUser.email)||"campusrivals.official@gmail.com",createdAtISO:new Date().toISOString()
     };
     var archiveJob=dbx?dbx.collection("hackathon_archives").add(summary)
       .then(function(){return "saved";}).catch(function(e){return "failed:" + ((e&&e.code)||"denied");})
@@ -2388,7 +2388,7 @@ body.cr-app{scroll-padding-top:172px}
         crDeleteCollection("presence")
       ]).then(function(results){
         var offJob=dbx?dbx.collection("settings").doc("competitions").set(
-          {hackathonLive:false,updatedBy:"campusrivals.official@gmail.com",updatedAtISO:new Date().toISOString()},
+          {hackathonLive:false,updatedBy:(dashUser&&dashUser.email)||"campusrivals.official@gmail.com",updatedAtISO:new Date().toISOString()},
           {merge:true}).then(function(){return "firestore";}).catch(function(){return "local";})
           :Promise.resolve("local");
         return offJob.then(function(offSource){
@@ -3748,7 +3748,7 @@ var PAIRS=[
 ["Fill the card","कार्ड भरो"],["Your name, college and interests — takes 20 seconds.","तुम्हारा नाम, कॉलेज और रुचियाँ — सिर्फ़ 20 सेकंड लगेंगे।"],
 ["Register / Login","पंजीकरण / लॉगिन"],["You are in","तुम शामिल हो गए"],["We will reach out before the next sprint. That is it — you are in the arena.","अगले स्प्रिंट से पहले हम संपर्क करेंगे। बस इतना ही — तुम मैदान में शामिल हो गए।"],
 ["Login","लॉगिन"],["Register","पंजीकरण"],
-["Password login par koi email nahi aata. Ya upar Email OTP / Login link dabao — hum free me ek secure login link email karenge (numeric code nahi, link par tap karte hi login). Mobile OTP abhi nahi hai; wo baad me aayega.","पासवर्ड लॉगिन पर कोई ईमेल नहीं आता। या ऊपर Email OTP / Login link दबाओ — हम मुफ़्त में एक सुरक्षित लॉगिन लिंक ईमेल करेंगे (numeric code नहीं, लिंक पर क्लिक करते ही लॉगिन)। मोबाइल OTP अभी नहीं है; वो बाद में आएगा।"],["📧 Email OTP / Login link bhejo (Free)","📧 Email OTP / Login link भेजो (मुफ़्त)"],
+["Password login sends no email. Or tap Email OTP / Login link above — we will email a secure free login link (no numeric code; tap the link to log in). Mobile OTP is not available yet.","पासवर्ड लॉगिन पर कोई ईमेल नहीं आता। या ऊपर Email OTP / Login link दबाओ — हम मुफ़्त में एक सुरक्षित लॉगिन लिंक ईमेल करेंगे (numeric code नहीं, लिंक पर क्लिक करते ही लॉगिन)। मोबाइल OTP अभी नहीं है; वो बाद में आएगा।"],["📧 Send Email OTP / Login link (Free)","📧 Email OTP / Login link भेजो (मुफ़्त)"],
 ["After you register, we will send a verification email to your address. Please open it and tap the link — check your Inbox and Spam folder.","पंजीकरण के बाद हम तुम्हारे पते पर सत्यापन ईमेल भेजेंगे। उसे खोलकर लिंक पर क्लिक करो — Inbox और Spam फ़ोल्डर जाँचो।"],
 ["Resend verification email","सत्यापन ईमेल फिर भेजो"],["Close","बंद करो"],["Email","ईमेल"],["Password","पासवर्ड"],["Logout","लॉगआउट"],["Forgot password?","पासवर्ड भूल गए?"],
 ["Your name","तुम्हारा नाम"],["College & branch","कॉलेज और ब्रांच"],["Skills (optional)","कौशल (वैकल्पिक)"],["I want to…","मैं चाहता/चाहती हूँ…"],
