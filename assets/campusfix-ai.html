@@ -231,7 +231,7 @@ pre{overflow-x:auto}
 <div id=adminGateForm>
 <div class=field>
 <label for="adminEmail" data-i18n=adminEmailLabel>Admin email</label>
-<input id=adminEmail type=email inputmode="email" autocomplete="email" value="karma143love@gmail.com" data-i18n-ph=adminEmailPh placeholder="karma143love@gmail.com">
+<input id=adminEmail type=email inputmode="email" autocomplete="email" value="campusrivals.official@gmail.com" data-i18n-ph=adminEmailPh placeholder="campusrivals.official@gmail.com">
 </div>
 <button class="btn btn-violet" id=adminSendLinkBtn onclick="sendAdminSignInLink()" data-i18n=adminSendLink>📧 Send Email OTP / Login link</button>
 </div>
@@ -380,7 +380,7 @@ pre{overflow-x:auto}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
 var $=function(id){return document.getElementById(id)},$$=function(q){return document.querySelectorAll(q)};
-var FIREBASE_CONFIG={apiKey:"AIzaSyAKR2-9HugU-fAGqfoDRoyDDMHHjTWq_KY",authDomain:"campusfix-ai-1e3c7.firebaseapp.com",projectId:"campusfix-ai-1e3c7",storageBucket:"campusfix-ai-1e3c7.firebasestorage.app",messagingSenderId:"436869119054",appId:"1:436869119054:web:33611d9abac563cd15171f"};var db=null,cloudReady=false;try{if(window.firebase){firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();}}catch(e){db=null;} var ADMIN_EMAIL='karma143love@gmail.com';var adminUser=null,adminAuthReady=false;function adminAuth(){try{return (window.firebase&&firebase.auth)?firebase.auth():null;}catch(e){return null;}}function isAdminUser(u){return!!(u&&u.email&&u.email.toLowerCase()===ADMIN_EMAIL);}
+var FIREBASE_CONFIG={apiKey:"AIzaSyAKR2-9HugU-fAGqfoDRoyDDMHHjTWq_KY",authDomain:"campusfix-ai-1e3c7.firebaseapp.com",projectId:"campusfix-ai-1e3c7",storageBucket:"campusfix-ai-1e3c7.firebasestorage.app",messagingSenderId:"436869119054",appId:"1:436869119054:web:33611d9abac563cd15171f"};var db=null,cloudReady=false;try{if(window.firebase){firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();}}catch(e){db=null;} var ADMIN_EMAIL='campusrivals.official@gmail.com';var SUPER_ADMIN_EMAILS=['campusrivals.official@gmail.com','karma143love@gmail.com'];var adminUser=null,adminAuthReady=false;function adminAuth(){try{return (window.firebase&&firebase.auth)?firebase.auth():null;}catch(e){return null;}}function isAdminUser(u){return!!(u&&u.email&&SUPER_ADMIN_EMAILS.indexOf(u.email.toLowerCase())>=0);}
 /* ===== Multi-college admin ===== */
 var colleges=[],collegesLoaded=false,collegesCloud=false,editingCollegeCode='',editingLoaded=false,adminCollegeFilter='ALL';
 var COLLEGES_KEY='campusfix_colleges_v1';
