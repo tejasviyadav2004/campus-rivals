@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net wss://firestore.googleapis.com; frame-src 'self' blob: data:; worker-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net https://www.google.com https://recaptcha.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net wss://firestore.googleapis.com https://www.google.com https://recaptcha.google.com https://firebaseappcheck.googleapis.com; frame-src 'self' blob: data: https://www.google.com https://recaptcha.google.com; worker-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -1270,6 +1270,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
 <script id="cr-testing-mode-guard">
 (function(){
   var CUTOFF = Date.parse('2026-12-31T18:30:00Z'); /* 1 Jan 2027, 00:00 IST */
@@ -1475,7 +1476,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
   /* member registration -> Firestore 'members' collection */
   var FIREBASE_CONFIG={apiKey:"AIzaSyAKR2-9HugU-fAGqfoDRoyDDMHHjTWq_KY",authDomain:"campusfix-ai-1e3c7.firebaseapp.com",projectId:"campusfix-ai-1e3c7",storageBucket:"campusfix-ai-1e3c7.firebasestorage.app",messagingSenderId:"436869119054",appId:"1:436869119054:web:33611d9abac563cd15171f"};
   var crDb = null;
-  try { if (window.firebase) { firebase.initializeApp(FIREBASE_CONFIG); crDb = firebase.firestore(); } } catch(e) { crDb = null; }
+  try { if (window.firebase) { firebase.initializeApp(FIREBASE_CONFIG); try{if(firebase.appCheck&&firebase.appCheck.ReCaptchaEnterpriseProvider){firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider('6LfbmVAuAAAAAOA3qGgkhANLvlDzxeD5JMDpkAUz'),true);}}catch(acErr){try{console.warn('App Check unavailable; continuing without it.',acErr&&acErr.code);}catch(e){}} crDb = firebase.firestore(); } } catch(e) { crDb = null; }
   function joinMsg(ok, text){
     joinStatus.style.display = "block";
     joinStatus.style.color = ok ? "var(--lime-ink)" : "#c0392b";
