@@ -12,6 +12,9 @@
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="dns-prefetch" href="https://firestore.googleapis.com">
 <link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com">
+<script>/* theme: saved choice, else system (current default) */
+(function(){try{var t=localStorage.getItem("cr-theme");if(t!=="light"&&t!=="dark"){t=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","light");}})();
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -560,11 +563,39 @@ img{content-visibility:auto}
 html{scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
+<style id="cr-theme-css">/* Dark / Light toggle */
+html[data-theme="light"]{color-scheme:light;--bg:#f4f5f7;--surface:#ffffff;--surface-2:#eceef3;--ink:#10131f;--muted:#565d72;--line:#dde1ea;--lime:#b7e62e;--lime-ink:#3f6100;--violet:#6c3df4;--violet-soft:#efe9ff;--band:#0d1020;--band-2:#161b31;--band-ink:#eef1f8;--band-muted:#a7aec4}
+html[data-theme="dark"]{color-scheme:dark;--bg:#0a0d17;--surface:#131829;--surface-2:#1a2036;--ink:#eef1f8;--muted:#a7aec4;--line:#262e4a;--lime:#c6f24e;--lime-ink:#c6f24e;--violet:#9a7bff;--violet-soft:#241b47;--band:#070912;--band-2:#11162a;--band-ink:#eef1f8;--band-muted:#a7aec4}
+/* hardcoded-light surfaces stay readable in dark */
+html[data-theme="dark"] .day-card{background:var(--surface);color:var(--ink)}
+html[data-theme="dark"] .day-card p{color:var(--muted)}
+html[data-theme="dark"] .verify-banner{background:#2a2103;border-color:#8a6d1f;color:#ffe9a8}
+html[data-theme="dark"] .dash-del{background:#3a1418;color:#ff9aa2}
+html[data-theme="dark"] #crchat-panel{background:var(--surface);color:var(--ink)}
+html[data-theme="dark"] #crchat-msgs,html[data-theme="dark"] #crchat-chips{background:var(--bg)}
+html[data-theme="dark"] .crchat-bot{background:var(--surface-2);color:var(--ink)}
+html[data-theme="dark"] #crchat-form{background:var(--surface);border-top-color:var(--line)}
+html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.theme-toggle{display:inline-flex;align-items:center;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px;flex:none}
+.theme-toggle button{border:0;background:transparent;color:var(--muted);min-height:29px;padding:4px 12px;border-radius:999px;font-weight:800;font-size:13.5px;line-height:1;white-space:nowrap}
+.theme-toggle button.on{background:var(--lime);color:#141a05}
+.theme-toggle button:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+/* language buttons readable on the bar in both themes */
+.lang-toggle{background:var(--surface-2);border-color:var(--line)}
+.lang-toggle button{color:var(--muted)}
+.lang-toggle button.on{background:var(--lime);color:#141a05}
+.lang-label{color:var(--muted);opacity:1}
+@media(max-width:640px){.lang-label{display:none}.lang-bar-inner{gap:8px;justify-content:space-between}.theme-toggle button,.lang-toggle button{padding:4px 10px;font-size:12.5px}}
+</style>
 </head>
 <body>
 
 <div class="lang-bar" aria-label="Language / भाषा">
   <div class="wrap lang-bar-inner">
+    <div class="theme-toggle" role="group" aria-label="Theme / थीम">
+      <button type="button" id="themeLightBtn" data-theme-btn="light" aria-pressed="false">☀️ Light</button>
+      <button type="button" id="themeDarkBtn" data-theme-btn="dark" aria-pressed="false">🌙 Dark</button>
+    </div>
     <span class="lang-label">🌐 Language / भाषा</span>
     <div class="lang-toggle" role="group" aria-label="Choose language / भाषा चुनें">
       <button type="button" id="langEnBtn" class="on" data-lang="en" aria-pressed="true">English</button>
@@ -4402,6 +4433,24 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </style>
 <script id=cr-auth-fix-js>
 document.addEventListener('click',function(e){var t=e.target;if(t&&t.closest&&t.closest('.auth-modal input')){t.removeAttribute('readonly');t.disabled=false;t.focus();}},true);
+</script>
+<script>/* Dark / Light toggle — choice saved on this device */
+(function(){
+  function apply(t,save){
+    document.documentElement.setAttribute("data-theme",t);
+    var meta=document.querySelector('meta[name="color-scheme"]'); if(meta) meta.setAttribute("content",t);
+    document.querySelectorAll("[data-theme-btn]").forEach(function(b){
+      var on=b.getAttribute("data-theme-btn")===t;
+      b.classList.toggle("on",on); b.setAttribute("aria-pressed",on?"true":"false");
+    });
+    if(save){ try{localStorage.setItem("cr-theme",t);}catch(e){} }
+  }
+  var cur=document.documentElement.getAttribute("data-theme")==="dark"?"dark":"light";
+  apply(cur,false);
+  document.querySelectorAll("[data-theme-btn]").forEach(function(b){
+    b.addEventListener("click",function(){ apply(b.getAttribute("data-theme-btn"),true); });
+  });
+})();
 </script>
 </body>
 </html>
