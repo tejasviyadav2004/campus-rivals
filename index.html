@@ -926,6 +926,9 @@ html{scroll-behavior:auto!important}
             <label for="loginEmail">Email</label>
             <input id="loginEmail" type="email" placeholder="e.g. aarav@gmail.com" autocomplete="email">
           </div>
+          <p class="auth-note" style="margin:4px 0 8px;font-weight:700">Step 1 — Verify Email</p>
+          <button class="btn btn-ghost" id="emailOtpBtn" type="button" style="width:100%">📧 Verify Email</button>
+          <p class="auth-note" style="margin:14px 0 8px;font-weight:700">Step 2 — Log in</p>
           <div class="field">
             <label for="loginPassword">Password</label>
             <input id="loginPassword" type="password" placeholder="Your password" autocomplete="current-password">
@@ -935,9 +938,8 @@ html{scroll-behavior:auto!important}
             <button class="btn btn-lime" id="loginBtn" type="button" style="flex:1">Login karo</button>
             <button class="btn btn-ghost" id="logoutBtn" type="button" style="display:none">Logout</button>
           </div>
-          <button class="btn btn-ghost" id="emailOtpBtn" type="button" style="width:100%;margin-top:10px">📧 Send Email OTP / Login link (Free)</button>
           <p class="auth-switch">Account nahi hai? <button type="button" data-auth-switch="register">Register karo</button></p>
-          <p class="auth-note" id="loginMailNote">Password login sends no email. Or tap Email OTP / Login link above — we will email a secure free login link (no numeric code; tap the link to log in). Mobile OTP is not available yet.</p>
+          <p class="auth-note" id="loginMailNote">Step 1: tap Verify Email — Email check karo, link tap karke verify karo. Step 2: password se Log in karo. Numeric OTP code nahi aayega; secure link hi verify karega.</p>
         </div>
 
         <div class="auth-panel" id="panelRegister">
@@ -1617,7 +1619,7 @@ html{scroll-behavior:auto!important}
     if (!crAuth || !crAuth.isSignInWithEmailLink || !crAuth.isSignInWithEmailLink(location.href)) return false;
     var email = "";
     try { email = localStorage.getItem(EMAIL_OTP_KEY) || localStorage.getItem("campusfix_admin_email") || ""; } catch(e) {}
-    if (!email) email = window.prompt(authText("Confirm your email to finish Email OTP login:", "Email OTP login pura karne ke liye apna email confirm karo:")) || "";
+    if (!email) email = window.prompt(authText("Confirm your email to finish verification:", "Verification pura karne ke liye apna email confirm karo:")) || "";
     email = String(email).trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       joinMsg(false, authText("Please enter a valid email address to finish login.", "Login pura karne ke liye sahi email dalo."));
@@ -1625,16 +1627,16 @@ html{scroll-behavior:auto!important}
       return true;
     }
     window.__crJustLoggedIn = true;
-    joinMsg(true, authText("Email OTP link checking… logging you in.", "Email OTP link check ho raha hai… login ho raha hai."));
+    joinMsg(true, authText("Verification link checking… logging you in.", "Verification link check ho raha hai… login ho raha hai."));
     crAuth.signInWithEmailLink(email, location.href).then(function(){
       try { localStorage.removeItem(EMAIL_OTP_KEY); localStorage.removeItem("campusfix_admin_email"); } catch(e) {}
       try { history.replaceState({}, document.title, location.pathname + "#dashboard"); } catch(e) {}
-      joinMsg(true, authText("✅ Email OTP login ho gaya: " + email, "✅ Email OTP login ho gaya: " + email));
+      joinMsg(true, authText("✅ Email verify ho gaya, login ho gaya: " + email, "✅ Email verify ho gaya, login ho gaya: " + email));
     }).catch(function(e){
       console.warn("Email OTP login failed", e && e.code);
       var code = (e && e.code) || "";
       joinMsg(false, (code === "auth/invalid-action-code" || code === "auth/expired-action-code")
-        ? authText("That Email OTP login link is invalid or expired. Please request a fresh link.", "Ye Email OTP login link galat hai ya expire ho gaya hai. Naya link mangao.")
+        ? authText("That verification link is invalid or expired. Please tap Verify Email again.", "Ye Email OTP login link galat hai ya expire ho gaya hai. Naya link mangao.")
         : authErrorMessage(e));
       if (typeof openAuth === "function") openAuth("login");
     });
@@ -1643,16 +1645,16 @@ html{scroll-behavior:auto!important}
   var emailOtpBtn = document.getElementById("emailOtpBtn");
   if (emailOtpBtn) emailOtpBtn.addEventListener("click", function(){
     var email = document.getElementById("loginEmail").value.trim().toLowerCase();
-    if (!email) { joinMsg(false, authText("Enter your email above, then tap Email OTP / Login link.", "Upar apna email dalo, phir Email OTP / Login link dabao.")); document.getElementById("loginEmail").focus(); return; }
+    if (!email) { joinMsg(false, authText("Enter your email above, then tap Verify Email.", "Upar apna email dalo, phir Verify Email dabao.")); document.getElementById("loginEmail").focus(); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { joinMsg(false, authText("Please enter a valid email address.", "Sahi email pata dalo.")); return; }
-    if (!crAuth || !crAuth.sendSignInLinkToEmail) { joinMsg(false, authText("Email OTP login could not connect right now. Please try again shortly.", "Email OTP login abhi jud nahi paya. Thodi der baad try karo.")); return; }
+    if (!crAuth || !crAuth.sendSignInLinkToEmail) { joinMsg(false, authText("Email verification could not connect right now. Please try again shortly.", "Email verification abhi jud nahi paya. Thodi der baad try karo.")); return; }
     emailOtpBtn.disabled = true;
-    joinMsg(true, authText("Sending free Email OTP login link…", "Free Email OTP login link bheja ja raha hai…"));
+    joinMsg(true, authText("Sending verification email…", "Verification email bheja ja raha hai…"));
     crAuth.sendSignInLinkToEmail(email, emailOtpSettings()).then(function(){
       try { localStorage.setItem(EMAIL_OTP_KEY, email); } catch(e) {}
       emailOtpBtn.disabled = false;
-      joinMsg(true, authText("📧 Email OTP login link sent to " + email + " — open your Inbox/Spam and tap the link on this device to log in. It is free; no numeric code is needed.",
-                             "📧 Email OTP login link " + email + " par bhej diya gaya hai — Inbox/Spam kholkar isi device par link tap karo, login ho jayega. Ye free hai; numeric code ki zaroorat nahi."));
+      joinMsg(true, authText("📧 Email check karo, link tap karke verify karo — verification link sent to " + email + " — open your Inbox/Spam and tap the link on this device. After verify, Step 2: Log in. No numeric OTP code is needed.",
+                             "📧 Email check karo, link tap karke verify karo — verification link " + email + " par bhej diya gaya hai — Inbox/Spam kholkar isi device par link tap karo. Verify ke baad Step 2: Log in karo. Numeric OTP code ki zaroorat nahi."));
     }).catch(function(e){
       emailOtpBtn.disabled = false; console.warn("Email OTP send failed", e && e.code);
       var code = (e && e.code) || "";
@@ -3958,7 +3960,7 @@ var PAIRS=[
 ["Fill the card","कार्ड भरो"],["Your name, college and interests — takes 20 seconds.","तुम्हारा नाम, कॉलेज और रुचियाँ — सिर्फ़ 20 सेकंड लगेंगे।"],
 ["Register / Login","पंजीकरण / लॉगिन"],["You are in","तुम शामिल हो गए"],["We will reach out before the next sprint. That is it — you are in the arena.","अगले स्प्रिंट से पहले हम संपर्क करेंगे। बस इतना ही — तुम मैदान में शामिल हो गए।"],
 ["Login","लॉगिन"],["Register","पंजीकरण"],
-["Password login sends no email. Or tap Email OTP / Login link above — we will email a secure free login link (no numeric code; tap the link to log in). Mobile OTP is not available yet.","पासवर्ड लॉगिन पर कोई ईमेल नहीं आता। या ऊपर Email OTP / Login link दबाओ — हम मुफ़्त में एक सुरक्षित लॉगिन लिंक ईमेल करेंगे (numeric code नहीं, लिंक पर क्लिक करते ही लॉगिन)। मोबाइल OTP अभी नहीं है; वो बाद में आएगा।"],["📧 Send Email OTP / Login link (Free)","📧 Email OTP / Login link भेजो (मुफ़्त)"],
+["Step 1: tap Verify Email — Email check karo, link tap karke verify karo. Step 2: password se Log in karo. Numeric OTP code nahi aayega; secure link hi verify karega.","Step 1: Email Verify करो दबाओ — Email check karo, link tap karke verify karo. Step 2: password se Log in karo. Numeric OTP code nahi aayega; secure link hi verify karega."],["📧 Verify Email","📧 Email Verify करो"],["Step 1 — Verify Email","Step 1 — Email Verify करो"],["Step 2 — Log in","Step 2 — Log in करो"],
 ["After you register, we will send a verification email to your address. Please open it and tap the link — check your Inbox and Spam folder.","पंजीकरण के बाद हम तुम्हारे पते पर सत्यापन ईमेल भेजेंगे। उसे खोलकर लिंक पर क्लिक करो — Inbox और Spam फ़ोल्डर जाँचो।"],
 ["Resend verification email","सत्यापन ईमेल फिर भेजो"],["Close","बंद करो"],["Email","ईमेल"],["Password","पासवर्ड"],["Logout","लॉगआउट"],["Forgot password?","पासवर्ड भूल गए?"],
 ["Your name","तुम्हारा नाम"],["College & branch","कॉलेज और ब्रांच"],["Skills (optional)","कौशल (वैकल्पिक)"],["I want to…","मैं चाहता/चाहती हूँ…"],
