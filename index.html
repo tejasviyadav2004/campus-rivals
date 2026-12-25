@@ -522,7 +522,7 @@ pre{overflow-x:auto}
 </style>
 
 <style id="cr-topnav-css">
-/* top post-login dashboard nav: admin first, sticky, compact, scrollable pills */
+/* top post-login dashboard nav: Dashboard first, sticky, compact, scrollable pills */
 body.cr-app #appShell{top:39px;z-index:55}
 .app-shell-in{gap:8px 14px;padding-top:9px;padding-bottom:9px}
 .app-shell-brand{min-width:0;flex:1 1 240px;gap:9px}
@@ -623,12 +623,12 @@ html{scroll-behavior:auto!important}
       </div>
     </div>
     <nav class="app-nav" aria-label="App navigation">
-      <a href="#dashAdmin" id="appNavAdmin" style="display:none">Admin control</a>
       <a href="#dashboard" id="appNavDashboard">Dashboard</a>
+      <a href="#dashAdmin" id="appNavAdmin" style="display:none">Admin Control</a>
+      <a href="#hackathons" id="appNavHackathons">Hackathon</a>
+      <a href="#leaderboard" id="appNavLeaderboard">Leaderboard</a>
       <a href="#coding" id="appNavCoding">Coding Arena</a>
       <a href="assets/campusfix-ai.html" id="appNavCampusFix">CampusFix AI</a>
-      <a href="#hackathons" id="appNavHackathons">Hackathons</a>
-      <a href="#leaderboard" id="appNavLeaderboard">Leaderboard</a>
       <a href="#feedback" id="appNavFeedback">Feedback</a>
       <button type="button" class="app-logout" id="appLogout">Logout</button>
     </nav>
@@ -2169,10 +2169,11 @@ html{scroll-behavior:auto!important}
   }
   function crRenderExtra(){
     var user=crU();
-    /* Admin nav first + Admin Control at top */
+    /* Nav order: Dashboard, Admin Control, Hackathon, Leaderboard, Coding Arena, CampusFix AI, Feedback */
     var adminNav=document.getElementById("appNavAdmin")||document.getElementById("cfAppAdmin");
-    if(adminNav&&adminNav.parentNode&&crAdminX()){
-      adminNav.parentNode.insertBefore(adminNav,adminNav.parentNode.firstChild);
+    var dashNav=document.getElementById("appNavDashboard");
+    if(adminNav&&adminNav.parentNode&&dashNav&&dashNav.parentNode===adminNav.parentNode){
+      adminNav.parentNode.insertBefore(adminNav,dashNav.nextSibling);
     }
     var dashContent=document.getElementById("dashContent"),adminBox=document.getElementById("dashAdmin");
     if(dashContent&&adminBox&&crAdminX()&&dashContent.firstChild!==adminBox){
@@ -3177,10 +3178,10 @@ function dashMyHackApps(){
     document.getElementById("appEmail").textContent = email;
     document.getElementById("appNavDashboard").textContent = dashT("Dashboard", "डैशबोर्ड");
     document.getElementById("appNavCoding").textContent = dashT("Coding Arena", "कोडिंग एरीना");
-    document.getElementById("appNavHackathons").textContent = dashT("Hackathons", "हैकाथॉन");
+    document.getElementById("appNavHackathons").textContent = dashT("Hackathon", "हैकाथॉन");
     document.getElementById("appNavLeaderboard").textContent = dashT("Leaderboard", "लीडरबोर्ड");
     document.getElementById("appNavFeedback").textContent = dashT("Feedback", "प्रतिक्रिया");
-    document.getElementById("appNavAdmin").textContent = dashT("Admin control", "एडमिन नियंत्रण");
+    document.getElementById("appNavAdmin").textContent = dashT("Admin Control", "एडमिन नियंत्रण");
     document.getElementById("appNavAdmin").style.display = admin ? "" : "none";
     document.getElementById("appLogout").textContent = dashT("Logout", "लॉगआउट");
   }
@@ -4376,7 +4377,7 @@ function init(){
   var nav=navEl();if(!nav)return;
   if(document.querySelector('.app-nav')){
     fromHash();
-    if(!location.hash){var adm=document.getElementById('appNavAdmin');setActive(adm&&adm.style.display!=='none'&&document.body.classList.contains('cr-admin')?'appNavAdmin':'appNavDashboard');}
+    if(!location.hash){setActive('appNavDashboard');}
     if('IntersectionObserver' in window){
       var spy=new IntersectionObserver(function(entries){entries.forEach(function(en){if(en.isIntersecting&&document.body.classList.contains('cr-app')){var id=indexMap['#'+en.target.id];if(id)setActive(id);}});},{rootMargin:'-180px 0px -55% 0px'});
       ['dashAdmin','dashboard','coding','hackathons','leaderboard','feedback'].forEach(function(id){var el=document.getElementById(id);if(el)spy.observe(el);});
