@@ -593,7 +593,7 @@ function prefillCollegeCode(){try{var q=new URLSearchParams(window.location.sear
 function renderCollegeWelcome(){var box=$('collegeWelcome');if(!box)return;var mc=myCollege();if(!mc||isSuperAdmin(adminUser)){box.style.display='none';return;}box.style.display='';$('welcomeCollegeName').textContent=mc.name||'—';$('welcomeCollegeCode').textContent=mc.code||'—';$('welcomeAdminEmail').textContent=(adminUser&&adminUser.email)||mc.adminEmail||'—';$('welcomeAccess').textContent=mc.active!==false?'Active':'Off';}
 var cfAppWasLoggedIn=false;function cfCurrentView(){var active=document.querySelector('.view.active');return active?active.id.replace('view-',''):'home';}function cfAuthStateRender(){if(!adminUser){document.body.classList.remove('cf-app','cf-admin','cf-participant');return;}var admin=canAdminUser(adminUser);document.body.classList.add('cf-app');document.body.classList.toggle('cf-admin',admin);document.body.classList.toggle('cf-participant',!admin);}function cfApplyAppShell(user){var was=cfAppWasLoggedIn;cfAppWasLoggedIn=!!user;document.body.classList.toggle('cf-logged',!!user);cfAuthStateRender();if(!user&&was){go('home');}}function gateMsg(text,kind){var el=$('adminGateMsg');if(!el)return;el.textContent=text||'';el.className='admin-gate-msg'+(text?' '+(kind||'ok'):'');}function renderAdminGate(){var gate=$('adminGate'),content=$('adminContent');if(!gate||!content)return;var ae=$('adminEmail');if(ae&&!ae.value)ae.value=ADMIN_EMAIL;var form=$('adminGateForm'),out=$('adminGateSignOut');if(canAdminUser(adminUser)){gate.style.display='none';content.style.display='';gateMsg('');var mc=myCollege();var hn=$('adminHeroName'),hr=$('adminHeroRole');if(hn)hn.textContent=isSuperAdmin(adminUser)?'Tejasvi Yadav':(mc?mc.name:'College Admin');if(hr)hr.textContent=isSuperAdmin(adminUser)?'Super Admin — Founder, Campus Rivals':('College Admin · '+(mc?mc.code:''));renderColleges();renderCollegeWelcome();}else{var cw=$('collegeWelcome');if(cw)cw.style.display='none';gate.style.display='';content.style.display='none';if(adminUser){if(form)form.style.display='none';if(out)out.style.display='';gateMsg(t('adminDenied'),'err');}else{if(form)form.style.display='';if(out)out.style.display='none';}}}function authErrText(e){var code=(e&&e.code)||'';if(code==='auth/unauthorized-continue-uri'||code==='auth/invalid-continue-uri'||code==='auth/unauthorized-domain')return t('adminDomainErr');if(code==='auth/invalid-action-code'||code==='auth/expired-action-code')return t('adminLinkErr');if(code==='auth/invalid-email')return t('adminEnterEmail');return t('adminGenericErr')+(code?' ('+code+')':'');}function sendAdminSignInLink(){var auth=adminAuth();if(!auth){gateMsg(t('adminAuthUnavailable'),'err');return;}var input=$('adminEmail');var email=(input&&input.value||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){gateMsg(t('adminEnterEmail'),'err');if(input)input.focus();return;}var btn=$('adminSendLinkBtn');if(btn)btn.disabled=true;gateMsg(t('adminSending'),'ok');var settings={url:window.location.href.split('#')[0],handleCodeInApp:true};auth.sendSignInLinkToEmail(email,settings).then(function(){try{window.localStorage.setItem('campusfix_admin_email',email);}catch(e){}gateMsg(t('adminLinkSent'),'ok');}).catch(function(e){console.warn('sendSignInLinkToEmail failed',e);gateMsg(authErrText(e),'err');}).then(function(){if(btn)btn.disabled=false;});}function completeAdminEmailLinkSignIn(){var auth=adminAuth();if(!auth||!auth.isSignInWithEmailLink(window.location.href))return false;var email=null;try{email=window.localStorage.getItem('cr-email-otp-email')||window.localStorage.getItem('campusfix_admin_email');}catch(e){}if(!email){email=window.prompt(t('authOtpConfirmEmail'));}if(!email){gateMsg(t('adminEnterEmail'),'err');return true;}email=email.trim().toLowerCase();gateMsg(t('adminChecking'),'ok');auth.signInWithEmailLink(email,window.location.href).then(function(){try{window.localStorage.removeItem('cr-email-otp-email');window.localStorage.removeItem('campusfix_admin_email');}catch(e){} try{window.history.replaceState({},document.title,window.location.pathname);}catch(e){}cfAuthMsg(true,t('authOtpWelcome'));loadColleges();if(typeof go==='function')go('admin');renderAdminGate();}).catch(function(e){console.warn('signInWithEmailLink failed',e);gateMsg(authErrText(e),'err');});return true;}function adminSignOut(){var auth=adminAuth();if(auth)auth.signOut().catch(function(e){console.warn(e);});adminUser=null;renderAdminGate();cfApplyAppShell(null);if(typeof renderDashboard==='function')renderDashboard();} var cfAuthLastFocus=null;function showCfAuth(which){var login=which!=='register';$('cfTabLogin').classList.toggle('on',login);$('cfTabRegister').classList.toggle('on',!login);$('cfTabLogin').setAttribute('aria-selected',login?'true':'false');$('cfTabRegister').setAttribute('aria-selected',!login?'true':'false');$('cfPanelLogin').classList.toggle('on',login);$('cfPanelRegister').classList.toggle('on',!login);}function openCfAuth(which){showCfAuth(which||'login');cfAuthLastFocus=document.activeElement;$('cfAuthModal').classList.add('show');document.body.classList.add('cf-auth-open');var f=$(which==='register'?'cfRegName':'cfLoginEmail');setTimeout(function(){if(f)f.focus();},60);}function closeCfAuth(){$('cfAuthModal').classList.remove('show');document.body.classList.remove('cf-auth-open');if(cfAuthLastFocus&&cfAuthLastFocus.focus)cfAuthLastFocus.focus();}function cfAuthMsg(ok,text){var el=$('cfAuthMsg');el.textContent=text||'';el.className='cf-auth-msg'+(text?(ok?' ok':' err'):'');} var verifyBannerUid='';var cfRegistering=false;function cfVerifySettings(){if(/^https?:$/.test(location.protocol)) return {url:location.origin+location.pathname,handleCodeInApp:false};return undefined;}function cfSendVerification(user){if(!user||!user.sendEmailVerification)return Promise.resolve(false);return user.sendEmailVerification(cfVerifySettings()).then(function(){return true;})
 .catch(function(e){console.warn('Verification email failed',e&&e.code);return false;});}function renderVerifyBanner(user){var banner=$('verifyBanner');if(!banner)return;user=user||adminUser||null;if(!user||user.emailVerified){banner.style.display='none';verifyBannerUid='';return;}if(verifyBannerUid!==(user.uid||'')){verifyBannerUid=user.uid||'';$('verifyBannerMsg').textContent='';}banner.style.display='';$('verifyBannerText').textContent=t('verifyBanner').replace('{email}',user.email||'');$('verifyResendBtn').textContent=t('verifyResend');}function cfResendVerification(){var auth=adminAuth();var user=(auth&&auth.currentUser)||adminUser;var btn=$('verifyResendBtn'),msg=$('verifyBannerMsg');if(!user)return;if(user.emailVerified){renderVerifyBanner(user);return;}btn.disabled=true;msg.textContent=t('verifySending');cfSendVerification(user).then(function(sent){btn.disabled=false;msg.textContent=sent?t('verifySent').replace('{email}',user.email||''):t('verifyFailed');});}function cfDashRefresh(){var auth=adminAuth();var user=(auth&&auth.currentUser)||adminUser;if(user&&user.reload)user.reload().then(function(){renderVerifyBanner((auth&&auth.currentUser)||user);renderDashboard();}).catch(function(){});cloudLoad();}function cfAuthErr(e){var c=(e&&e.code)||'';if(c==='auth/email-already-in-use')return t('authEmailInUse');if(c==='auth/weak-password')return t('authWeak');if(c==='auth/invalid-email')return t('authInvalidEmail');if(c==='auth/user-not-found'||c==='auth/invalid-credential'||c==='auth/wrong-password')return t('authFailed');return t('authUnavailable');}function cfValidEmail(e){return/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);}function cfLogin(){var email=$('cfLoginEmail').value.trim().toLowerCase();var pass=$('cfLoginPassword').value;if(!email||!pass){cfAuthMsg(false,t('authFillLogin'));return;}if(!cfValidEmail(email)){cfAuthMsg(false,t('authInvalidEmail'));return;}var auth=adminAuth();if(!auth){cfAuthMsg(false,t('authUnavailable'));return;}var btn=$('cfLoginSubmitBtn');btn.disabled=true;cfAuthMsg(true,t('authLoggingIn'));auth.signInWithEmailAndPassword(email,pass).then(function(){btn.disabled=false;cfAuthMsg(true,t('authWelcome'));closeCfAuth();})
-.catch(function(e){btn.disabled=false;cfAuthMsg(false,cfAuthErr(e));});}function cfSendEmailOtpLink(){var email=$('cfLoginEmail').value.trim().toLowerCase();if(!email){cfAuthMsg(false,t('authOtpEmailFirst'));$('cfLoginEmail').focus();return;}if(!cfValidEmail(email)){cfAuthMsg(false,t('authInvalidEmail'));return;}var auth=adminAuth();if(!auth||!auth.sendSignInLinkToEmail){cfAuthMsg(false,t('authUnavailable'));return;}var btn=$('cfEmailOtpBtn');btn.disabled=true;cfAuthMsg(true,t('authOtpSending'));var settings={url:window.location.origin+window.location.pathname,handleCodeInApp:true};auth.sendSignInLinkToEmail(email,settings).then(function(){try{window.localStorage.setItem('cr-email-otp-email',email);window.localStorage.setItem('campusfix_admin_email',email);}catch(e){}btn.disabled=false;cfAuthMsg(true,t('authOtpSent').replace('{email}',email));}).catch(function(e){btn.disabled=false;console.warn('Email OTP send failed',e&&e.code);var c=(e&&e.code)||'';cfAuthMsg(false,(c==='auth/unauthorized-continue-uri'||c==='auth/invalid-continue-uri'||c==='auth/unauthorized-domain')?t('adminDomainErr'):cfAuthErr(e));});}function cfRegister(){var name=$('cfRegName').value.trim();var email=$('cfRegEmail').value.trim().toLowerCase();var pass=$('cfRegPassword').value;var college=$('cfRegCollege').value.trim();if(!name||!email||!pass||!college){cfAuthMsg(false,t('authFillRegister'));return;}if(pass.length<6){cfAuthMsg(false,t('authWeak'));return;}if(!cfValidEmail(email)){cfAuthMsg(false,t('authInvalidEmail'));return;}var auth=adminAuth();if(!auth){cfAuthMsg(false,t('authUnavailable'));return;}var btn=$('cfRegisterSubmitBtn');btn.disabled=true;cfRegistering=true;cfAuthMsg(true,t('authCreating'));var verificationSent=false;auth.createUserWithEmailAndPassword(email,pass).then(function(cred){var newUser=(cred&&cred.user)||auth.currentUser||null;return cfSendVerification(newUser).then(function(sent){verificationSent=sent;return cred;});}).then(function(cred){var doc={name:name.slice(0,100),email:email.slice(0,150),college:college.slice(0,200),skills:'',interests:[],source:'campusfix-ai',createdAtISO:new Date().toISOString()};try{doc.createdAt=firebase.firestore.FieldValue.serverTimestamp();}catch(e){}var uid=(cred&&cred.user&&cred.user.uid)||'';if(uid)doc.uid=uid;var db=null;try{db=firebase.firestore();}catch(e){}if(!db) return null;return db.collection('members').add(doc).catch(function(e){if(!doc.uid)return null;delete doc.uid;return db.collection('members').add(doc).catch(function(){return null;});});}).then(function(){btn.disabled=false;cfRegistering=false;cfAuthMsg(true,(verificationSent?t('verifyRegisterSent'):t('verifyRegisterFailed')).replace('{email}',email));renderVerifyBanner(auth.currentUser);})
+.catch(function(e){btn.disabled=false;cfAuthMsg(false,cfAuthErr(e));});}function cfSendEmailOtpLink(){var email=$('cfLoginEmail').value.trim().toLowerCase();if(!email){cfAuthMsg(false,t('authOtpEmailFirst'));$('cfLoginEmail').focus();return;}if(!cfValidEmail(email)){cfAuthMsg(false,t('authInvalidEmail'));return;}var auth=adminAuth();if(!auth||!auth.sendSignInLinkToEmail){cfAuthMsg(false,t('authUnavailable'));return;}var btn=$('cfEmailOtpBtn');btn.disabled=true;cfAuthMsg(true,t('authOtpSending'));var settings={url:window.location.origin+window.location.pathname,handleCodeInApp:true};auth.sendSignInLinkToEmail(email,settings).then(function(){try{window.localStorage.setItem('cr-email-otp-email',email);window.localStorage.setItem('campusfix_admin_email',email);}catch(e){}btn.disabled=false;cfAuthMsg(true,t('authOtpSent').replace('{email}',email));}).catch(function(e){btn.disabled=false;console.warn('Email OTP send failed',e&&e.code);var c=(e&&e.code)||'';cfAuthMsg(false,(c==='auth/unauthorized-continue-uri'||c==='auth/invalid-continue-uri'||c==='auth/unauthorized-domain')?t('adminDomainErr'):cfAuthErr(e));});}function cfRegister(){var name=$('cfRegName').value.trim();var email=$('cfRegEmail').value.trim().toLowerCase();var pass=$('cfRegPassword').value;var college=$('cfRegCollege').value.trim();if(!name||!email||!pass||!college){cfAuthMsg(false,t('authFillRegister'));return;}if(pass.length<6){cfAuthMsg(false,t('authWeak'));return;}if(!cfValidEmail(email)){cfAuthMsg(false,t('authInvalidEmail'));return;}var auth=adminAuth();if(!auth){cfAuthMsg(false,t('authUnavailable'));return;}var btn=$('cfRegisterSubmitBtn');btn.disabled=true;cfRegistering=true;cfAuthMsg(true,t('authCreating'));var verificationSent=false;auth.createUserWithEmailAndPassword(email,pass).then(function(cred){var newUser=(cred&&cred.user)||auth.currentUser||null;return cfSendVerification(newUser).then(function(sent){verificationSent=sent;return cred;});}).then(function(cred){var doc={name:name.slice(0,100),email:email.slice(0,150),college:college.slice(0,200),skills:'',interests:[],source:'campusfix-ai',createdAtISO:new Date().toISOString()};try{doc.createdAt=firebase.firestore.FieldValue.serverTimestamp();}catch(e){}var uid=(cred&&cred.user&&cred.user.uid)||'';if(uid)doc.uid=uid;var db=null;try{db=firebase.firestore();}catch(e){}if(!db) return null;return db.collection('members').add(doc).catch(function(e){if(!doc.uid)return null;delete doc.uid;return db.collection('members').add(doc).catch(function(){return null;});});}).then(function(){btn.disabled=false;cfRegistering=false;cfAuthMsg(true,(verificationSent?t('verifyRegisterSent'):t('verifyRegisterFailed')).replace('{email}',email));if(window.__registrationSheetSync)window.__registrationSheetSync.sync(name,email);renderVerifyBanner(auth.currentUser);})
 .catch(function(e){btn.disabled=false;cfRegistering=false;cfAuthMsg(false,cfAuthErr(e));});}function cfForgotPassword(){var email=$('cfLoginEmail').value.trim().toLowerCase();if(!email){cfAuthMsg(false,t('authResetEmailFirst'));$('cfLoginEmail').focus();return;}if(!cfValidEmail(email)){cfAuthMsg(false,t('authInvalidEmail'));return;}var auth=adminAuth();if(!auth||!auth.sendPasswordResetEmail){cfAuthMsg(false,t('authUnavailable'));return;}var btn=$('cfForgotBtn');btn.disabled=true;var settings=null;if(/^https?:$/.test(location.protocol)) settings={url:location.origin+location.pathname,handleCodeInApp:false};auth.sendPasswordResetEmail(email,settings||undefined).then(function(){btn.disabled=false;cfAuthMsg(true,t('authResetSent'));})
 .catch(function(e){btn.disabled=false;if(e&&e.code==='auth/user-not-found')cfAuthMsg(true,t('authResetSent'));else cfAuthMsg(false,cfAuthErr(e));});}document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('cfAuthModal').classList.contains('show'))closeCfAuth();if(e.key==='Enter'&&$('cfAuthModal').classList.contains('show')){var id=document.activeElement&&document.activeElement.id;if(id==='cfLoginEmail'||id==='cfLoginPassword'){e.preventDefault();cfLogin();}}});$('cfAuthModal').addEventListener('click',function(e){if(e.target===this)closeCfAuth();});function initAdminAuth(){var auth=adminAuth();renderAdminGate();if(!auth){gateMsg(t('adminAuthUnavailable'),'err');return;}auth.onAuthStateChanged(function(u){adminUser=u||null; adminAuthReady=true;renderAdminGate();cfApplyAppShell(adminUser);if(adminUser&&!cfRegistering&&$('cfAuthModal').classList.contains('show'))closeCfAuth();var em=$('fEmail');if(em&&adminUser&&adminUser.email&&!em.value)em.value=adminUser.email;renderVerifyBanner(adminUser);if(adminUser&&adminUser.reload)adminUser.reload().then(function(){var a=adminAuth();renderVerifyBanner((a&&a.currentUser)||adminUser);}).catch(function(){});var av2=document.querySelector('.view.active');if(av2&&av2.id==='view-dashboard'&&typeof renderDashboard==='function')renderDashboard();if(av2&&av2.id==='view-admin'&&canAdminUser(adminUser)&&typeof renderAdmin==='function')renderAdmin();});loadColleges();completeAdminEmailLinkSignIn();}var cloudNoteState=null;function cloudNote(ok){cloudReady=!!ok;cloudNoteState=!!ok;$$('.proto-note').forEach(function(el){el.textContent=t(ok?'cloudOn':'cloudOff');});}function toDoc(c){var d={id:c.id,name:c.name||'',branch:c.branch||'',title:c.title||'',desc:c.desc||'',cat:c.cat||'other',building:c.building||'',location:c.location||'',priority:c.priority||'Medium',status:c.status||'Pending',summary:c.summary||'',dept:c.dept||'',dateISO:(c.date instanceof Date?c.date:new Date(c.date)).toISOString(),photo:(c.photo&&c.photo.length<700000)?c.photo:'',collegeCode:normCollegeCode(c.collegeCode)||'GENERAL'};if(c.email)d.email=c.email;if(c.uid)d.uid=c.uid;return d;}function validComplaintId(id){return/^CF-\d{4}-\d{4}$/.test(String(id||''));}function fromDoc(d){var c=Object.assign({},d);c.name=c.name||'';c.branch=c.branch||'';c.title=c.title||'';c.desc=c.desc||'';c.cat=c.cat||'other';c.building=c.building||'';c.location=c.location||'';c.priority=(c.priority==='High'||c.priority==='Low')?c.priority:'Medium';c.status=c.status||'Pending';c.date=d.dateISO?new Date(d.dateISO):new Date();if(isNaN(c.date.getTime()))c.date=new Date();c.summary=c.summary||makeSummary(c);c.dept=c.dept||catById(c.cat).dept;c.email=c.email||'';c.uid=c.uid||'';c.collegeCode=normCollegeCode(c.collegeCode);return c;}function cloudSave(c){if(!db)return Promise.resolve(false);var doc=toDoc(c);return db.collection('complaints').doc(c.id).set(doc).then(function(){cloudNote(true);return true;}).catch(function(e){if(doc.email||doc.uid){delete doc.email;delete doc.uid;return db.collection('complaints').doc(c.id).set(doc).then(function(){cloudNote(true);return true;})
 .catch(function(e2){console.warn('Firestore save failed',e2);cloudNote(false);return false;});}console.warn('Firestore save failed',e);cloudNote(false);return false;});}function cloudLoad(){if(!db){cloudNote(false);processExpiry();renderAll();return;}var cq;try{cq=db.collection('complaints').orderBy('dateISO','desc').limit(200);}catch(e){cq=db.collection('complaints').limit(200);}cq.get().catch(function(){return db.collection('complaints').limit(200).get();}).then(function(snap){var cloud=[];snap.forEach(function(doc){var d=doc.data();if(d&&validComplaintId(d.id)&&d.title)cloud.push(fromDoc(d));});var ids={};cloud.forEach(function(c){ids[c.id]=1;});complaints=cloud.concat(complaints.filter(function(c){return!ids[c.id];}));complaints.sort(function(a,b){return b.date-a.date;});cloudNote(true);processExpiry();loadArchivedCloud();renderAll();}).catch(function(e){console.warn('Firestore load failed',e);cloudNote(false);processExpiry();renderAll();});} var EXPIRY_MS=7*24*3600*1000;var archivedNotes=[],archivedAttempted={},expiryRunning=false;var ARCH_KEY='campusfix_archived_notes_v1';function complaintAgeMs(c){var d=c.date instanceof Date?c.date:new Date(c.date);return Date.now()-d.getTime();}function isExpiredComplaint(c){if(!c||c.status==='Resolved')return false;if(c.expired)return true;return complaintAgeMs(c)>EXPIRY_MS&&c.status!=='Resolved';}function activeComplaints(){return complaints.filter(function(c){return!isExpiredComplaint(c);});}function loadArchivedLocal(){try{var raw=localStorage.getItem(ARCH_KEY);if(raw){var arr=JSON.parse(raw);if(Array.isArray(arr))archivedNotes=arr;}}catch(e){}}function persistArchivedLocal(){try{localStorage.setItem(ARCH_KEY,JSON.stringify(archivedNotes));}catch(e){}}function upsertArchivedNote(note,skipPersist){var i=archivedNotes.findIndex(function(n){return n.id===note.id;});if(i>=0)archivedNotes[i]=Object.assign({},archivedNotes[i],note);else archivedNotes.unshift(note);if(!skipPersist){archivedNotes.sort(function(a,b){return new Date(b.archivedAtISO||b.dateISO)-new Date(a.archivedAtISO||a.dateISO);});persistArchivedLocal();}}function makeArchivedNote(c,prevStatus){var d=c.date instanceof Date?c.date:new Date(c.date);var summary=(c.summary||'').trim();if(!summary&&typeof makeSummary==='function')summary=makeSummary(c);if(summary.length>180)summary=summary.slice(0,177)+'…';return {id:c.id,title:c.title||'',category:c.cat||'other',location:((c.building||'')+(c.location?', '+c.location:'')),dateISO:d.toISOString(),archivedAtISO:new Date().toISOString(),finalStatus:prevStatus+' → Expired/Closed',summary:summary,cloud:false};}function saveArchivedNote(note){upsertArchivedNote(note);if(!db||archivedAttempted[note.id])return Promise.resolve(false);archivedAttempted[note.id]=1;return db.collection('archived_notes').doc(note.id).set(note).then(function(){note.cloud=true;upsertArchivedNote(note);renderArchived();return true;}).catch(function(e){console.warn('archived_notes save denied/failed — using localStorage fallback',e);note.cloud=false;upsertArchivedNote(note);renderArchived();return false;});}function loadArchivedCloud(){if(!db)return;var aq;try{aq=db.collection('archived_notes').orderBy('archivedAtISO','desc').limit(100);}catch(e){aq=db.collection('archived_notes').limit(100);}aq.get().catch(function(){return db.collection('archived_notes').limit(100).get();}).then(function(snap){snap.forEach(function(doc){var d=doc.data();if(d&&d.id){d.cloud=true;upsertArchivedNote(d,true);}});archivedNotes.sort(function(a,b){return new Date(b.archivedAtISO||b.dateISO)-new Date(a.archivedAtISO||a.dateISO);});persistArchivedLocal();renderArchived();}).catch(function(e){console.warn('archived_notes load denied/failed — showing local notes',e);});}function processExpiry(){if(expiryRunning||typeof complaints==='undefined')return;expiryRunning=true;try{complaints.slice().forEach(function(c){if(!isExpiredComplaint(c)||c._expiryDone)return;c._expiryDone=true;var prevStatus=c.status;var note=makeArchivedNote(c,prevStatus);var saved=saveArchivedNote(note);c.expired=true;c.status='Closed';if(db&&prevStatus!=='Closed'){saved.then(function(){return db.collection('complaints').doc(c.id).update({status:'Closed'});}).catch(function(e){console.warn('Expiry status update failed',e);});}});}finally{expiryRunning=false;}}function renderArchived(){var box=$('archivedList');if(!box)return;if(!archivedNotes.length){box.innerHTML='<div class="empty" style="padding:22px"><b>'+t('archivedEmpty')+'</b>'+t('archivedEmptySub')+'</div>';return;}box.innerHTML=archivedNotes.slice(0,50).map(function(n){var cat=(typeof catById==='function')?catName(catById(n.category)):n.category;var d=n.dateISO?fmtDate(new Date(n.dateISO)):'';var ad=n.archivedAtISO?fmtDate(new Date(n.archivedAtISO)):'';return '<div class="report-box arch-note"><b class="ttl">'+esc(n.title)+'</b> '
@@ -680,5 +680,170 @@ function renderDashboard(){var gate=$('dashGate'),content=$('dashContent');if(!g
 <script id=cf-auth-fix-js>
 document.addEventListener('click',function(e){var t=e.target;if(t&&t.closest&&t.closest('#cfAuthModal input')){t.removeAttribute('readonly');t.disabled=false;t.focus();}},true);
 </script>
+
+<script id="registration-sheet-sync-js">
+/* ===== Registration -> Google Sheets live sync (separate tab per site) =====
+   Payload: name, email, date (IST), time (IST), source. NO password ever.
+   Webhook URL is an admin setting: Firestore settings/registrationSheets
+   (readable by signed-in users, writable by Super Admins) with a
+   device-local fallback. Rows queue on-device and retry if offline or
+   if the webhook is not configured yet. */
+(function(){
+"use strict";
+if(window.__registrationSheetSync)return;
+var SOURCE="CampusFix AI";
+var HOST_ID="adminContent";
+var SUPER=["campusrivals.official@gmail.com","karma143love@gmail.com"];
+var URL_KEY="cr-registration-sheet-webhook";
+var QUEUE_KEY="cr-registration-sheet-queue-v1";
+function T(en,hi){return document.documentElement.lang==="hi"?hi:en;}
+function lsGet(k){try{return localStorage.getItem(k)||"";}catch(e){return "";}}
+function lsSet(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(e){}}
+function validWebhook(u){return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec(?:\?.*)?$/.test(String(u||"").trim());}
+function istParts(d){
+  d=(d instanceof Date&&!isNaN(d.getTime()))?d:new Date();
+  try{
+    var parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(d);
+    var m={};parts.forEach(function(p){m[p.type]=p.value;});
+    return {date:m.year+"-"+m.month+"-"+m.day,time:m.hour+":"+m.minute+":"+m.second};
+  }catch(e){
+    var ist=new Date(d.getTime()+5.5*60*60*1000);
+    return {date:ist.toISOString().slice(0,10),time:ist.toISOString().slice(11,19)};
+  }
+}
+function buildPayload(name,email,source,when){
+  var d=(when instanceof Date&&!isNaN(when.getTime()))?when:new Date();
+  var p=istParts(d);
+  return {
+    event:"registration",
+    name:String(name||"").trim().slice(0,100),
+    email:String(email||"").trim().toLowerCase().slice(0,150),
+    date:p.date,
+    time:p.time,
+    timezone:"Asia/Kolkata (IST)",
+    source:(source==="CampusFix AI"?"CampusFix AI":"Campus Rivals"),
+    registeredAtISO:d.toISOString()
+  };
+}
+function queue(){try{var q=JSON.parse(lsGet(QUEUE_KEY)||"[]");return Array.isArray(q)?q:[];}catch(e){return[];}}
+function saveQueue(q){lsSet(QUEUE_KEY,JSON.stringify(q.slice(-100)));}
+function enqueue(payload){
+  var q=queue().filter(function(x){return !(x&&x.source===payload.source&&x.email===payload.email);});
+  q.push(payload);saveQueue(q);return q.length;
+}
+function db(){try{return window.firebase&&firebase.firestore?firebase.firestore():null;}catch(e){return null;}}
+function resolveWebhook(){
+  var local=lsGet(URL_KEY).trim();
+  var d=db();
+  if(!d)return Promise.resolve(validWebhook(local)?local:"");
+  return d.collection("settings").doc("registrationSheets").get().then(function(doc){
+    var url=doc&&doc.exists?String((doc.data()||{}).webhookUrl||"").trim():"";
+    if(validWebhook(url)){lsSet(URL_KEY,url);return url;}
+    return validWebhook(local)?local:"";
+  }).catch(function(){return validWebhook(local)?local:"";});
+}
+var flushing=false;
+function flush(){
+  if(flushing)return Promise.resolve({sent:0,queued:queue().length});
+  var q=queue();if(!q.length)return Promise.resolve({sent:0,queued:0});
+  flushing=true;
+  return resolveWebhook().then(function(url){
+    if(!url){flushing=false;return {sent:0,queued:queue().length,noWebhook:true};}
+    var sent=0,chain=Promise.resolve();
+    q.slice().forEach(function(payload){
+      chain=chain.then(function(){
+        return fetch(url,{method:"POST",mode:"no-cors",keepalive:true,
+          headers:{"Content-Type":"text/plain;charset=utf-8"},
+          body:JSON.stringify(payload)}).then(function(){
+            sent++;
+            saveQueue(queue().filter(function(x){return !(x.source===payload.source&&x.email===payload.email&&x.registeredAtISO===payload.registeredAtISO);}));
+          }).catch(function(){/* stays queued for retry */});
+      });
+    });
+    return chain.then(function(){flushing=false;return {sent:sent,queued:queue().length};});
+  }).catch(function(){flushing=false;return {sent:0,queued:queue().length};});
+}
+function sync(name,email){
+  var payload=buildPayload(name,email,SOURCE,new Date());
+  if(!payload.name||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email))return Promise.resolve({sent:0,queued:queue().length,invalid:true});
+  enqueue(payload);
+  return flush();
+}
+/* ---- Admin setting UI (Super Admin panels only) ---- */
+function currentUser(){try{return window.firebase&&firebase.auth?firebase.auth().currentUser:null;}catch(e){return null;}}
+function isSuper(u){return !!(u&&u.email&&SUPER.indexOf(u.email.toLowerCase())>=0);}
+function buildAdminUI(){
+  var host=document.getElementById(HOST_ID);
+  if(!host||document.getElementById("regSheetBox"))return;
+  var box=document.createElement("div");
+  box.id="regSheetBox";
+  box.style.cssText="border:1px solid var(--line,#ddd);border-radius:14px;padding:14px;margin:0 0 16px";
+  box.innerHTML=
+    '<h4 style="margin:0 0 4px;font-size:17px" id="regSheetTitle"></h4>'+
+    '<p style="margin:0 0 10px;opacity:.75;font-weight:600" id="regSheetSub"></p>'+
+    '<div class="field" style="margin:0 0 10px"><label for="regSheetUrl" id="regSheetLabel"></label>'+
+    '<input id="regSheetUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+    '<button type="button" class="btn btn-lime btn-sm" id="regSheetSave"></button>'+
+    '<button type="button" class="btn btn-ghost btn-sm" id="regSheetTest"></button></div>'+
+    '<p id="regSheetMsg" aria-live="polite" style="font-weight:700;margin:10px 0 0"></p>';
+  if(HOST_ID==="dashAdmin"){var anchor=document.getElementById("hackToggleBox");if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(box,anchor.nextSibling);else host.appendChild(box);}
+  else{var colleges=document.getElementById("collegesPanel");if(colleges&&colleges.parentNode)colleges.parentNode.insertBefore(box,colleges);else host.appendChild(box);}
+  var input=document.getElementById("regSheetUrl"),msg=document.getElementById("regSheetMsg");
+  function labels(){
+    document.getElementById("regSheetTitle").textContent=T("📋 Registration Google Sheet","📋 पंजीकरण Google Sheet");
+    document.getElementById("regSheetSub").textContent=T(
+      "Every new registration is added live to the “"+SOURCE+"” tab with name, email, date and time (IST). No password is ever sent. One webhook URL works for both sites — the source decides the tab.",
+      "हर नया पंजीकरण नाम, ईमेल, तारीख और समय (IST) के साथ “"+SOURCE+"” टैब में लाइव जुड़ता है। पासवर्ड कभी नहीं भेजा जाता। एक webhook URL दोनों साइटों के लिए काम करता है — source से टैब तय होता है।");
+    document.getElementById("regSheetLabel").textContent=T("Apps Script Web App URL (…/exec)","Apps Script Web App URL (…/exec)");
+    document.getElementById("regSheetSave").textContent=T("Save webhook","Webhook सेव करो");
+    document.getElementById("regSheetTest").textContent=T("Send test row","टेस्ट पंक्ति भेजो");
+  }
+  labels();
+  document.addEventListener("cr-language-change",labels);
+  document.addEventListener("campusfix-language",labels);
+  if(validWebhook(lsGet(URL_KEY)))input.value=lsGet(URL_KEY).trim();
+  resolveWebhook().then(function(url){if(url&&document.activeElement!==input)input.value=url;});
+  function setMsg(ok,text){msg.textContent=text;msg.style.color=ok?"#15803d":"#dc2626";}
+  document.getElementById("regSheetSave").addEventListener("click",function(){
+    if(!isSuper(currentUser())){setMsg(false,T("Only Super Admin can save this setting.","सिर्फ़ सुपर एडमिन यह सेटिंग सेव कर सकता है।"));return;}
+    var url=input.value.trim();
+    if(url&&!validWebhook(url)){setMsg(false,T("Paste the Apps Script Web App URL ending in /exec.","/exec पर खत्म होने वाला Apps Script Web App URL चिपकाओ।"));return;}
+    lsSet(URL_KEY,url);
+    var d=db();
+    if(!d){setMsg(true,T("Saved on this device only — database not connected.","सिर्फ़ इस डिवाइस पर सेव हुआ — डेटाबेस कनेक्ट नहीं है।"));return;}
+    setMsg(true,T("Saving…","सेव हो रहा है…"));
+    d.collection("settings").doc("registrationSheets").set({
+      webhookUrl:url,updatedBy:(currentUser()||{}).email||"",updatedAtISO:new Date().toISOString()
+    },{merge:true}).then(function(){
+      setMsg(true,url?T("✅ Saved for both sites. New registrations will appear in the sheet live.","✅ दोनों साइटों के लिए सेव हो गया। नए पंजीकरण शीट में लाइव दिखेंगे।")
+                     :T("Webhook removed. Registrations will queue on each device until a URL is saved.","Webhook हटा दिया। URL सेव होने तक पंजीकरण हर डिवाइस पर कतार में रहेंगे।"));
+      flush();
+    }).catch(function(e){
+      setMsg(false,T("Saved on this device only — Firestore refused it ("+((e&&e.code)||"error")+"). Add the settings rule from the setup guide, then save again.",
+                     "सिर्फ़ इस डिवाइस पर सेव हुआ — Firestore ने मना किया ("+((e&&e.code)||"error")+"). सेटअप गाइड का settings नियम जोड़कर फिर सेव करो।"));
+    });
+  });
+  document.getElementById("regSheetTest").addEventListener("click",function(){
+    if(!isSuper(currentUser())){setMsg(false,T("Only Super Admin can send a test row.","सिर्फ़ सुपर एडमिन टेस्ट पंक्ति भेज सकता है।"));return;}
+    var stamp=Date.now();
+    enqueue(buildPayload("TEST — delete this row","sheet-test+"+stamp+"@campusrivals.local",SOURCE,new Date()));
+    flush().then(function(r){
+      if(r.noWebhook)setMsg(false,T("Save the webhook URL first, then send the test row.","पहले webhook URL सेव करो, फिर टेस्ट पंक्ति भेजो।"));
+      else if(r.sent)setMsg(true,T("✅ Test row sent — check the “"+SOURCE+"” tab, then delete that row.","✅ टेस्ट पंक्ति भेजी — “"+SOURCE+"” टैब देखो, फिर वह पंक्ति हटा दो।"));
+      else setMsg(false,T("Test row queued — it will retry automatically.","टेस्ट पंक्ति कतार में है — अपने आप फिर प्रयास होगा।"));
+    });
+  });
+  function visibility(){box.style.display=(HOST_ID==="dashAdmin"||isSuper(currentUser()))?"":"none";}
+  visibility();
+  try{if(window.firebase&&firebase.auth)firebase.auth().onAuthStateChanged(visibility);}catch(e){}
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",buildAdminUI);else buildAdminUI();
+window.addEventListener("online",function(){flush();});
+setTimeout(function(){flush();},4000);
+window.__registrationSheetSync={sync:sync,flush:flush,buildPayload:buildPayload,queue:queue,source:SOURCE};
+})();
+</script>
+
 </body>
 </html>
