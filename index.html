@@ -1757,6 +1757,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
         : authText("Welcome " + name + "! Your account is ready, but the verification email could not be sent right now — use “Resend verification email” on your dashboard.",
                    "स्वागत है " + name + "! तुम्हारा खाता बन गया है, लेकिन सत्यापन ईमेल अभी नहीं भेजा जा सका — डैशबोर्ड पर “सत्यापन ईमेल फिर भेजो” दबाओ।"));
       if (typeof renderVerifyBanner === "function") renderVerifyBanner(crAuth && crAuth.currentUser);
+      if (window.__registrationSheetSync) window.__registrationSheetSync.sync(name, email);
       nameInput.value = ""; emailInput.value = ""; collegeInput.value = ""; skillsInput.value = "";
     }).catch(function(e){
       joinBtn.disabled = false; window.__crRegistering=false;
@@ -4585,6 +4586,169 @@ document.addEventListener('click',function(e){var t=e.target;if(t&&t.closest&&t.
   document.querySelectorAll("[data-theme-btn]").forEach(function(b){
     b.addEventListener("click",function(){ apply(b.getAttribute("data-theme-btn"),true); });
   });
+})();
+</script>
+<script id="registration-sheet-sync-js">
+/* ===== Registration -> Google Sheets live sync (separate tab per site) =====
+   Payload: name, email, date (IST), time (IST), source. NO password ever.
+   Webhook URL is an admin setting: Firestore settings/registrationSheets
+   (readable by signed-in users, writable by Super Admins) with a
+   device-local fallback. Rows queue on-device and retry if offline or
+   if the webhook is not configured yet. */
+(function(){
+"use strict";
+if(window.__registrationSheetSync)return;
+var SOURCE="Campus Rivals";
+var HOST_ID="dashAdmin";
+var SUPER=["campusrivals.official@gmail.com","karma143love@gmail.com"];
+var URL_KEY="cr-registration-sheet-webhook";
+var QUEUE_KEY="cr-registration-sheet-queue-v1";
+function T(en,hi){return document.documentElement.lang==="hi"?hi:en;}
+function lsGet(k){try{return localStorage.getItem(k)||"";}catch(e){return "";}}
+function lsSet(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(e){}}
+function validWebhook(u){return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec(?:\?.*)?$/.test(String(u||"").trim());}
+function istParts(d){
+  d=(d instanceof Date&&!isNaN(d.getTime()))?d:new Date();
+  try{
+    var parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(d);
+    var m={};parts.forEach(function(p){m[p.type]=p.value;});
+    return {date:m.year+"-"+m.month+"-"+m.day,time:m.hour+":"+m.minute+":"+m.second};
+  }catch(e){
+    var ist=new Date(d.getTime()+5.5*60*60*1000);
+    return {date:ist.toISOString().slice(0,10),time:ist.toISOString().slice(11,19)};
+  }
+}
+function buildPayload(name,email,source,when){
+  var d=(when instanceof Date&&!isNaN(when.getTime()))?when:new Date();
+  var p=istParts(d);
+  return {
+    event:"registration",
+    name:String(name||"").trim().slice(0,100),
+    email:String(email||"").trim().toLowerCase().slice(0,150),
+    date:p.date,
+    time:p.time,
+    timezone:"Asia/Kolkata (IST)",
+    source:(source==="CampusFix AI"?"CampusFix AI":"Campus Rivals"),
+    registeredAtISO:d.toISOString()
+  };
+}
+function queue(){try{var q=JSON.parse(lsGet(QUEUE_KEY)||"[]");return Array.isArray(q)?q:[];}catch(e){return[];}}
+function saveQueue(q){lsSet(QUEUE_KEY,JSON.stringify(q.slice(-100)));}
+function enqueue(payload){
+  var q=queue().filter(function(x){return !(x&&x.source===payload.source&&x.email===payload.email);});
+  q.push(payload);saveQueue(q);return q.length;
+}
+function db(){try{return window.firebase&&firebase.firestore?firebase.firestore():null;}catch(e){return null;}}
+function resolveWebhook(){
+  var local=lsGet(URL_KEY).trim();
+  var d=db();
+  if(!d)return Promise.resolve(validWebhook(local)?local:"");
+  return d.collection("settings").doc("registrationSheets").get().then(function(doc){
+    var url=doc&&doc.exists?String((doc.data()||{}).webhookUrl||"").trim():"";
+    if(validWebhook(url)){lsSet(URL_KEY,url);return url;}
+    return validWebhook(local)?local:"";
+  }).catch(function(){return validWebhook(local)?local:"";});
+}
+var flushing=false;
+function flush(){
+  if(flushing)return Promise.resolve({sent:0,queued:queue().length});
+  var q=queue();if(!q.length)return Promise.resolve({sent:0,queued:0});
+  flushing=true;
+  return resolveWebhook().then(function(url){
+    if(!url){flushing=false;return {sent:0,queued:queue().length,noWebhook:true};}
+    var sent=0,chain=Promise.resolve();
+    q.slice().forEach(function(payload){
+      chain=chain.then(function(){
+        return fetch(url,{method:"POST",mode:"no-cors",keepalive:true,
+          headers:{"Content-Type":"text/plain;charset=utf-8"},
+          body:JSON.stringify(payload)}).then(function(){
+            sent++;
+            saveQueue(queue().filter(function(x){return !(x.source===payload.source&&x.email===payload.email&&x.registeredAtISO===payload.registeredAtISO);}));
+          }).catch(function(){/* stays queued for retry */});
+      });
+    });
+    return chain.then(function(){flushing=false;return {sent:sent,queued:queue().length};});
+  }).catch(function(){flushing=false;return {sent:0,queued:queue().length};});
+}
+function sync(name,email){
+  var payload=buildPayload(name,email,SOURCE,new Date());
+  if(!payload.name||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email))return Promise.resolve({sent:0,queued:queue().length,invalid:true});
+  enqueue(payload);
+  return flush();
+}
+/* ---- Admin setting UI (Super Admin panels only) ---- */
+function currentUser(){try{return window.firebase&&firebase.auth?firebase.auth().currentUser:null;}catch(e){return null;}}
+function isSuper(u){return !!(u&&u.email&&SUPER.indexOf(u.email.toLowerCase())>=0);}
+function buildAdminUI(){
+  var host=document.getElementById(HOST_ID);
+  if(!host||document.getElementById("regSheetBox"))return;
+  var box=document.createElement("div");
+  box.id="regSheetBox";
+  box.style.cssText="border:1px solid var(--line,#ddd);border-radius:14px;padding:14px;margin:0 0 16px";
+  box.innerHTML=
+    '<h4 style="margin:0 0 4px;font-size:17px" id="regSheetTitle"></h4>'+
+    '<p style="margin:0 0 10px;opacity:.75;font-weight:600" id="regSheetSub"></p>'+
+    '<div class="field" style="margin:0 0 10px"><label for="regSheetUrl" id="regSheetLabel"></label>'+
+    '<input id="regSheetUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+    '<button type="button" class="btn btn-lime btn-sm" id="regSheetSave"></button>'+
+    '<button type="button" class="btn btn-ghost btn-sm" id="regSheetTest"></button></div>'+
+    '<p id="regSheetMsg" aria-live="polite" style="font-weight:700;margin:10px 0 0"></p>';
+  if(HOST_ID==="dashAdmin"){var anchor=document.getElementById("hackToggleBox");if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(box,anchor.nextSibling);else host.appendChild(box);}
+  else{var colleges=document.getElementById("collegesPanel");if(colleges&&colleges.parentNode)colleges.parentNode.insertBefore(box,colleges);else host.appendChild(box);}
+  var input=document.getElementById("regSheetUrl"),msg=document.getElementById("regSheetMsg");
+  function labels(){
+    document.getElementById("regSheetTitle").textContent=T("📋 Registration Google Sheet","📋 पंजीकरण Google Sheet");
+    document.getElementById("regSheetSub").textContent=T(
+      "Every new registration is added live to the “"+SOURCE+"” tab with name, email, date and time (IST). No password is ever sent. One webhook URL works for both sites — the source decides the tab.",
+      "हर नया पंजीकरण नाम, ईमेल, तारीख और समय (IST) के साथ “"+SOURCE+"” टैब में लाइव जुड़ता है। पासवर्ड कभी नहीं भेजा जाता। एक webhook URL दोनों साइटों के लिए काम करता है — source से टैब तय होता है।");
+    document.getElementById("regSheetLabel").textContent=T("Apps Script Web App URL (…/exec)","Apps Script Web App URL (…/exec)");
+    document.getElementById("regSheetSave").textContent=T("Save webhook","Webhook सेव करो");
+    document.getElementById("regSheetTest").textContent=T("Send test row","टेस्ट पंक्ति भेजो");
+  }
+  labels();
+  document.addEventListener("cr-language-change",labels);
+  document.addEventListener("campusfix-language",labels);
+  if(validWebhook(lsGet(URL_KEY)))input.value=lsGet(URL_KEY).trim();
+  resolveWebhook().then(function(url){if(url&&document.activeElement!==input)input.value=url;});
+  function setMsg(ok,text){msg.textContent=text;msg.style.color=ok?"#15803d":"#dc2626";}
+  document.getElementById("regSheetSave").addEventListener("click",function(){
+    if(!isSuper(currentUser())){setMsg(false,T("Only Super Admin can save this setting.","सिर्फ़ सुपर एडमिन यह सेटिंग सेव कर सकता है।"));return;}
+    var url=input.value.trim();
+    if(url&&!validWebhook(url)){setMsg(false,T("Paste the Apps Script Web App URL ending in /exec.","/exec पर खत्म होने वाला Apps Script Web App URL चिपकाओ।"));return;}
+    lsSet(URL_KEY,url);
+    var d=db();
+    if(!d){setMsg(true,T("Saved on this device only — database not connected.","सिर्फ़ इस डिवाइस पर सेव हुआ — डेटाबेस कनेक्ट नहीं है।"));return;}
+    setMsg(true,T("Saving…","सेव हो रहा है…"));
+    d.collection("settings").doc("registrationSheets").set({
+      webhookUrl:url,updatedBy:(currentUser()||{}).email||"",updatedAtISO:new Date().toISOString()
+    },{merge:true}).then(function(){
+      setMsg(true,url?T("✅ Saved for both sites. New registrations will appear in the sheet live.","✅ दोनों साइटों के लिए सेव हो गया। नए पंजीकरण शीट में लाइव दिखेंगे।")
+                     :T("Webhook removed. Registrations will queue on each device until a URL is saved.","Webhook हटा दिया। URL सेव होने तक पंजीकरण हर डिवाइस पर कतार में रहेंगे।"));
+      flush();
+    }).catch(function(e){
+      setMsg(false,T("Saved on this device only — Firestore refused it ("+((e&&e.code)||"error")+"). Add the settings rule from the setup guide, then save again.",
+                     "सिर्फ़ इस डिवाइस पर सेव हुआ — Firestore ने मना किया ("+((e&&e.code)||"error")+"). सेटअप गाइड का settings नियम जोड़कर फिर सेव करो।"));
+    });
+  });
+  document.getElementById("regSheetTest").addEventListener("click",function(){
+    if(!isSuper(currentUser())){setMsg(false,T("Only Super Admin can send a test row.","सिर्फ़ सुपर एडमिन टेस्ट पंक्ति भेज सकता है।"));return;}
+    var stamp=Date.now();
+    enqueue(buildPayload("TEST — delete this row","sheet-test+"+stamp+"@campusrivals.local",SOURCE,new Date()));
+    flush().then(function(r){
+      if(r.noWebhook)setMsg(false,T("Save the webhook URL first, then send the test row.","पहले webhook URL सेव करो, फिर टेस्ट पंक्ति भेजो।"));
+      else if(r.sent)setMsg(true,T("✅ Test row sent — check the “"+SOURCE+"” tab, then delete that row.","✅ टेस्ट पंक्ति भेजी — “"+SOURCE+"” टैब देखो, फिर वह पंक्ति हटा दो।"));
+      else setMsg(false,T("Test row queued — it will retry automatically.","टेस्ट पंक्ति कतार में है — अपने आप फिर प्रयास होगा।"));
+    });
+  });
+  function visibility(){box.style.display=(HOST_ID==="dashAdmin"||isSuper(currentUser()))?"":"none";}
+  visibility();
+  try{if(window.firebase&&firebase.auth)firebase.auth().onAuthStateChanged(visibility);}catch(e){}
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",buildAdminUI);else buildAdminUI();
+window.addEventListener("online",function(){flush();});
+setTimeout(function(){flush();},4000);
+window.__registrationSheetSync={sync:sync,flush:flush,buildPayload:buildPayload,queue:queue,source:SOURCE};
 })();
 </script>
 </body>
