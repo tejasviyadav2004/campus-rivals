@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net wss://firestore.googleapis.com; frame-src 'self' blob: data:; worker-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Campus Rivals — a student tech and innovation community from Lucknow. Hackathons, AI projects, open source and learning by building. Founded by Tejasvi Yadav.">
@@ -984,7 +986,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
           </div>
           <div class="field">
             <label for="joinPassword">Password</label>
-            <input id="joinPassword" type="password" placeholder="At least 6 characters" autocomplete="new-password">
+            <input id="joinPassword" type="password" placeholder="At least 8 characters" autocomplete="new-password">
           </div>
           <div class="field">
             <label for="joinCollege">College &amp; branch</label>
@@ -1601,7 +1603,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
     if (code === "auth/email-already-in-use")
       return authText("This email is already registered — please log in or use Forgot password.", "यह ईमेल पहले से पंजीकृत है — लॉगिन करो या ‘पासवर्ड भूल गए?’ का उपयोग करो।");
     if (code === "auth/weak-password")
-      return authText("Password is too weak. Use at least 6 characters.", "पासवर्ड कमज़ोर है। कम से कम 6 अक्षर रखो।");
+      return authText("Password is too weak. Use at least 8 characters.", "पासवर्ड कमज़ोर है। कम से कम 8 अक्षर रखो।");
     return authText("Something went wrong. Please try again.", "कुछ समस्या हुई। कृपया फिर प्रयास करो।");
   }
   loginBtn.addEventListener("click", function(){
@@ -1714,7 +1716,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
       joinMsg(false, "Please fill in your name, email, password and college.");
       return;
     }
-    if (password.length < 6) { joinMsg(false, "Password must be at least 6 characters."); return; }
+    if (password.length < 8) { joinMsg(false, "Password must be at least 8 characters."); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       joinMsg(false, "Please enter a valid email.");
       return;
@@ -3657,13 +3659,19 @@ editor.addEventListener("keydown",function(e){
   editor.selectionStart=editor.selectionEnd=s+4;}
 });
 function runJS(code,stdinText){
- var lines=stdinText.split("\n"),idx=0,out=[];
- var fakeConsole={log:function(){out.push(Array.prototype.map.call(arguments,function(x){return typeof x==="object"?JSON.stringify(x):String(x);}).join(" "));}};
- fakeConsole.error=fakeConsole.log; fakeConsole.warn=fakeConsole.log;
- var inputFn=function(){return idx<lines.length?lines[idx++]:"";};
- try{ new Function("console","input","print","prompt",code)(fakeConsole,inputFn,fakeConsole.log,inputFn); }
- catch(e){ out.push("Error: "+e.message); }
- return Promise.resolve(out.join("\n"));
+ return new Promise(function(resolve){
+  var frame=document.createElement("iframe");
+  frame.setAttribute("sandbox","allow-scripts");
+  frame.style.display="none";
+  var done=false;
+  function finish(out){if(done)return;done=true;window.removeEventListener("message",onMsg);frame.remove();resolve(String(out||"").slice(0,20000));}
+  function onMsg(e){if(e.source!==frame.contentWindow)return;finish(e.data&&e.data.out);}
+  window.addEventListener("message",onMsg);
+  frame.srcdoc="<!doctype html><scr"+"ipt>window.addEventListener('message',function(e){var lines=String(e.data.stdin||'').split('\\n'),idx=0,out=[];function fmt(a){return Array.prototype.map.call(a,function(x){try{return typeof x==='object'?JSON.stringify(x):String(x);}catch(err){return String(x);}}).join(' ');}var fakeConsole={log:function(){out.push(fmt(arguments));}};fakeConsole.error=fakeConsole.log;fakeConsole.warn=fakeConsole.log;var inputFn=function(){return idx<lines.length?lines[idx++]:'';};try{new Function('console','input','print','prompt',String(e.data.code||''))(fakeConsole,inputFn,fakeConsole.log,inputFn);}catch(err){out.push('Error: '+(err&&err.message||err));}parent.postMessage({out:out.join('\\n').slice(0,20000)},'*');});</scr"+"ipt>";
+  frame.onload=function(){frame.contentWindow.postMessage({code:code,stdin:stdinText},"*");};
+  document.body.appendChild(frame);
+  setTimeout(function(){finish("Error: Code timed out after 3 seconds.");},3000);
+ });
 }
 var pyodideReady=null;
 function loadPyodideOnce(){
@@ -3736,7 +3744,7 @@ function runTests(){
   chain=chain.then(function(){return runCode(t.stdin).then(function(o){
    var ok=o.trim()===t.expected.trim(); if(ok)passed++;
    var row=document.createElement("div");row.className="test-row";
-   row.innerHTML="<span>Test "+(i+1)+": Input ["+t.stdin.replace(/\n/g,", ")+"] → Expected: "+t.expected+" | Yours: "+(o.trim()||"(empty)")+"</span><span class='"+(ok?"pass":"fail")+"'>"+(ok?"PASS ✓":"FAIL ✗")+"</span>";
+   row.textContent="Test "+(i+1)+": Input ["+t.stdin.replace(/\n/g,", ")+"] \u2192 Expected: "+t.expected+" | Yours: "+(o.trim()||"(empty)")+"  "+(ok?"PASS \u2713":"FAIL \u2717");
    resultsEl.appendChild(row);
   });});
  });
@@ -4181,7 +4189,7 @@ var ALIASES={
 "CampusFix AI • Events • Coding help — Hindi / English":["CampusFix AI • Events • Coding help — Hindi / English","CampusFix AI • कार्यक्रम • कोडिंग सहायता — हिंदी / अंग्रेज़ी"],
 "e.g. aarav@gmail.com":["e.g. aarav@gmail.com","उदाहरण: aarav@gmail.com"],
 "e.g. Aarav Singh":["e.g. Aarav Singh","उदाहरण: Aarav Singh"],
-"At least 6 characters":["At least 6 characters","कम से कम 6 अक्षर"],
+"At least 8 characters":["At least 8 characters","कम से कम 8 अक्षर"],
 "e.g. Your college, B.Tech CSE 1st year":["e.g. Your college, B.Tech CSE 1st year","उदाहरण: आपका कॉलेज, B.Tech CSE प्रथम वर्ष"],
 "e.g. Python, HTML/CSS, Figma":["e.g. Python, HTML/CSS, Figma","उदाहरण: Python, HTML/CSS, Figma"],
 "Choose a problem":["Choose a problem","समस्या चुनो"],"Choose language":["Choose language","भाषा चुनो"],
@@ -4713,8 +4721,7 @@ function buildAdminUI(){
   labels();
   document.addEventListener("cr-language-change",labels);
   document.addEventListener("campusfix-language",labels);
-  input.value=validWebhook(lsGet(URL_KEY))?lsGet(URL_KEY).trim():DEFAULT_WEBHOOK;
-  resolveWebhook().then(function(url){if(url&&document.activeElement!==input)input.value=url;});
+  input.value="";input.type="password";input.autocomplete="off";input.placeholder="Configured (hidden) — paste only to replace";resolveWebhook();
   function setMsg(ok,text){msg.textContent=text;msg.style.color=ok?"#15803d":"#dc2626";}
   document.getElementById("regSheetSave").addEventListener("click",function(){
     if(!isSuper(currentUser())){setMsg(false,T("Only Super Admin can save this setting.","सिर्फ़ सुपर एडमिन यह सेटिंग सेव कर सकता है।"));return;}
@@ -4755,5 +4762,6 @@ setTimeout(function(){flush();},4000);
 window.__registrationSheetSync={sync:sync,flush:flush,buildPayload:buildPayload,queue:queue,source:SOURCE};
 })();
 </script>
+<script>window.__crCooldown=function(key,ms){try{var now=Date.now(),last=+localStorage.getItem('cr-cooldown-'+key)||0;if(now-last<ms)return Math.ceil((ms-(now-last))/1000);localStorage.setItem('cr-cooldown-'+key,String(now));}catch(e){}return 0;};</script>
 </body>
 </html>
