@@ -410,16 +410,34 @@ if(!list)return;
 if(!colleges.length){list.innerHTML='<div class="empty" style="padding:16px"><b>No colleges yet</b>Upar form se pehla college add karo.</div>';return;}
 list.innerHTML=colleges.map(function(c){var n=(typeof complaints!=='undefined'?complaints:[]).filter(function(x){return normCollegeCode(x.collegeCode)===c.code;}).length;
 return '<div class="card" style="padding:12px 14px;margin-bottom:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:180px"><b>'+esc(c.name)+'</b> <span class="id-chip">'+esc(c.code)+'</span><br><small>'+esc(c.adminEmail||'—')+' · '+n+' complaints · '+(c.active!==false?'🟢 Active':'⚪ Off')+'</small></div>'
++'<button type=button class="btn btn-soft btn-sm" onclick="resendCollegeEmail(\''+c.code+'\',this)"'+(c.adminEmail?'':' disabled title="Admin email nahi hai"')+'>📧 Resend email</button>'
 +'<button type=button class="btn btn-soft btn-sm" onclick="editCollege(\''+c.code+'\')">Edit</button>'
 +'<button type=button class="btn btn-soft btn-sm" onclick="toggleCollege(\''+c.code+'\')">'+(c.active!==false?'Turn OFF':'Turn ON')+'</button>'
 +'<button type=button class="btn btn-soft btn-sm" style="color:#c0392b" onclick="deleteCollege(\''+c.code+'\')">🗑 Delete</button></div>';}).join('');}
 function clearCollegeForm(){editingCollegeCode='';editingLoaded=false;if($('colName'))$('colName').value='';if($('colCode'))$('colCode').value='';if($('colAdminEmail'))$('colAdminEmail').value='';if($('colActive'))$('colActive').value='1';}
 function editCollege(code){var c=colleges.find(function(x){return x.code===code;});if(!c)return;editingCollegeCode=code;editingLoaded=true;$('colName').value=c.name||'';$('colCode').value=c.code;$('colAdminEmail').value=c.adminEmail||'';$('colActive').value=c.active!==false?'1':'0';$('colName').focus();}
-function persistCollege(c){saveCollegesLocal();renderColleges();if(typeof renderAdmin==='function')renderAdmin();
-if(!db){collegesMsg('Saved on this device only — database connected nahi hai.');return;}
-db.collection('colleges').doc(c.code).set({name:c.name,code:c.code,adminEmail:c.adminEmail,active:c.active!==false,updatedAt:new Date().toISOString()})
-.then(function(){collegesCloud=true;collegesMsg('✅ College database me save ho gaya: '+c.name+' ('+c.code+')');})
-.catch(function(e){console.warn('College save failed',e);collegesMsg('⚠️ College is device par save hai, database me nahi (Firestore rules pending). Dusre phone par nahi dikhega.');});}
+function persistCollege(c,quiet){saveCollegesLocal();renderColleges();if(typeof renderAdmin==='function')renderAdmin();
+if(!db){if(!quiet)collegesMsg('Saved on this device only — database connected nahi hai.');return Promise.resolve(false);}
+return db.collection('colleges').doc(c.code).set({name:c.name,code:c.code,adminEmail:c.adminEmail,active:c.active!==false,updatedAt:new Date().toISOString()})
+.then(function(){collegesCloud=true;if(!quiet)collegesMsg('✅ College database me save ho gaya: '+c.name+' ('+c.code+')');return true;})
+.catch(function(e){console.warn('College save failed',e);if(!quiet)collegesMsg('⚠️ College is device par save hai, database me nahi (Firestore rules pending). Dusre phone par nahi dikhega.');return false;});}
+function sendCollegeAdminEmail(c){var email=String((c&&c.adminEmail)||'').trim().toLowerCase();
+if(!email)return Promise.resolve({sent:false,reason:'no-email'});
+if(c.active===false)return Promise.resolve({sent:false,reason:'inactive'});
+var auth=adminAuth();if(!auth||!auth.sendSignInLinkToEmail)return Promise.resolve({sent:false,reason:'auth-unavailable'});
+var settings={url:window.location.href.split('#')[0],handleCodeInApp:true};
+return auth.sendSignInLinkToEmail(email,settings).then(function(){return {sent:true,email:email};})
+.catch(function(e){console.warn('College admin email failed',e);return {sent:false,email:email,code:(e&&e.code)||''};});}
+function collegeEmailMsg(c,res,savedCloud){var email=String(c.adminEmail||'').trim().toLowerCase();
+var saveTxt=savedCloud===true?'✅ College database me save ho gaya: '+c.name+' ('+c.code+'). ':savedCloud===false?'⚠️ College is device par save hai, database me nahi (Firestore rules pending). ':'';
+if(res&&res.sent)return saveTxt+'📧 Email OTP / login link bhej diya gaya hai '+email+' par. College admin ko Inbox/Spam check karke link tap karna hai — verify ke baad hi access milega.';
+if(res&&res.reason==='no-email')return saveTxt+'⚠️ Email nahi gaya — college admin ka email blank hai. Admin email daal kar dobara Save karo.';
+if(res&&res.reason==='inactive')return saveTxt+'⚠️ Email nahi gaya — college OFF hai. Pehle Turn ON karo, phir Resend email dabao.';
+if(res&&res.reason==='auth-unavailable')return saveTxt+'⚠️ College save ho gaya, lekin email nahi gaya '+email+' par — login system available nahi hai. Resend email button se dobara try karo.';
+return saveTxt+'⚠️ College save ho gaya, lekin email nahi gaya '+email+' par'+(res&&res.code?' ('+res.code+')':'')+'. Resend email button se dobara try karo.';}
+function resendCollegeEmail(code,btn){if(!isSuperAdmin(adminUser))return;var c=colleges.find(function(x){return x.code===code;});if(!c)return;
+if(btn)btn.disabled=true;collegesMsg('📧 Email OTP / login link bhej rahe hain '+String(c.adminEmail||'')+' par…');
+sendCollegeAdminEmail(c).then(function(res){collegesMsg(collegeEmailMsg(c,res,null));if(btn)btn.disabled=false;});}
 function saveCollege(){if(!isSuperAdmin(adminUser))return;var name=$('colName').value.trim();var code=normCollegeCode($('colCode').value)||genCollegeCode();var email=$('colAdminEmail').value.trim().toLowerCase();var active=$('colActive').value==='1';
 if(!name){collegesMsg('College name daalo.');return;}
 if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){collegesMsg('College admin ka sahi email daalo.');return;}
@@ -428,7 +446,9 @@ var obj={name:name,code:code,adminEmail:email,active:active};
 if(editingLoaded&&editingCollegeCode&&editingCollegeCode!==code)colleges=colleges.filter(function(c){return c.code!==editingCollegeCode;});
 var idx=colleges.findIndex(function(c){return c.code===code;});
 if(idx>=0)colleges[idx]=obj;else colleges.push(obj);editingLoaded=false;
-editingCollegeCode=code;$('colCode').value=code;persistCollege(obj);toast('College saved: '+code);}
+editingCollegeCode=code;$('colCode').value=code;toast('College saved: '+code);
+collegesMsg('College save ho raha hai…'+(email?' Admin ko Email OTP / login link bhej rahe hain '+email+' par…':''));
+persistCollege(obj,true).then(function(savedCloud){return sendCollegeAdminEmail(obj).then(function(res){collegesMsg(collegeEmailMsg(obj,res,savedCloud));});});}
 function toggleCollege(code){if(!isSuperAdmin(adminUser))return;var c=colleges.find(function(x){return x.code===code;});if(!c)return;c.active=c.active===false?true:false;persistCollege(c);}
 function deleteCollege(code){if(!isSuperAdmin(adminUser))return;var c=colleges.find(function(x){return x.code===code;});if(!c)return;if(!window.confirm('Delete college "'+c.name+'" ('+c.code+')? Us college admin ka access turant band ho jayega. Complaints delete nahi hongi.'))return;colleges=colleges.filter(function(x){return x.code!==code;});if(editingCollegeCode===code)clearCollegeForm();if(adminCollegeFilter===code)adminCollegeFilter='ALL';saveCollegesLocal();renderColleges();renderAdminGate();if(typeof renderAdmin==='function')renderAdmin();if(!db){collegesMsg('🗑 College is device se delete ho gaya: '+c.name+' ('+c.code+')');return;}db.collection('colleges').doc(code).delete().then(function(){collegesCloud=true;collegesMsg('🗑 College database se delete ho gaya: '+c.name+' ('+c.code+')');}).catch(function(e){console.warn('College delete failed',e);collegesMsg('⚠️ College is device se delete hai, database se nahi (Firestore rules pending) — dusre phone par dikh sakta hai.');});}
 function setCollegeFilter(v){adminCollegeFilter=v;if(typeof renderAdmin==='function')renderAdmin();}
