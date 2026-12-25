@@ -1035,6 +1035,7 @@ body.cr-app{scroll-padding-top:172px}
         <div class="card" id="dashAdmin" style="padding:22px;margin-top:16px;display:none">
           <h3 style="font-size:22px;font-weight:900;margin:0 0 6px" id="dashAdminTitle">Admin control — all users &amp; activity</h3>
           <p style="color:var(--muted);margin:0 0 14px" id="dashAdminSub">Sab users, complaints, coding submissions aur feedback — yahin se control karo.</p>
+          <p id="dashAdminMsg" aria-live="polite" style="font-weight:800;display:none;margin:0 0 14px"></p>
           <div id="hackToggleBox" style="display:none;border:1px solid var(--line,#ddd);border-radius:14px;padding:14px;margin:0 0 16px">
             <h4 style="margin:0 0 4px;font-size:17px" id="hackToggleTitle">Hackathon control</h4>
             <p style="margin:0 0 10px;color:var(--muted);font-weight:700" id="hackToggleState">Hackathon: OFF</p>
@@ -1682,6 +1683,11 @@ body.cr-app{scroll-padding-top:172px}
       + ", " + d.toLocaleTimeString(window.CR_LANG === "hi" ? "hi-IN" : "en-IN", {hour:"numeric", minute:"2-digit"});
   }
   function dashIsAdmin(){ return !!(dashUser && dashUser.email && SUPER_ADMIN_EMAILS.indexOf(dashUser.email.toLowerCase()) >= 0); }
+  function dashAdminMsg(ok, text){
+    var el = document.getElementById("dashAdminMsg");
+    if (el) { el.style.display = "block"; el.style.color = ok ? "var(--lime-ink,#2e7d32)" : "#c0392b"; el.textContent = text; }
+    joinMsg(ok, text);
+  }
   /* Strict ownership: uid wins. Email is only a legacy fallback for records with no uid. */
   function dashOwns(d, user){
     user = user || dashUser;
@@ -2994,9 +3000,13 @@ function dashMyHackApps(){
             + "</span><small>" + dashEsc(dashFmt(w.when)) + "</small></li>";
         }).join("") + "</ul></details>"
       : '<p class="dash-note">' + dashT("No work records from this user yet.", "इस उपयोगकर्ता का अभी कोई काम रिकॉर्ड नहीं है।") + "</p>";
-    var remove = u.member
-      ? '<div class="dash-ctl"><button type="button" class="dash-del" data-dash-del="members|' + dashEsc(u.member.__id) + '">'
-        + dashT("Remove member", "सदस्य हटाओ") + "</button></div>"
+    var isSuper = u.email && SUPER_ADMIN_EMAILS.indexOf(u.email.toLowerCase()) >= 0;
+    var remove = (u.member && !isSuper)
+      ? '<div class="dash-ctl"><button type="button" class="dash-del" data-remove-user="1"'
+        + ' data-member-id="' + dashEsc(u.member.__id || "") + '"'
+        + ' data-user-email="' + dashEsc(String(u.email || "").toLowerCase()) + '"'
+        + ' data-user-uid="' + dashEsc(u.uid || (u.member && u.member.uid) || "") + '">'
+        + dashT("Remove user", "उपयोगकर्ता हटाओ") + "</button></div>"
       : "";
     return '<article class="dash-user"><div class="dash-user-top"><span class="dash-user-avatar">'
       + dashEsc(String(u.name || "?").slice(0, 1).toUpperCase()) + '</span><div style="flex:1;min-width:0"><h5>'
@@ -3231,19 +3241,81 @@ function dashMyHackApps(){
       dashRender();
       return;
     }
+    var rmBtn = e.target.closest ? e.target.closest("[data-remove-user]") : null;
+    if (rmBtn) {
+      if (!dashIsAdmin()) { dashAdminMsg(false, dashT("Only Super Admin can remove a user.", "सिर्फ़ सुपर एडमिन उपयोगकर्ता हटा सकता है।")); return; }
+      if (!crDb) { dashAdminMsg(false, dashT("Database not connected — user not removed.", "डेटाबेस कनेक्ट नहीं है — उपयोगकर्ता नहीं हटा।")); return; }
+      var rmEmail = String(rmBtn.getAttribute("data-user-email") || "").trim().toLowerCase();
+      var rmUid = String(rmBtn.getAttribute("data-user-uid") || "").trim();
+      if (rmEmail && SUPER_ADMIN_EMAILS.indexOf(rmEmail) >= 0) { dashAdminMsg(false, dashT("Super Admin cannot be removed.", "सुपर एडमिन नहीं हटाया जा सकता।")); return; }
+      if (!window.confirm(dashT("Remove this user (" + (rmEmail || rmUid) + ")? Member record and online presence will be deleted. Past work records stay for record.",
+                                 "इस उपयोगकर्ता (" + (rmEmail || rmUid) + ") को हटाएँ? सदस्य रिकॉर्ड और ऑनलाइन उपस्थिति हट जाएगी। पुराना काम रिकॉर्ड के लिए रहेगा।"))) return;
+      rmBtn.disabled = true;
+      var rmLabel = rmBtn.textContent;
+      rmBtn.textContent = dashT("Removing…", "हटा रहे हैं…");
+      var memberIds = {};
+      var firstId = rmBtn.getAttribute("data-member-id");
+      if (firstId) memberIds[firstId] = true;
+      [dashData, dashBoard].forEach(function(src){
+        ((src && src.members && src.members.items) || []).forEach(function(m){
+          var sameEmail = rmEmail && String(m.email || "").trim().toLowerCase() === rmEmail;
+          var sameUid = rmUid && String(m.uid || "") === rmUid;
+          if ((sameEmail || sameUid) && m.__id) memberIds[m.__id] = true;
+        });
+      });
+      var lookups = [];
+      if (rmEmail) lookups.push(crDb.collection("members").where("email", "==", rmEmail).get());
+      if (rmUid) lookups.push(crDb.collection("members").where("uid", "==", rmUid).get());
+      Promise.all(lookups.map(function(q){ return q.catch(function(){ return null; }); })).then(function(snaps){
+        snaps.forEach(function(snap){ if (snap) snap.forEach(function(doc){ memberIds[doc.id] = true; }); });
+        var ids = Object.keys(memberIds);
+        if (!ids.length) throw {code:"not-found"};
+        return Promise.all(ids.map(function(mid){ return crDb.collection("members").doc(mid).delete(); }))
+          .then(function(){ return ids.length; });
+      }).then(function(count){
+        var presence = rmUid ? crDb.collection("presence").doc(rmUid).delete().catch(function(){}) : Promise.resolve();
+        return presence.then(function(){ return count; });
+      }).then(function(count){
+        [dashData, dashBoard].forEach(function(src){
+          if (src && src.members && src.members.items) {
+            src.members.items = src.members.items.filter(function(m){
+              var sameEmail = rmEmail && String(m.email || "").trim().toLowerCase() === rmEmail;
+              var sameUid = rmUid && String(m.uid || "") === rmUid;
+              return !(sameEmail || sameUid || memberIds[m.__id]);
+            });
+          }
+        });
+        dashAdminMsg(true, dashT("User removed (" + count + " member record" + (count > 1 ? "s" : "") + " deleted).",
+                                 "उपयोगकर्ता हटा दिया गया (" + count + " सदस्य रिकॉर्ड हटाए गए)।"));
+        dashRender();
+        dashLoad();
+      }).catch(function(err){
+        rmBtn.disabled = false;
+        rmBtn.textContent = rmLabel;
+        console.warn("Remove user failed", err && err.code);
+        dashAdminMsg(false, dashT("User could NOT be removed — database refused it (" + ((err && err.code) || "error") + "). Firestore rules me members delete sirf Super Admin ko allow karna hoga.",
+                                  "उपयोगकर्ता नहीं हट पाया — डेटाबेस ने मना किया (" + ((err && err.code) || "error") + ")। Firestore rules में members delete सिर्फ़ सुपर एडमिन को allow करना होगा।"));
+      });
+      return;
+    }
     var btn = e.target.closest ? e.target.closest("[data-dash-del]") : null;
     if (!btn || !crDb) return;
     var parts = btn.getAttribute("data-dash-del").split("|");
     var coll = parts[0], id = parts.slice(1).join("|");
+    if ((coll === "members" || coll === "complaints") && !dashIsAdmin()) {
+      dashAdminMsg(false, dashT("Only Super Admin can delete this.", "सिर्फ़ सुपर एडमिन इसे हटा सकता है।"));
+      return;
+    }
     if (!window.confirm(dashT("Delete this record permanently?", "यह रिकॉर्ड हमेशा के लिए हटाएँ?"))) return;
     btn.disabled = true;
     crDb.collection(coll).doc(id).delete().then(function(){
-      joinMsg(true, dashT("Deleted.", "हटा दिया गया।"));
+      dashAdminMsg(true, dashT("Deleted.", "हटा दिया गया।"));
       dashClearCache(); dashLoad();
     }).catch(function(err){
       btn.disabled = false;
       console.warn("Dashboard delete failed", err && err.code);
-      joinMsg(false, dashT("Delete failed — database rules refused it.", "हटाना विफल रहा — डेटाबेस नियमों ने मना किया।"));
+      dashAdminMsg(false, dashT("Delete failed — database rules refused it (" + ((err && err.code) || "error") + ").",
+                                "हटाना विफल रहा — डेटाबेस नियमों ने मना किया (" + ((err && err.code) || "error") + ")।"));
     });
   });
   window.addEventListener("cr-activity", function(){ if (dashUser) { dashClearCache(); dashLoad(); } });
