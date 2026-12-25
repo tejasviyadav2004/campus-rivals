@@ -562,6 +562,10 @@ img{content-visibility:auto}
 *{transition-duration:.12s!important}
 html{scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* post-login lag hard-fix: no decorative motion in app shell */
+body.cr-app *,body.cr-app *::before,body.cr-app *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+body.cr-app .ticker,body.cr-app .confetti{display:none!important}
+body.cr-app .card,body.cr-app .dash-card{content-visibility:auto;contain-intrinsic-size:auto 180px}
 </style>
 <style id="cr-theme-css">/* Dark / Light toggle */
 html[data-theme="light"]{color-scheme:light;--bg:#f4f5f7;--surface:#ffffff;--surface-2:#eceef3;--ink:#10131f;--muted:#565d72;--line:#dde1ea;--lime:#b7e62e;--lime-ink:#3f6100;--violet:#6c3df4;--violet-soft:#efe9ff;--band:#0d1020;--band-2:#161b31;--band-ink:#eef1f8;--band-muted:#a7aec4}
@@ -1896,9 +1900,9 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
     snap.forEach(function(doc){ var d = doc.data() || {}; d.__id = doc.id; out.push(d); });
     return out;
   }
-  function dashFetchAll(coll){
+  function dashFetchAll(coll,lim){
     if (!crDb) return Promise.resolve({items:[], error:"offline"});
-    return crDb.collection(coll).get().then(function(snap){
+    return crDb.collection(coll).limit(lim||200).get().then(function(snap){
       return {items:dashCollect(snap), error:""};
     }).catch(function(e){ return {items:[], error:(e && e.code) || "denied"}; });
   }
@@ -1906,8 +1910,8 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
     if (!crDb || !dashUser) return Promise.resolve({items:[], error:"offline"});
     if (dashIsAdmin()) return dashFetchAll(coll);
     var user = dashUser, queries = [];
-    if (user.uid) queries.push(crDb.collection(coll).where("uid", "==", user.uid).get());
-    if (user.email) queries.push(crDb.collection(coll).where("email", "==", String(user.email).toLowerCase()).get());
+    if (user.uid) queries.push(crDb.collection(coll).where("uid", "==", user.uid).limit(50).get());
+    if (user.email) queries.push(crDb.collection(coll).where("email", "==", String(user.email).toLowerCase()).limit(50).get());
     if (!queries.length) return Promise.resolve({items:[], error:"no-identity"});
     return Promise.all(queries.map(function(q){
       return q.then(function(snap){ return {items:dashCollect(snap), error:""}; })
@@ -1954,7 +1958,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
   }
 
   /* ===== Presence, Teams, Admin-first summary, Hackathon record/archive ===== */
-  var crPresence={items:[],error:"",writeError:"",timer:null,user:null};
+  var crPresence={items:[],error:"",writeError:"",timer:null,user:null,lastWriteAt:0,lastOnline:null,lastUid:""};
   var crTeams={items:[],error:"",mine:[],mineError:""};
   var crRecordPdfDone=false;
   try{crRecordPdfDone=localStorage.getItem("cr-record-pdf-done")==="1";}catch(e){}
@@ -1971,7 +1975,10 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
     user=user||crPresence.user||crU();
     var dbx=crDbX();
     if(!user||!user.uid||!dbx)return Promise.resolve(false);
-    var now=new Date();
+    var nowMs=Date.now();
+    if(online&&crPresence.lastUid===user.uid&&crPresence.lastOnline===true&&nowMs-crPresence.lastWriteAt<120000)return Promise.resolve(true);
+    crPresence.lastWriteAt=nowMs;crPresence.lastOnline=!!online;crPresence.lastUid=user.uid;
+    var now=new Date(nowMs);
     var doc={uid:user.uid,email:String(user.email||"").toLowerCase(),name:crMemberName(user),
       role:(user.email&&SUPER_ADMIN_EMAILS.indexOf(user.email.toLowerCase())>=0)?"Admin":"Participant",
       online:!!online,lastSeenISO:now.toISOString(),lastSeenMs:now.getTime()};
@@ -1993,7 +2000,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
     crPresenceWrite(true,crPresence.user);
     crPresence.timer=setInterval(function(){
       if(crPresence.user&&!document.hidden)crPresenceWrite(true,crPresence.user);
-    },300000);
+    },600000);
   }
   document.addEventListener("visibilitychange",function(){
     if(crPresence.user)crPresenceWrite(!document.hidden,crPresence.user);
@@ -2014,7 +2021,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
     var d=dashDate(p.lastSeenISO||p.lastSeen);return d?d.getTime():0;
   }
   function crIsOnline(p){
-    return !!(p&&p.online&&(Date.now()-crPresenceTime(p)<420000));
+    return !!(p&&p.online&&(Date.now()-crPresenceTime(p)<720000));
   }
   function crPresenceFor(email,uid){
     var e=String(email||"").toLowerCase();
@@ -2043,15 +2050,15 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
     var ownerUid=user.uid||"";
     var jobs=[];
     if(crAdminX()){
-      jobs.push(dashFetchAll("presence").then(function(r){crPresence.items=r.items;crPresence.error=r.error;}));
-      jobs.push(dashFetchAll("teams").then(function(r){
+      jobs.push(dashFetchAll("presence",200).then(function(r){crPresence.items=r.items;crPresence.error=r.error;}));
+      jobs.push(dashFetchAll("teams",100).then(function(r){
         crTeams.items=r.items;crTeams.error=r.error;
         crTeams.mine=r.items.filter(function(t){
           return (t.memberUids||[]).indexOf(ownerUid)>=0||t.leaderUid===ownerUid;
         });
       }));
     }else if(dbx&&ownerUid){
-      jobs.push(dbx.collection("teams").where("memberUids","array-contains",ownerUid).get().then(function(snap){
+      jobs.push(dbx.collection("teams").where("memberUids","array-contains",ownerUid).limit(20).get().then(function(snap){
         crTeams.mine=dashCollect(snap);crTeams.mineError="";
       }).catch(function(e){
         crTeams.mine=[];crTeams.mineError=(e&&e.code)||"denied";
@@ -2059,7 +2066,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
     }
     return Promise.all(jobs).then(function(){
       if(!crU()||(crU().uid||"")!==ownerUid)return;
-      dashRender(); crRenderExtra();
+      dashRender();
     }).catch(function(){});
   }
   function crTeamMembers(team){
@@ -2279,8 +2286,8 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
       pNote.textContent=(crPresence.error||crPresence.writeError)
         ?dashT("Presence database could not be read/written right now (Firestore rules for presence/<uid> are needed), so online/offline may be incomplete.",
                "उपस्थिति डेटाबेस अभी नहीं पढ़ा/लिखा जा सका (presence/<uid> के लिए Firestore नियम चाहिए), इसलिए ऑनलाइन/ऑफ़लाइन अधूरा हो सकता है।")
-        :dashT("Online = active in the last 7 minutes (presence updates every 5 minutes while the tab is visible, to save free quota). Team Present = at least 1 member online; Absent = no member online. Solo entries are not counted as teams.",
-               "ऑनलाइन = पिछले 7 मिनट में सक्रिय (मुफ़्त कोटा बचाने के लिए उपस्थिति हर 5 मिनट में, सिर्फ़ टैब दिखने पर, अपडेट होती है)। टीम उपस्थित = कम से कम 1 सदस्य ऑनलाइन; अनुपस्थित = कोई सदस्य ऑनलाइन नहीं। सोलो एंट्री टीमें नहीं गिनी जातीं।");
+        :dashT("Online = active in the last 12 minutes (presence updates every 10 minutes while the tab is visible, to save free quota and reduce lag). Team Present = at least 1 member online; Absent = no member online. Solo entries are not counted as teams.",
+               "ऑनलाइन = पिछले 12 मिनट में सक्रिय (मुफ़्त कोटा बचाने और लैग घटाने के लिए उपस्थिति हर 10 मिनट में, सिर्फ़ टैब दिखने पर, अपडेट होती है)। टीम उपस्थित = कम से कम 1 सदस्य ऑनलाइन; अनुपस्थित = कोई सदस्य ऑनलाइन नहीं। सोलो एंट्री टीमें नहीं गिनी जातीं।");
     }
     var teamsTitle=document.getElementById("adminTeamsTitle");
     if(teamsTitle)teamsTitle.textContent=dashT("👥 Teams","👥 टीमें")+" ("+realTeams+") · "
@@ -2354,7 +2361,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
     var dbx=crDbX();
     if(!dbx){crTeamStatus(dashT("Database is not connected right now.","डेटाबेस अभी जुड़ा नहीं है।"));return;}
     var btn=document.getElementById("teamJoinBtn");if(btn)btn.disabled=true;
-    dbx.collection("teams").where("code","==",code).get().then(function(snap){
+    dbx.collection("teams").where("code","==",code).limit(5).get().then(function(snap){
       var found=dashCollect(snap)[0];
       if(!found)throw new Error("not-found");
       var me={uid:user.uid,email:String(user.email||"").toLowerCase(),name:crMemberName(user),role:"Member"};
@@ -2504,7 +2511,7 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
   function crDeleteCollection(coll){
     var dbx=crDbX();
     if(!dbx)return Promise.resolve({ok:0,fail:0,error:"offline"});
-    return dashFetchAll(coll).then(function(r){
+    return dashFetchAll(coll,1000).then(function(r){
       if(r.error)return {ok:0,fail:r.items.length,error:r.error};
       var ok=0,fail=0;
       return Promise.all(r.items.map(function(d){
@@ -2610,8 +2617,8 @@ html[data-theme="dark"] #crchat-input{background:var(--bg);color:var(--ink);bord
       dashFetch("hackathon_applications")
     ]);
     var board = admin ? Promise.resolve(null) : Promise.all([
-      dashFetchAll("members"), dashFetchAll("coding_submissions"),
-      dashFetchAll("feedback"), dashFetchAll("hackathon_applications")
+      dashFetchAll("members",100), dashFetchAll("coding_submissions",100),
+      dashFetchAll("feedback",100), dashFetchAll("hackathon_applications",100)
     ]);
     Promise.all([own, board, dashFetchHackathonSetting()]).then(function(all){ dashRenderPublicHackathon();
       if (!dashUser || (dashUser.uid || "") !== ownerUid) return; /* user switched: discard stale data */
@@ -3431,8 +3438,8 @@ function dashMyHackApps(){
         });
       });
       var lookups = [];
-      if (rmEmail) lookups.push(crDb.collection("members").where("email", "==", rmEmail).get());
-      if (rmUid) lookups.push(crDb.collection("members").where("uid", "==", rmUid).get());
+      if (rmEmail) lookups.push(crDb.collection("members").where("email", "==", rmEmail).limit(20).get());
+      if (rmUid) lookups.push(crDb.collection("members").where("uid", "==", rmUid).limit(20).get());
       Promise.all(lookups.map(function(q){ return q.catch(function(){ return null; }); })).then(function(snaps){
         snaps.forEach(function(snap){ if (snap) snap.forEach(function(doc){ memberIds[doc.id] = true; }); });
         var ids = Object.keys(memberIds);
@@ -4289,12 +4296,12 @@ observer=new MutationObserver(function(mutations){
   pendingMutations.push.apply(pendingMutations,mutations);
   if(frameQueued) return;
   frameQueued=true;
-  requestAnimationFrame(function(){
+  setTimeout(function(){requestAnimationFrame(function(){
     frameQueued=false;
     var batch=pendingMutations;
     pendingMutations=[];
     processMutations(batch);
-  });
+  });},90);
 });
 observe();
 setLang(lang,false);
@@ -4306,7 +4313,7 @@ initialized=true;
 (function(){
 "use strict";
 if(window.__crScale)return;window.__crScale=1;
-var PAGE=100;
+var PAGE=50;
 function T(en,hi){return document.documentElement.lang==="hi"?hi:en;}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function db(){try{return window.firebase&&firebase.firestore?firebase.firestore():null;}catch(e){return null;}}
@@ -4388,7 +4395,7 @@ function paginateAll(){
 function init(){setupFields();paginateAll();}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 var moTimer=null;
-try{new MutationObserver(function(){clearTimeout(moTimer);moTimer=setTimeout(function(){if(!document.hidden){setupFields();paginateAll();}},650);}).observe(document.body,{childList:true,subtree:true});}catch(e){}
+try{new MutationObserver(function(){clearTimeout(moTimer);moTimer=setTimeout(function(){if(!document.hidden){setupFields();paginateAll();}},1400);}).observe(document.body,{childList:true,subtree:true});}catch(e){}
 window.__crScaleTest={paginate:paginate,PAGE:PAGE};
 })();
 
@@ -4411,12 +4418,12 @@ function init(){
       var spy=new IntersectionObserver(function(entries){entries.forEach(function(en){if(en.isIntersecting&&document.body.classList.contains('cr-app')){var id=indexMap['#'+en.target.id];if(id)setActive(id);}});},{rootMargin:'-180px 0px -55% 0px'});
       ['dashAdmin','dashboard','coding','hackathons','leaderboard','feedback'].forEach(function(id){var el=document.getElementById(id);if(el)spy.observe(el);});
     }
-    new MutationObserver(function(){if(document.body.classList.contains('cr-app')&&!nav.querySelector('.active'))fromHash();}).observe(document.body,{attributes:true,attributeFilter:['class']});
+    var navMoT=null;new MutationObserver(function(){clearTimeout(navMoT);navMoT=setTimeout(function(){if(document.body.classList.contains('cr-app')&&!nav.querySelector('.active'))fromHash();},200);}).observe(document.body,{attributes:true,attributeFilter:['class']});
   }else{
     var viewMap={'view-admin':'cfAppAdmin','view-dashboard':'cfAppDash','view-report':'cfAppReport','view-track':'cfAppTrack','view-home':'cfAppCampusFix'};
     function fromView(){var v=document.querySelector('.view.active');if(v&&viewMap[v.id]){var cur=nav.querySelector('.active');if(v.id==='view-dashboard'&&cur&&(cur.id==='cfAppHack'||cur.id==='cfAppBoard'))return;setActive(viewMap[v.id]);}}
     fromView();
-    var fvQ=false;new MutationObserver(function(){if(fvQ)return;fvQ=true;requestAnimationFrame(function(){fvQ=false;fromView();});}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
+    var fvQ=false;new MutationObserver(function(){if(fvQ)return;fvQ=true;setTimeout(function(){requestAnimationFrame(function(){fvQ=false;fromView();});},200);}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
   }
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
