@@ -4593,8 +4593,10 @@ document.addEventListener('click',function(e){var t=e.target;if(t&&t.closest&&t.
    Payload: name, email, date (IST), time (IST), source. NO password ever.
    Webhook URL is an admin setting: Firestore settings/registrationSheets
    (readable by signed-in users, writable by Super Admins) with a
-   device-local fallback. Rows queue on-device and retry if offline or
-   if the webhook is not configured yet. */
+   device-local cache. A built-in default webhook is the final fallback,
+   so registrations sync even before an admin saves a setting; an
+   admin-saved URL always overrides the default. Rows queue on-device
+   and retry if offline. */
 (function(){
 "use strict";
 if(window.__registrationSheetSync)return;
@@ -4603,6 +4605,7 @@ var HOST_ID="dashAdmin";
 var SUPER=["campusrivals.official@gmail.com","karma143love@gmail.com"];
 var URL_KEY="cr-registration-sheet-webhook";
 var QUEUE_KEY="cr-registration-sheet-queue-v1";
+var DEFAULT_WEBHOOK="https://script.google.com/macros/s/AKfycby6lrovHJxZ-eypCgQI-2tUIJ0s_Ya3ssNZwyzN1CDlkJuG-H1YR8X1WJ6_ImyJy_fWqQ/exec";
 function T(en,hi){return document.documentElement.lang==="hi"?hi:en;}
 function lsGet(k){try{return localStorage.getItem(k)||"";}catch(e){return "";}}
 function lsSet(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(e){}}
@@ -4641,13 +4644,14 @@ function enqueue(payload){
 function db(){try{return window.firebase&&firebase.firestore?firebase.firestore():null;}catch(e){return null;}}
 function resolveWebhook(){
   var local=lsGet(URL_KEY).trim();
+  var fallback=validWebhook(local)?local:DEFAULT_WEBHOOK;
   var d=db();
-  if(!d)return Promise.resolve(validWebhook(local)?local:"");
+  if(!d)return Promise.resolve(fallback);
   return d.collection("settings").doc("registrationSheets").get().then(function(doc){
     var url=doc&&doc.exists?String((doc.data()||{}).webhookUrl||"").trim():"";
     if(validWebhook(url)){lsSet(URL_KEY,url);return url;}
-    return validWebhook(local)?local:"";
-  }).catch(function(){return validWebhook(local)?local:"";});
+    return fallback;
+  }).catch(function(){return fallback;});
 }
 var flushing=false;
 function flush(){
@@ -4709,7 +4713,7 @@ function buildAdminUI(){
   labels();
   document.addEventListener("cr-language-change",labels);
   document.addEventListener("campusfix-language",labels);
-  if(validWebhook(lsGet(URL_KEY)))input.value=lsGet(URL_KEY).trim();
+  input.value=validWebhook(lsGet(URL_KEY))?lsGet(URL_KEY).trim():DEFAULT_WEBHOOK;
   resolveWebhook().then(function(url){if(url&&document.activeElement!==input)input.value=url;});
   function setMsg(ok,text){msg.textContent=text;msg.style.color=ok?"#15803d":"#dc2626";}
   document.getElementById("regSheetSave").addEventListener("click",function(){
@@ -4724,7 +4728,7 @@ function buildAdminUI(){
       webhookUrl:url,updatedBy:(currentUser()||{}).email||"",updatedAtISO:new Date().toISOString()
     },{merge:true}).then(function(){
       setMsg(true,url?T("✅ Saved for both sites. New registrations will appear in the sheet live.","✅ दोनों साइटों के लिए सेव हो गया। नए पंजीकरण शीट में लाइव दिखेंगे।")
-                     :T("Webhook removed. Registrations will queue on each device until a URL is saved.","Webhook हटा दिया। URL सेव होने तक पंजीकरण हर डिवाइस पर कतार में रहेंगे।"));
+                     :T("Saved webhook removed. Registrations will use the built-in default sheet.","सेव किया webhook हटा दिया। पंजीकरण built-in default sheet में जाएँगे।"));
       flush();
     }).catch(function(e){
       setMsg(false,T("Saved on this device only — Firestore refused it ("+((e&&e.code)||"error")+"). Add the settings rule from the setup guide, then save again.",
@@ -4736,7 +4740,7 @@ function buildAdminUI(){
     var stamp=Date.now();
     enqueue(buildPayload("TEST — delete this row","sheet-test+"+stamp+"@campusrivals.local",SOURCE,new Date()));
     flush().then(function(r){
-      if(r.noWebhook)setMsg(false,T("Save the webhook URL first, then send the test row.","पहले webhook URL सेव करो, फिर टेस्ट पंक्ति भेजो।"));
+      if(r.noWebhook)setMsg(false,T("No webhook URL is available. Save one, then send the test row.","कोई webhook URL उपलब्ध नहीं है। एक सेव करके फिर टेस्ट पंक्ति भेजो।"));
       else if(r.sent)setMsg(true,T("✅ Test row sent — check the “"+SOURCE+"” tab, then delete that row.","✅ टेस्ट पंक्ति भेजी — “"+SOURCE+"” टैब देखो, फिर वह पंक्ति हटा दो।"));
       else setMsg(false,T("Test row queued — it will retry automatically.","टेस्ट पंक्ति कतार में है — अपने आप फिर प्रयास होगा।"));
     });
